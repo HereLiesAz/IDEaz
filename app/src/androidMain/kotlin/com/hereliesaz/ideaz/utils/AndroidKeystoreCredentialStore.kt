@@ -10,12 +10,6 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
-/** Minimal credential store whose values are encrypted by a non-exportable Android Keystore key. */
-interface CredentialStore {
-    fun get(key: String): String?
-    fun put(key: String, value: String)
-    fun remove(key: String)
-}
 
 /**
  * Encrypts one credential into a versioned AES-GCM envelope.
