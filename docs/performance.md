@@ -9,7 +9,7 @@
 ## 2. Memory Management
 *   **Large Objects:** Avoid loading large files (downloaded APKs) fully into memory. Stream them.
 *   **Bitmaps:** Recycle bitmaps if managing them manually.
-*   **Accessibility Nodes:** From API 30 (our `minSdk`) onward, `AccessibilityNodeInfo` is auto-managed — do not call `recycle()`. Phase 0 removed all stale `recycle()` calls.
+*   **Accessibility Nodes:** From API 30 onward (our `minSdk` is 33), `AccessibilityNodeInfo` is auto-managed — do not call `recycle()`. Phase 0 removed all stale `recycle()` calls.
 *   **JGit:** Close `Git` instances immediately after use.
 *   **View Leaks:** Be careful passing `Activity` or `View` references to background threads / Singletons.
 *   **Local inference:** Each backend caches at most one active engine/model, serializes generation and release, replaces the cache on model-path changes, and releases all caches on Android running-low-or-worse memory callbacks. Prompt, context, and output limits scale conservatively by total-RAM tier.

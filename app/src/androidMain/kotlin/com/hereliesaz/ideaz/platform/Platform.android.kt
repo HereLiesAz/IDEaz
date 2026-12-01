@@ -13,5 +13,13 @@ actual object Platform {
         if (error != null) Log.w(tag, message, error) else Log.w(tag, message)
     }
 
+    actual fun logError(tag: String, message: String, error: Throwable?) {
+        if (error != null) Log.e(tag, message, error) else Log.e(tag, message)
+    }
+
+    actual val externalAiAutomation: Boolean get() = BuildConfig.EXTERNAL_AI_AUTOMATION
+
+    actual val versionCode: Int get() = BuildConfig.VERSION_CODE
+
     actual fun base64Encode(bytes: ByteArray): String = Base64.encodeToString(bytes, Base64.NO_WRAP)
 }

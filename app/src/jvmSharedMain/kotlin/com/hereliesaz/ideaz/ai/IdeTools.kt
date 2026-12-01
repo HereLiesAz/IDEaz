@@ -50,6 +50,7 @@ class IdeTools(
      * if the canonical result would escape the project directory.
      */
     private fun resolvedFile(relativePath: String): File {
+        requirePlausiblePath(relativePath)
         val resolved = File(projectDir, relativePath).canonicalFile
         val base = projectDir.canonicalFile
         require(resolved.startsWith(base)) { "Path escapes project directory: $relativePath" }
@@ -58,6 +59,21 @@ class IdeTools(
             "Path is reserved by IDEaz: $relativePath"
         }
         return resolved
+    }
+
+    /**
+     * Rejects paths no project file should have. Weak models sometimes put file content into
+     * the `path` argument (seen: `index.html">\n<!DOCTYPE html>…`); accepting it created a
+     * directory tree out of the markup. The error goes back to the model so it can retry.
+     */
+    private fun requirePlausiblePath(relativePath: String) {
+        require(relativePath.isNotBlank()) { "Path is empty" }
+        require(relativePath.length <= MAX_PATH_CHARS) { "Path is too long (${relativePath.length} chars); pass only the file path, not its content" }
+        val bad = relativePath.firstOrNull { it.isISOControl() || it in FORBIDDEN_PATH_CHARS }
+        require(bad == null) {
+            "Path contains ${if (bad!!.isISOControl()) "a control character" else "'$bad'"}; pass only the file path, not its content"
+        }
+        require(relativePath.split('/', '\\').all { it.length <= MAX_SEGMENT_CHARS }) { "A path segment is too long" }
     }
 
     /** Read a file's entire text content. */
@@ -533,6 +549,9 @@ class IdeTools(
         // so that entry could never trigger - dead defense-in-depth for a path
         // that's already unreachable via a different check.
         val PROTECTED_ROOTS = setOf(".git")
+        private const val MAX_PATH_CHARS = 512
+        private const val MAX_SEGMENT_CHARS = 128
+        private val FORBIDDEN_PATH_CHARS = setOf('<', '>', '"', '|', '?', '*', ':')
     }
 }
 

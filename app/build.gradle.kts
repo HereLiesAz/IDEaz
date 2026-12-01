@@ -11,6 +11,7 @@
 import java.util.Properties
 import java.io.FileInputStream
 import java.time.Duration
+import java.security.MessageDigest
 
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
@@ -20,7 +21,8 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
-// IDEaz is a Kotlin/Compose Multiplatform app with two targets:
+// IDEaz is a Kotlin/Compose Multiplatform app with three targets (wasmJs, the
+// browser PWA, is described where it is declared below):
 //
 //   android  - the phone IDE, the product's original identity.
 //   desktop  - the same UI on the JVM. This is not a second product; it is how
@@ -31,14 +33,49 @@ plugins {
 //              A desktop target makes "run the app and click the loop" a thing a
 //              developer (or CI) can actually do.
 //
-// Both targets are JVM, which is what makes this tractable: JGit, OkHttp and
+// android and desktop are both JVM, which is what makes this tractable: JGit, OkHttp and
 // Retrofit all run unchanged on both.
+// Desktop has no AssetManager: it reads the same bundled files from the classpath
+// (platform/DesktopPlatformServices.kt's ClasspathAssets). A jar cannot list a folder,
+// so this also writes assets/index.txt, one relative path per line.
+val prepareDesktopAssets = tasks.register("prepareDesktopAssets") {
+    val androidAssets = layout.projectDirectory.dir("src/androidMain/assets")
+    val runtimeAssets = rootProject.layout.projectDirectory.dir("webruntime/src/main/assets")
+    val out = layout.buildDirectory.dir("generated/desktopAssets")
+    inputs.dir(androidAssets)
+    inputs.dir(runtimeAssets)
+    outputs.dir(out)
+    doLast {
+        val root = out.get().asFile.resolve("assets")
+        root.deleteRecursively()
+        listOf(androidAssets.asFile, runtimeAssets.asFile).forEach { it.copyRecursively(root, overwrite = true) }
+        root.resolve("debug.keystore").delete()
+        val index = root.walkTopDown().filter { it.isFile }.map { it.relativeTo(root).invariantSeparatorsPath }.sorted()
+        root.resolve("index.txt").writeText(index.joinToString("\n"))
+    }
+}
+
 kotlin {
     androidTarget {
         compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21) }
     }
     jvm("desktop") {
         compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21) }
+    }
+
+    // wasmJs - the browser build, shipped as an installable PWA. It shares
+    // commonMain only: everything under jvmSharedMain (JGit, OkHttp, java.io)
+    // has no browser equivalent, so the web platform layer lives in webMain
+    // (Ktor/fetch, OPFS, IndexedDB, WebCrypto). See docs/web.md.
+    @OptIn(org.jetbrains.kotlin.gradle.ExperimentalWasmDsl::class)
+    wasmJs {
+        outputModuleName.set("ideaz")
+        browser {
+            commonWebpackConfig { outputFileName = "ideaz.js" }
+            // No wasm browser tests: shared logic is tested in commonTest on the JVM.
+            testTask { enabled = false }
+        }
+        binaries.executable()
     }
 
     jvmToolchain(21)
@@ -109,6 +146,16 @@ kotlin {
         getByName("desktopMain").dependencies {
             implementation(compose.desktop.currentOs)
             implementation(libs.kotlinx.coroutines.swing)
+            implementation(libs.jcefmaven)
+        }
+        // The Android assets (the React starter, ideaz-bridge.js) and the :webruntime
+        // preview runtime, on the desktop classpath under assets/ - see prepareDesktopAssets.
+        getByName("desktopMain").resources.srcDir(prepareDesktopAssets)
+
+        // webMain is the default-hierarchy source set above wasmJsMain.
+        getByName("webMain").dependencies {
+            implementation(libs.ktor.client.core)
+            implementation(libs.ktor.client.js)
         }
 
         commonTest.dependencies {
@@ -207,7 +254,7 @@ extensions.configure<com.android.build.api.dsl.ApplicationExtension> {
 
     defaultConfig {
         applicationId = "com.hereliesaz.ideaz"
-        minSdk = 30
+        minSdk = 33 // JGit 7 calls JDK APIs (e.g. InputStream.readNBytes) Android only has from 33.
 
         targetSdk = 37
         // One packed formula for both local and CI builds. `buildNumber` is the git
@@ -475,10 +522,21 @@ tasks.withType<Test>().configureEach {
 
 // Desktop packaging. `./gradlew :app:run` launches the IDE on the JVM - the
 // fastest way to exercise the tap -> prompt -> edit -> reload loop without a
-// handset, which is the whole reason this target exists.
+// handset, which is the whole reason this target exists. The preview's Chromium
+// (JCEF) is not packaged: it is downloaded to ~/.ideaz/jcef on first launch.
 compose.desktop {
     application {
         mainClass = "com.hereliesaz.ideaz.MainKt"
+        // JCEF reaches into AWT internals to host Chromium in a Swing component.
+        jvmArgs += listOf(
+            "--add-opens=java.desktop/sun.awt=ALL-UNNAMED",
+            "--add-opens=java.desktop/sun.lwawt=ALL-UNNAMED",
+            "--add-opens=java.desktop/sun.lwawt.macosx=ALL-UNNAMED",
+            "--add-opens=java.desktop/java.awt.peer=ALL-UNNAMED",
+            "--add-exports=java.desktop/sun.awt=ALL-UNNAMED",
+            "--add-exports=java.desktop/sun.java2d=ALL-UNNAMED",
+            "-Dideaz.versionCode=${major * 1000000 + minor * 10000 + patch * 100 + buildNumber}",
+        )
         nativeDistributions {
             targetFormats(
                 org.jetbrains.compose.desktop.application.dsl.TargetFormat.Dmg,
@@ -486,7 +544,43 @@ compose.desktop {
                 org.jetbrains.compose.desktop.application.dsl.TargetFormat.Deb,
             )
             packageName = "IDEaz"
+            // JGit, OkHttp, the preview's loopback server (jdk.httpserver) and JCEF
+            // between them touch a wide spread of JDK modules; ship them all.
+            includeAllModules = true
             packageVersion = "$major.$minor.$patch"
         }
     }
 }
+
+// PWA shell stamping. After the browser distribution is assembled, hash every
+// shipped file into one version, list the files in shell.json, and write that
+// version into sw.js, so the service worker precaches exactly this build's shell
+// into a cache named after it (see src/webMain/resources/sw.js).
+val stampPwaShell = tasks.register("stampPwaShell") {
+    val dist = layout.buildDirectory.dir("dist/wasmJs/productionExecutable")
+    outputs.upToDateWhen { false }
+    doLast {
+        val root = dist.get().asFile
+        val files = root.walkTopDown()
+            .filter { it.isFile && it.name != "sw.js" && it.name != "shell.json" && !it.name.endsWith(".map") }
+            .map { it.relativeTo(root).invariantSeparatorsPath }
+            .sorted()
+            .toList()
+        val digest = MessageDigest.getInstance("SHA-256")
+        for (f in files) {
+            digest.update(f.toByteArray())
+            digest.update(root.resolve(f).readBytes())
+        }
+        val swFile = root.resolve("sw.js")
+        // Normalise first, so re-running on an already stamped dist is stable.
+        val versionLine = Regex("const VERSION = '[^']*';")
+        check(versionLine.containsMatchIn(swFile.readText())) { "sw.js has no VERSION line" }
+        val swTemplate = swFile.readText().replace(versionLine, "const VERSION = '__IDEAZ_SHELL_VERSION__';")
+        digest.update(swTemplate.toByteArray())
+        val version = digest.digest().joinToString("") { "%02x".format(it) }.take(16)
+        val list = files.joinToString(",") { "\"" + it.replace("\"", "\\\"") + "\"" }
+        root.resolve("shell.json").writeText("{\"version\":\"$version\",\"files\":[$list]}\n")
+        swFile.writeText(swTemplate.replace("__IDEAZ_SHELL_VERSION__", version))
+    }
+}
+tasks.matching { it.name == "wasmJsBrowserDistribution" }.configureEach { finalizedBy(stampPwaShell) }
