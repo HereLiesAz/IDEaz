@@ -76,6 +76,15 @@ private fun MainScreenContent(viewModel: MainViewModel) {
     val deployUi by viewModel.deployUi.collectAsState()
     val sheetDetent by sheetController.detentFlow.collectAsState()
 
+    // The first-deploy disclosure is what the tap consents to, so it must be readable: bring a
+    // tall console down to PEEK when it appears, rather than leave it above a sliver of room.
+    val disclosureShown = deployUi == DeployUi.Disclosure
+    LaunchedEffect(disclosureShown) {
+        if (disclosureShown && (sheetDetent == AzSheetDetent.HALF || sheetDetent == AzSheetDetent.FULL)) {
+            sheetController.snapTo(AzSheetDetent.PEEK)
+        }
+    }
+
     LaunchedEffect(Unit) {
         // "Open Settings" from a chat error message.
         viewModel.openSettingsRequests.collect {

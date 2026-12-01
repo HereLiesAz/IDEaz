@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -84,7 +86,13 @@ fun DeployOffer(
 
     Column(modifier = modifier.widthIn(max = 320.dp), horizontalAlignment = Alignment.End) {
         if (note != null) {
-            Text(note, style = MaterialTheme.typography.bodySmall)
+            // Weighted, so the action row below is measured first and keeps its height; a long
+            // message scrolls inside whatever room is left rather than pushing the controls out.
+            Text(
+                note,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+            )
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             if (url != null) TextButton(onClick = { onOpen(url) }) { Text("Open") }
