@@ -5,9 +5,10 @@ cmpLifecycle = "2.11.0"
 cmpNavigation = "2.10.0"
 agp = "9.5.3"
 aznavrail = "12.5"
-# convey and Conveyance resolve from JitPack by commit SHA, not a release tag: d355f7fa is the
-# convey commit that first builds there (jitpack.yml `-x test` was ambiguous at 623b45bb).
-convey = "d355f7fa"
+# convey and Conveyance resolve from JitPack by commit SHA, not a release tag: 583f9ec7 is convey
+# master after PR #36 (publishable jitpack.yml; Azrienoch font stored as real blobs, not LFS
+# pointers). The previous pin, d355f7fa, packaged the font as a 132-byte LFS pointer stub.
+convey = "583f9ec7"
 conveyance = "4a02b42"
 coreKtx = "1.19.1"
 googleGenai = "2.6.0"
