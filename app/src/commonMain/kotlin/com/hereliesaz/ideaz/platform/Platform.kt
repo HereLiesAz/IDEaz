@@ -20,6 +20,9 @@ expect object Platform {
     /** The installed-Gemini bridge is compiled in (GitHub Android builds only). */
     val externalAiAutomation: Boolean
 
+    /** The build's version code. Versions the preview runtime's URLs so an upgrade is a cache miss. */
+    val versionCode: Int
+
     /** Base64, no line wrapping. */
     fun base64Encode(bytes: ByteArray): String
 }

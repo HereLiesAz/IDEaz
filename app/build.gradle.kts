@@ -33,6 +33,26 @@ plugins {
 //
 // Both targets are JVM, which is what makes this tractable: JGit, OkHttp and
 // Retrofit all run unchanged on both.
+// Desktop has no AssetManager: it reads the same bundled files from the classpath
+// (platform/DesktopPlatformServices.kt's ClasspathAssets). A jar cannot list a folder,
+// so this also writes assets/index.txt, one relative path per line.
+val prepareDesktopAssets = tasks.register("prepareDesktopAssets") {
+    val androidAssets = layout.projectDirectory.dir("src/androidMain/assets")
+    val runtimeAssets = rootProject.layout.projectDirectory.dir("webruntime/src/main/assets")
+    val out = layout.buildDirectory.dir("generated/desktopAssets")
+    inputs.dir(androidAssets)
+    inputs.dir(runtimeAssets)
+    outputs.dir(out)
+    doLast {
+        val root = out.get().asFile.resolve("assets")
+        root.deleteRecursively()
+        listOf(androidAssets.asFile, runtimeAssets.asFile).forEach { it.copyRecursively(root, overwrite = true) }
+        root.resolve("debug.keystore").delete()
+        val index = root.walkTopDown().filter { it.isFile }.map { it.relativeTo(root).invariantSeparatorsPath }.sorted()
+        root.resolve("index.txt").writeText(index.joinToString("\n"))
+    }
+}
+
 kotlin {
     androidTarget {
         compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21) }
@@ -109,7 +129,11 @@ kotlin {
         getByName("desktopMain").dependencies {
             implementation(compose.desktop.currentOs)
             implementation(libs.kotlinx.coroutines.swing)
+            implementation(libs.jcefmaven)
         }
+        // The Android assets (the React starter, ideaz-bridge.js) and the :webruntime
+        // preview runtime, on the desktop classpath under assets/ - see prepareDesktopAssets.
+        getByName("desktopMain").resources.srcDir(prepareDesktopAssets)
 
         commonTest.dependencies {
             implementation(libs.kotlin.test)
@@ -475,10 +499,21 @@ tasks.withType<Test>().configureEach {
 
 // Desktop packaging. `./gradlew :app:run` launches the IDE on the JVM - the
 // fastest way to exercise the tap -> prompt -> edit -> reload loop without a
-// handset, which is the whole reason this target exists.
+// handset, which is the whole reason this target exists. The preview's Chromium
+// (JCEF) is not packaged: it is downloaded to ~/.ideaz/jcef on first launch.
 compose.desktop {
     application {
         mainClass = "com.hereliesaz.ideaz.MainKt"
+        // JCEF reaches into AWT internals to host Chromium in a Swing component.
+        jvmArgs += listOf(
+            "--add-opens=java.desktop/sun.awt=ALL-UNNAMED",
+            "--add-opens=java.desktop/sun.lwawt=ALL-UNNAMED",
+            "--add-opens=java.desktop/sun.lwawt.macosx=ALL-UNNAMED",
+            "--add-opens=java.desktop/java.awt.peer=ALL-UNNAMED",
+            "--add-exports=java.desktop/sun.awt=ALL-UNNAMED",
+            "--add-exports=java.desktop/sun.java2d=ALL-UNNAMED",
+            "-Dideaz.versionCode=${major * 1000000 + minor * 10000 + patch * 100 + buildNumber}",
+        )
         nativeDistributions {
             targetFormats(
                 org.jetbrains.compose.desktop.application.dsl.TargetFormat.Dmg,
@@ -486,6 +521,9 @@ compose.desktop {
                 org.jetbrains.compose.desktop.application.dsl.TargetFormat.Deb,
             )
             packageName = "IDEaz"
+            // JGit, OkHttp, the preview's loopback server (jdk.httpserver) and JCEF
+            // between them touch a wide spread of JDK modules; ship them all.
+            includeAllModules = true
             packageVersion = "$major.$minor.$patch"
         }
     }
