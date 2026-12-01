@@ -2,6 +2,7 @@ package com.hereliesaz.ideaz.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.hereliesaz.conveyance.Refusal
 import com.hereliesaz.ideaz.platform.PlatformServices
 import com.hereliesaz.ideaz.api.GitHubApiClient
 import com.hereliesaz.ideaz.api.GitHubRepoResponse
@@ -532,23 +533,24 @@ class MainViewModel(
     val pendingRoute = stateDelegate.pendingRoute
     val webReloadTrigger = stateDelegate.webReloadTrigger
 
-    /** True while the "Deploy this project?" confirmation dialog should show. */
-    private val _deployConfirmationVisible = MutableStateFlow(false)
-    val deployConfirmationVisible = _deployConfirmationVisible.asStateFlow()
+    /** What the Deploy Offer shows; see [DeployUi]. Replaces the old dialog and snackbar flows. */
+    private val _deployUi = MutableStateFlow<DeployUi>(DeployUi.Hidden)
+    val deployUi = _deployUi.asStateFlow()
 
-    /** What the last Deploy did, for a snackbar: [url] is the live site on success, else null. */
-    data class DeployResult(val message: String, val url: String? = null, val id: Long = System.nanoTime())
-    private val _deployResult = MutableStateFlow<DeployResult?>(null)
-    val deployResult = _deployResult.asStateFlow()
-    fun consumeDeployResult(id: Long) {
-        if (_deployResult.value?.id == id) _deployResult.value = null
+    private fun postDeploy(ui: DeployUi) {
+        _deployUi.value = ui
     }
-    private fun postDeployResult(message: String, url: String? = null) {
-        // The URL comes from a commit status on the user's repository, which a
-        // collaborator or the build service controls, so it is only offered as
-        // "Open" when it is plain https on GitHub or Cloudflare Pages.
-        _deployResult.value = DeployResult(message, url?.takeIf { isSafeDeployUrl(it) })
-    }
+
+    /**
+     * A finished-with-success result. The URL comes from a commit status on the user's repository,
+     * which a collaborator or the build service controls, so it is only offered as "Open" when it
+     * is plain https on GitHub or Cloudflare Pages.
+     */
+    private fun postDeploySettled(message: String, url: String? = null) =
+        postDeploy(DeployUi.Settled(message, url?.takeIf { isSafeDeployUrl(it) }))
+
+    private fun postDeployFailed(message: String, refusal: Refusal, url: String? = null) =
+        postDeploy(DeployUi.Failed(message, refusal, url?.takeIf { isSafeDeployUrl(it) }))
 
     /** One-shot "open the Settings screen" requests from chat error messages. */
     private val _openSettingsRequests = kotlinx.coroutines.flow.MutableSharedFlow<Unit>(extraBufferCapacity = 1)
@@ -558,22 +560,23 @@ class MainViewModel(
     }
 
     /**
-     * Entry point for the rail's Deploy item. The first deploy asks for confirmation
-     * because it creates a GitHub repository and publishes a public site; once confirmed
-     * it runs directly.
+     * Entry point for the rail's Deploy item. The first deploy shows the Offer with its disclosure,
+     * because it creates a GitHub repository and publishes a public site, and waits for the tap on
+     * it; once confirmed it runs directly.
      */
     fun requestDeploy() {
-        if (settingsViewModel.isDeployConfirmed()) deployWebProject() else _deployConfirmationVisible.value = true
+        if (settingsViewModel.isDeployConfirmed()) deployWebProject() else postDeploy(DeployUi.Disclosure)
     }
 
+    /** The tap on the Offer's Invite: the disclosure was in front of the person, so this is consent. */
     fun confirmDeploy() {
-        _deployConfirmationVisible.value = false
         settingsViewModel.setDeployConfirmed(true)
         deployWebProject()
     }
 
-    fun dismissDeployConfirmation() {
-        _deployConfirmationVisible.value = false
+    /** Hides the Offer. Ignored while a deploy is running: its status has nowhere else to live. */
+    fun dismissDeploy() {
+        if (_deployUi.value !is DeployUi.Working) _deployUi.value = DeployUi.Hidden
     }
     val webHardReloadTrigger = stateDelegate.webHardReloadTrigger
 
@@ -713,12 +716,16 @@ class MainViewModel(
             logHandler.onBuildLog("A deploy is already running.")
             return
         }
+        // A previous deploy's poller must not post its result over this one's state.
+        pollingJob?.cancel()
+        postDeploy(DeployUi.Working())
         val appName = settingsViewModel.getAppName()
         viewModelScope.launch {
             logHandler.onBuildLog("Deploying: push to GitHub, then build and publish centrally...")
             try {
                 if (appName.isNullOrBlank()) {
                     logHandler.onBuildLog("Deploy failed: no project is open.")
+                    postDeployFailed("Deploy failed: no project is open.", Refusal.Invalid)
                     return@launch
                 }
                 // Publishing is the one step that needs an account, so it is the
@@ -726,7 +733,7 @@ class MainViewModel(
                 // if this project has never been published. Everything before
                 // this point works offline.
                 if (!repoDelegate.ensureRemoteRepository(appName)) {
-                    postDeployResult("Deploy needs a GitHub token. Add one in Settings under \"API Keys\", then try again.")
+                    postDeployFailed("Deploy needs a GitHub token. Add one in Settings under \"API Keys\", then try again.", Refusal.Invalid)
                     return@launch
                 }
 
@@ -747,12 +754,12 @@ class MainViewModel(
                 // already in the build log from gitDelegate's own onLog calls.
                 if (!gitDelegate.commit("Deploy: ${System.currentTimeMillis()}")) {
                     logHandler.onBuildLog("Deploy failed: could not commit changes. See the log above for details.")
-                    postDeployResult("Deploy failed: could not commit your changes. Check the log for the reason, then try again.")
+                    postDeployFailed("Deploy failed: could not commit your changes. Check the log for the reason, then try again.", Refusal.Unreachable)
                     return@launch
                 }
                 if (!gitDelegate.push()) {
                     logHandler.onBuildLog("Deploy failed: push did not complete. See the log above for details.")
-                    postDeployResult("Deploy failed: could not push to GitHub. Check your connection and that your token can write to the repository.")
+                    postDeployFailed("Deploy failed: could not push to GitHub. Check your connection and that your token can write to the repository.", Refusal.Unreachable)
                     return@launch
                 }
 
@@ -763,7 +770,7 @@ class MainViewModel(
                 val sha = gitDelegate.getHeadSha()
                 if (token.isNullOrBlank() || repository == null || sha == null) {
                     logHandler.onBuildLog("Pushed, but could not request a build: no token, GitHub origin or commit.")
-                    postDeployResult("Pushed, but the build could not be requested: the GitHub token, repository or commit is missing.")
+                    postDeployFailed("Pushed, but the build could not be requested: the GitHub token, repository or commit is missing.", Refusal.Invalid)
                     return@launch
                 }
 
@@ -771,7 +778,7 @@ class MainViewModel(
                 when (val result = WebDeployClient().requestDeploy(token, repository, sha)) {
                     is WebDeployClient.Result.Accepted -> {
                         logHandler.onBuildLog("Build requested. The site will be served at ${result.siteUrl}")
-                        postDeployResult("Deploy started. The build is running; the site will be at ${result.siteUrl}")
+                        postDeploy(DeployUi.Working("The build is running; the site will be at ${result.siteUrl}"))
                         startWebDeploymentPolling(token, repository, sha, result.statusContext)
                     }
                     is WebDeployClient.Result.Refused -> {
@@ -780,13 +787,13 @@ class MainViewModel(
                         logHandler.onBuildLog(
                             "Pushed, but the central build was refused (${result.httpCode}): ${result.message}"
                         )
-                        postDeployResult("Pushed to your private repository, but publishing was refused: ${result.message}")
+                        postDeployFailed("Pushed to your private repository, but publishing was refused: ${result.message}", Refusal.Denied)
                     }
                 }
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 logHandler.onBuildLog("Deploy failed: ${e.message}")
-                postDeployResult("Deploy failed: ${e.message ?: "unexpected error"}. See the log for details.")
+                postDeployFailed("Deploy failed: ${e.message ?: "unexpected error"}. See the log for details.", Refusal.Unreachable)
             } finally {
                 deployInFlight.set(false)
             }
@@ -823,16 +830,17 @@ class MainViewModel(
                             val url = status?.targetUrl.orEmpty()
                             logHandler.onBuildLog("Deployment successful: $url")
                             logHandler.onAiLog("Deployment successful: $url (open in browser to verify the live site)")
-                            postDeployResult("Deployment successful.", url.takeIf { it.isNotBlank() })
+                            postDeploySettled("Deployment successful.", url.takeIf { it.isNotBlank() })
                             return@launch
                         }
                         "failure", "error" -> {
                             logHandler.onBuildLog(
                                 "Deployment failed: ${status?.description.orEmpty()} ${status?.targetUrl.orEmpty()}".trim()
                             )
-                            postDeployResult(
+                            postDeployFailed(
                                 "Deployment failed: ${status?.description.orEmpty().ifBlank { "the central build reported an error" }}. " +
                                     "Fix the problem and Deploy again; the build log has details.",
+                                Refusal.Invalid,
                                 status?.targetUrl?.takeIf { it.isNotBlank() },
                             )
                             return@launch
@@ -851,6 +859,7 @@ class MainViewModel(
                 delay(15_000)
             }
             logHandler.onBuildLog("Stopped waiting for the deployment after 15 minutes; it may still finish.")
+            postDeployFailed("Stopped waiting for the deployment after 15 minutes; it may still finish.", Refusal.Expired)
         }
     }
 

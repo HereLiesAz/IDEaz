@@ -7,14 +7,9 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -36,12 +31,9 @@ import com.hereliesaz.ideaz.ui.theme.railItemColor
 import com.hereliesaz.ideaz.ui.theme.railScrimColor
 import com.hereliesaz.aznavrail.AzHostActivityLayout
 import com.hereliesaz.ideaz.platform.Log
-import com.hereliesaz.ideaz.platform.Platform
 import compose.conveyance.ConveySystem
 import com.hereliesaz.aznavrail.bottomsheet.rememberAzSheetController
 import com.hereliesaz.aznavrail.model.AzSheetDetent
-import com.hereliesaz.aznavrail.AzButton
-import com.hereliesaz.aznavrail.model.AzButtonShape
 import kotlinx.coroutines.launch
 
 const val Z_INDEX_WEB_VIEW = 0f
@@ -81,9 +73,7 @@ private fun MainScreenContent(viewModel: MainViewModel) {
     val platform = LocalPlatform.current
     val coroutineScope = rememberCoroutineScope()
 
-    val deployConfirmationVisible by viewModel.deployConfirmationVisible.collectAsState()
-    val deployResult by viewModel.deployResult.collectAsState()
-    val snackbarHostState = remember { SnackbarHostState() }
+    val deployUi by viewModel.deployUi.collectAsState()
 
     LaunchedEffect(Unit) {
         // "Open Settings" from a chat error message.
@@ -97,42 +87,6 @@ private fun MainScreenContent(viewModel: MainViewModel) {
         }
     }
 
-    LaunchedEffect(deployResult?.id) {
-        val result = deployResult ?: return@LaunchedEffect
-        val outcome = snackbarHostState.showSnackbar(
-            message = result.message,
-            actionLabel = if (result.url != null) "Open" else null,
-            withDismissAction = true,
-            duration = if (result.url != null) SnackbarDuration.Long else SnackbarDuration.Indefinite,
-        )
-        if (outcome == SnackbarResult.ActionPerformed && result.url != null) {
-            platform.urlOpener.open(result.url)
-        }
-        viewModel.consumeDeployResult(result.id)
-    }
-
-    if (deployConfirmationVisible) {
-        AlertDialog(
-            onDismissRequest = { viewModel.dismissDeployConfirmation() },
-            title = { Text("Deploy this project?") },
-            text = {
-                Text(
-                    "Deploy will create a private GitHub repository for this project if it has none, " +
-                        "push your changes to it, and publish the built site to a public web address. " +
-                        "It sends your GitHub token, the repository name and the commit to the IDEaz " +
-                        "build service. Only repositories owned by HereLiesAz can be published today; " +
-                        "for any other account the push still happens and publishing is refused."
-                )
-            },
-            confirmButton = {
-                AzButton(onClick = { viewModel.confirmDeploy() }, text = "Deploy", shape = AzButtonShape.RECTANGLE)
-            },
-            dismissButton = {
-                AzButton(onClick = { viewModel.dismissDeployConfirmation() }, text = "Cancel", shape = AzButtonShape.RECTANGLE)
-            },
-        )
-    }
-
     // Resolved here: the rail DSL scope below is not composable.
     val railItem = railItemColor()
     val railActive = railActiveColor()
@@ -143,7 +97,6 @@ private fun MainScreenContent(viewModel: MainViewModel) {
     ConveySystem(onViolation = { message -> Log.w("Convey", message) }) {
     Scaffold(
         modifier = Modifier.fillMaxSize(),
-        snackbarHost = { SnackbarHost(snackbarHostState) },
         containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
     ) { innerPadding ->
@@ -246,15 +199,18 @@ private fun MainScreenContent(viewModel: MainViewModel) {
                         )
                     }
 
-                    // Step 1 probe of the orb redesign plan: debug builds only. See ConveySpike.kt.
-                    if (Platform.isDebugBuild) {
-                        ConveySpikeOffer(
-                            modifier = Modifier
-                                .align(Alignment.BottomEnd)
-                                .padding(16.dp)
-                                .zIndex(Z_INDEX_OVERLAY),
-                        )
-                    }
+                    // Deploy, offered: replaces the old confirmation dialog and result snackbar.
+                    DeployOffer(
+                        ui = deployUi,
+                        onConfirm = { viewModel.confirmDeploy() },
+                        onRetry = { viewModel.requestDeploy() },
+                        onOpen = { platform.urlOpener.open(it) },
+                        onDismiss = { viewModel.dismissDeploy() },
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(16.dp)
+                            .zIndex(Z_INDEX_OVERLAY),
+                    )
 
                     // Google AI Mode's human check / consent wall, when it hits one.
                     GoogleAiModeCheckDialog()
