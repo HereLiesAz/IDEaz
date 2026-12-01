@@ -35,6 +35,9 @@ import com.hereliesaz.ideaz.ui.theme.railActiveColor
 import com.hereliesaz.ideaz.ui.theme.railItemColor
 import com.hereliesaz.ideaz.ui.theme.railScrimColor
 import com.hereliesaz.aznavrail.AzHostActivityLayout
+import com.hereliesaz.ideaz.platform.Log
+import com.hereliesaz.ideaz.platform.Platform
+import compose.conveyance.ConveySystem
 import com.hereliesaz.aznavrail.bottomsheet.rememberAzSheetController
 import com.hereliesaz.aznavrail.model.AzSheetDetent
 import com.hereliesaz.aznavrail.AzButton
@@ -135,6 +138,9 @@ private fun MainScreenContent(viewModel: MainViewModel) {
     val railActive = railActiveColor()
     val railScrim = railScrimColor()
 
+    // convey's enforcement root. A hierarchy violation is logged, not thrown: the default handler
+    // throws on desktop and on debuggable Android builds, and an IDE must not crash on a design lint.
+    ConveySystem(onViolation = { message -> Log.w("Convey", message) }) {
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -240,6 +246,16 @@ private fun MainScreenContent(viewModel: MainViewModel) {
                         )
                     }
 
+                    // Step 1 probe of the orb redesign plan: debug builds only. See ConveySpike.kt.
+                    if (Platform.isDebugBuild) {
+                        ConveySpikeOffer(
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd)
+                                .padding(16.dp)
+                                .zIndex(Z_INDEX_OVERLAY),
+                        )
+                    }
+
                     // Google AI Mode's human check / consent wall, when it hits one.
                     GoogleAiModeCheckDialog()
                 }
@@ -275,5 +291,5 @@ private fun MainScreenContent(viewModel: MainViewModel) {
             }
         }
     }
+    }
 }
-

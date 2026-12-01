@@ -108,6 +108,10 @@ kotlin {
             implementation(libs.org.eclipse.jgit)
             implementation(libs.slf4j.api)
             implementation(libs.bouncycastle.bcprov)
+            // convey (rendering/motion) and conveyance-core (Act semantics): android + desktop only,
+            // so they live here and not in commonMain, which wasmJs also compiles.
+            implementation(libs.convey)
+            implementation(libs.conveyance.core)
         }
 
         commonMain.dependencies {
