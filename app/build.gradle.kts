@@ -11,6 +11,7 @@
 import java.util.Properties
 import java.io.FileInputStream
 import java.time.Duration
+import java.security.MessageDigest
 
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
@@ -20,7 +21,8 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
-// IDEaz is a Kotlin/Compose Multiplatform app with two targets:
+// IDEaz is a Kotlin/Compose Multiplatform app with three targets (wasmJs, the
+// browser PWA, is described where it is declared below):
 //
 //   android  - the phone IDE, the product's original identity.
 //   desktop  - the same UI on the JVM. This is not a second product; it is how
@@ -31,7 +33,7 @@ plugins {
 //              A desktop target makes "run the app and click the loop" a thing a
 //              developer (or CI) can actually do.
 //
-// Both targets are JVM, which is what makes this tractable: JGit, OkHttp and
+// android and desktop are both JVM, which is what makes this tractable: JGit, OkHttp and
 // Retrofit all run unchanged on both.
 // Desktop has no AssetManager: it reads the same bundled files from the classpath
 // (platform/DesktopPlatformServices.kt's ClasspathAssets). A jar cannot list a folder,
@@ -59,6 +61,21 @@ kotlin {
     }
     jvm("desktop") {
         compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21) }
+    }
+
+    // wasmJs - the browser build, shipped as an installable PWA. It shares
+    // commonMain only: everything under jvmSharedMain (JGit, OkHttp, java.io)
+    // has no browser equivalent, so the web platform layer lives in webMain
+    // (Ktor/fetch, OPFS, IndexedDB, WebCrypto). See docs/web.md.
+    @OptIn(org.jetbrains.kotlin.gradle.ExperimentalWasmDsl::class)
+    wasmJs {
+        outputModuleName.set("ideaz")
+        browser {
+            commonWebpackConfig { outputFileName = "ideaz.js" }
+            // No wasm browser tests: shared logic is tested in commonTest on the JVM.
+            testTask { enabled = false }
+        }
+        binaries.executable()
     }
 
     jvmToolchain(21)
@@ -134,6 +151,12 @@ kotlin {
         // The Android assets (the React starter, ideaz-bridge.js) and the :webruntime
         // preview runtime, on the desktop classpath under assets/ - see prepareDesktopAssets.
         getByName("desktopMain").resources.srcDir(prepareDesktopAssets)
+
+        // webMain is the default-hierarchy source set above wasmJsMain.
+        getByName("webMain").dependencies {
+            implementation(libs.ktor.client.core)
+            implementation(libs.ktor.client.js)
+        }
 
         commonTest.dependencies {
             implementation(libs.kotlin.test)
@@ -528,3 +551,36 @@ compose.desktop {
         }
     }
 }
+
+// PWA shell stamping. After the browser distribution is assembled, hash every
+// shipped file into one version, list the files in shell.json, and write that
+// version into sw.js, so the service worker precaches exactly this build's shell
+// into a cache named after it (see src/webMain/resources/sw.js).
+val stampPwaShell = tasks.register("stampPwaShell") {
+    val dist = layout.buildDirectory.dir("dist/wasmJs/productionExecutable")
+    outputs.upToDateWhen { false }
+    doLast {
+        val root = dist.get().asFile
+        val files = root.walkTopDown()
+            .filter { it.isFile && it.name != "sw.js" && it.name != "shell.json" && !it.name.endsWith(".map") }
+            .map { it.relativeTo(root).invariantSeparatorsPath }
+            .sorted()
+            .toList()
+        val digest = MessageDigest.getInstance("SHA-256")
+        for (f in files) {
+            digest.update(f.toByteArray())
+            digest.update(root.resolve(f).readBytes())
+        }
+        val swFile = root.resolve("sw.js")
+        // Normalise first, so re-running on an already stamped dist is stable.
+        val versionLine = Regex("const VERSION = '[^']*';")
+        check(versionLine.containsMatchIn(swFile.readText())) { "sw.js has no VERSION line" }
+        val swTemplate = swFile.readText().replace(versionLine, "const VERSION = '__IDEAZ_SHELL_VERSION__';")
+        digest.update(swTemplate.toByteArray())
+        val version = digest.digest().joinToString("") { "%02x".format(it) }.take(16)
+        val list = files.joinToString(",") { "\"" + it.replace("\"", "\\\"") + "\"" }
+        root.resolve("shell.json").writeText("{\"version\":\"$version\",\"files\":[$list]}\n")
+        swFile.writeText(swTemplate.replace("__IDEAZ_SHELL_VERSION__", version))
+    }
+}
+tasks.matching { it.name == "wasmJsBrowserDistribution" }.configureEach { finalizedBy(stampPwaShell) }

@@ -6,12 +6,13 @@ IDEaz is a **Kotlin/Compose Multiplatform** app that visually edits web projects
 You render your project, tap an element, describe the change, and an AI edits the
 source. Git is the source of truth.
 
-Two targets, one source tree:
+Three targets, one source tree:
 
 | Target | What it is |
 |---|---|
 | **android** | The phone IDE. The product's original identity. |
 | **desktop** (JVM) | The same IDE on a laptop: the shared ViewModels and screens over desktop platform services, with an embedded Chromium preview. Not a second product — it is how the app becomes runnable and testable without a handset. |
+| **wasmJs** (browser) | An installable PWA. Shares only `commonMain`; until the screens move there it renders its own minimal IDE. See [`web.md`](web.md). |
 
 Android itself has two distributions from that source tree:
 
@@ -28,8 +29,10 @@ passed to an AndroidKeyStore key — found by reading code, not by launching the
 app. `./gradlew :app:run` makes "launch it and click the loop" something a person
 or a CI job can do in seconds.
 
-Both targets are JVM, which is what makes sharing tractable: JGit, OkHttp and
-Retrofit run unchanged on both.
+The android and desktop targets are both JVM, which is what makes sharing
+tractable: JGit, OkHttp and Retrofit run unchanged on both. The browser target
+has none of them; it gets Ktor's fetch engine, OPFS/IndexedDB and WebCrypto
+instead, and a user-run Cloudflare Worker (`relay/`) for hosts without CORS.
 
 ## 2. The core loop
 
@@ -56,9 +59,11 @@ model's system preamble tells it which it is getting.
 
 ```
 commonMain            platform-agnostic (Compose UI, pure Kotlin)
-  └── jvmSharedMain   + the JVM stdlib, JGit, OkHttp, Retrofit
-        ├── androidMain
-        └── desktopMain
+  ├── jvmSharedMain   + the JVM stdlib, JGit, OkHttp, Retrofit
+  │     ├── androidMain
+  │     └── desktopMain
+  └── webMain         + Ktor (fetch), OPFS / IndexedDB / WebCrypto glue
+        └── wasmJsMain
 ```
 
 `commonMain` compiles to platform-agnostic metadata and cannot touch `java.*`,
@@ -81,6 +86,10 @@ The platform seams:
 Android-only features stay in androidMain: the accessibility/overlay services,
 the installed-Gemini bridge, the Binder route to The Aive, Google AI Mode,
 logcat, SAF attachments.
+
+`commonMain/platform/storage` adds `ProjectFileSystem`, `KeyValueStore` and
+`CredentialStore` interfaces for targets without the JVM; today only the browser
+target implements them. The JVM targets use `PlatformServices` above.
 
 ## 4. Rendering
 
