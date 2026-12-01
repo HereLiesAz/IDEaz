@@ -138,9 +138,13 @@ Overlay transparent in Preview, opaque in Settings. Every change passes the `AGE
 
 ## Plan
 
-1. **Spike (one PR):** depend on conveyance-core/compose and convey via JitPack; render one
-   `ConveyOffer` in `MainScreen`; build debug. Go/no-go on linkage. Fix convey's
-   `androidResources` first.
+1. **Spike (one PR) — done, go on linkage.** `convey` and `conveyance-core` link via JitPack
+   (pinned by commit SHA in `libs.versions.toml`) under Kotlin 2.4.21 / Compose 1.12.2; one
+   `ConveyOffer` renders in `MainScreen` in debug builds only (`ConveySpike.kt`);
+   `:app:testDebugUnitTest :app:assembleDebug` passes. convey's `androidResources` fix is
+   convey PR #36 (the pinned SHA is on that branch). Not verified: `conveyance-compose`,
+   wasmJs, iOS, release packaging, and the font — it ships as a Git LFS pointer, so the
+   packaged Azrienoch is not confirmed real.
 2. Theme, grammar and `ConveySystem` root. No visible change.
 3. Deploy -> Offer. Remove its dialog and snackbar.
 4. Orb shell: drag, clamp above sheet and keyboard, return home.
