@@ -23,6 +23,7 @@ class WebChatClient(private val http: HttpClient = HttpClient(Js)) {
         messages: List<ChatMessage>,
         apiKey: String?,
         router: RelayRouter,
+        relayToken: String? = null,
     ): Result<String> {
         val target = model.baseUrl.trimEnd('/') + "/chat/completions"
         val url = router.route(target) ?: return Result.failure(
@@ -38,6 +39,7 @@ class WebChatClient(private val http: HttpClient = HttpClient(Js)) {
             val response = http.post(url) {
                 contentType(ContentType.Application.Json)
                 if (!apiKey.isNullOrBlank()) header("Authorization", "Bearer $apiKey")
+                if (router.isRelayed(url) && !relayToken.isNullOrBlank()) header(RelayRouter.TOKEN_HEADER, relayToken)
                 setBody(WebChatProtocol.requestBody(model, messages))
             }
             val body = response.bodyAsText()

@@ -268,6 +268,18 @@ private fun SettingsScreen(state: WebIdeState) {
         )
         AzTextBox(value = relay, onValueChange = { relay = it }, hint = "https://ideaz-relay.<you>.workers.dev", onSubmit = { }, modifier = Modifier.fillMaxWidth())
         AzButton(onClick = { state.setRelay(relay); state.status = "Relay ${if (relay.isBlank()) "cleared" else "saved"}." }, text = "Save relay")
+        var token by remember { mutableStateOf("") }
+        var tokenSaved by remember { mutableStateOf(false) }
+        LaunchedEffect(Unit) { tokenSaved = !state.apiKey(WebIdeState.RELAY_TOKEN).isNullOrEmpty() }
+        Text(
+            "Relay access token" + (if (tokenSaved) " (saved)" else "") +
+                ": the RELAY_TOKEN set on your Worker, sent as X-IDEaz-Relay. Stored encrypted like API keys.",
+            color = LightGrey, modifier = Modifier.padding(top = 12.dp),
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            AzTextBox(value = token, onValueChange = { token = it }, hint = "relay token", secret = true, onSubmit = { }, modifier = Modifier.weight(1f))
+            AzButton(onClick = { scope.launch { state.setApiKey(WebIdeState.RELAY_TOKEN, token); tokenSaved = token.isNotBlank(); token = "" } }, text = "Save")
+        }
         StatusLine(state)
         Spacer(Modifier.height(24.dp))
         Heading("Model")

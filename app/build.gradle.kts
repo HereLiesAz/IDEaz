@@ -11,6 +11,7 @@
 import java.util.Properties
 import java.io.FileInputStream
 import java.time.Duration
+import java.security.MessageDigest
 
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
@@ -512,3 +513,36 @@ compose.desktop {
         }
     }
 }
+
+// PWA shell stamping. After the browser distribution is assembled, hash every
+// shipped file into one version, list the files in shell.json, and write that
+// version into sw.js, so the service worker precaches exactly this build's shell
+// into a cache named after it (see src/webMain/resources/sw.js).
+val stampPwaShell = tasks.register("stampPwaShell") {
+    val dist = layout.buildDirectory.dir("dist/wasmJs/productionExecutable")
+    outputs.upToDateWhen { false }
+    doLast {
+        val root = dist.get().asFile
+        val files = root.walkTopDown()
+            .filter { it.isFile && it.name != "sw.js" && it.name != "shell.json" && !it.name.endsWith(".map") }
+            .map { it.relativeTo(root).invariantSeparatorsPath }
+            .sorted()
+            .toList()
+        val digest = MessageDigest.getInstance("SHA-256")
+        for (f in files) {
+            digest.update(f.toByteArray())
+            digest.update(root.resolve(f).readBytes())
+        }
+        val swFile = root.resolve("sw.js")
+        // Normalise first, so re-running on an already stamped dist is stable.
+        val versionLine = Regex("const VERSION = '[^']*';")
+        check(versionLine.containsMatchIn(swFile.readText())) { "sw.js has no VERSION line" }
+        val swTemplate = swFile.readText().replace(versionLine, "const VERSION = '__IDEAZ_SHELL_VERSION__';")
+        digest.update(swTemplate.toByteArray())
+        val version = digest.digest().joinToString("") { "%02x".format(it) }.take(16)
+        val list = files.joinToString(",") { "\"" + it.replace("\"", "\\\"") + "\"" }
+        root.resolve("shell.json").writeText("{\"version\":\"$version\",\"files\":[$list]}\n")
+        swFile.writeText(swTemplate.replace("__IDEAZ_SHELL_VERSION__", version))
+    }
+}
+tasks.matching { it.name == "wasmJsBrowserDistribution" }.configureEach { finalizedBy(stampPwaShell) }

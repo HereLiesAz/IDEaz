@@ -1,33 +1,57 @@
 // IDEaz service worker.
-//  - App shell (html, js, wasm, manifest, icons): cache-first, refreshed in the
-//    background, so the installed PWA starts offline.
-//  - /preview/<project>/<path>: served from the project store (OPFS / IndexedDB)
-//    via ideaz-fs.js, so the preview iframe loads real relative URLs.
-//  - Everything else (AI APIs, the relay, GitHub): straight to the network,
-//    never cached.
+//
+// App shell: one immutable cache per build, `ideaz-shell-<version>`. The build
+// (`stampPwaShell` in app/build.gradle.kts) replaces the version placeholder below
+// with a hash of every shipped file and writes shell.json listing them.
+//  - install precaches the whole list with cache.addAll, which is atomic: either
+//    every file lands or the install fails and the previous worker keeps serving.
+//  - activate deletes older shell caches only after checking the new one is
+//    complete.
+//  - fetch serves shell files from this worker's own cache version only, so a
+//    page never gets index.html from one build and the wasm from another. Misses
+//    go to the network and are not written back.
+// /preview/<project>/<path> is served from the project store (OPFS / IndexedDB).
+// Everything else (AI APIs, the relay, GitHub) goes straight to the network.
 importScripts('ideaz-fs.js');
 
-const CACHE = 'ideaz-shell-v1';
-const SHELL = [
-  './', 'index.html', 'manifest.webmanifest', 'ideaz.js', 'ideaz.wasm',
-  'ideaz-fs.js', 'ideaz-platform.js', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png',
-];
+const VERSION = '__IDEAZ_SHELL_VERSION__';
+const CACHE = 'ideaz-shell-' + VERSION;
+const PREFIX = 'ideaz-shell-';
+
+async function shellList() {
+  const res = await fetch('shell.json?v=' + VERSION, { cache: 'no-store' });
+  if (!res.ok) throw new Error('shell.json: HTTP ' + res.status);
+  const manifest = await res.json();
+  if (manifest.version !== VERSION) throw new Error('shell.json is from another build');
+  return ['./'].concat(manifest.files);
+}
 
 self.addEventListener('install', event => {
-  event.waitUntil(
-    caches.open(CACHE)
-      // Individual adds: a missing optional file must not abort the install.
-      .then(c => Promise.all(SHELL.map(u => c.add(u).catch(() => undefined))))
-      .then(() => self.skipWaiting()),
-  );
+  event.waitUntil((async () => {
+    const files = await shellList();
+    const requests = files.map(f => new Request(f, { cache: 'reload' }));
+    await caches.delete(CACHE); // a half-written cache from an earlier failed attempt
+    const cache = await caches.open(CACHE);
+    try {
+      await cache.addAll(requests);
+    } catch (e) {
+      await caches.delete(CACHE);
+      throw e;
+    }
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener('activate', event => {
-  event.waitUntil(
-    caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
-      .then(() => self.clients.claim()),
-  );
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    const files = await shellList();
+    const present = await Promise.all(files.map(f => cache.match(f)));
+    if (present.some(r => !r)) throw new Error('Shell cache incomplete; keeping older caches');
+    const keys = await caches.keys();
+    await Promise.all(keys.filter(k => k.startsWith(PREFIX) && k !== CACHE).map(k => caches.delete(k)));
+    await self.clients.claim();
+  })());
 });
 
 const TYPES = {
@@ -39,7 +63,7 @@ const TYPES = {
 async function servePreview(url) {
   const scope = new URL(self.registration.scope);
   const rel = decodeURIComponent(url.pathname.slice(scope.pathname.length + 'preview/'.length));
-  let path = rel.endsWith('/') || rel === '' ? rel + 'index.html' : rel;
+  const path = rel.endsWith('/') || rel === '' ? rel + 'index.html' : rel;
   try {
     let blob = await self.IdeazFs.readBlob(path);
     if (!blob) return new Response('Not found in project: ' + path, { status: 404, headers: { 'content-type': 'text/plain' } });
@@ -52,8 +76,7 @@ async function servePreview(url) {
       headers: {
         'content-type': (TYPES[ext] || 'application/octet-stream') + (/^(html|css|js|mjs|json|txt|md|svg)$/.test(ext) ? '; charset=utf-8' : ''),
         'cache-control': 'no-store',
-        // The project is untrusted code: keep it in an opaque origin even if the
-        // iframe's own sandbox attribute is ever dropped.
+        // The project is untrusted code: keep it in an opaque origin.
         'content-security-policy': 'sandbox allow-scripts allow-forms allow-modals',
       },
     });
@@ -72,16 +95,9 @@ self.addEventListener('fetch', event => {
     event.respondWith(servePreview(url));
     return;
   }
-  event.respondWith(
-    caches.open(CACHE).then(async cache => {
-      const hit = await cache.match(req, { ignoreSearch: true });
-      const fresh = fetch(req).then(res => {
-        if (res.ok && res.type === 'basic') cache.put(req, res.clone());
-        return res;
-      }).catch(() => undefined);
-      if (hit) { event.waitUntil(fresh); return hit; }
-      const res = await fresh;
-      return res || new Response('Offline', { status: 503 });
-    }),
-  );
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    const hit = await cache.match(req, { ignoreSearch: true });
+    return hit || fetch(req);
+  })());
 });

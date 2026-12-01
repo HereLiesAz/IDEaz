@@ -121,7 +121,10 @@ class WebIdeState(
             }
             val m = model
             val key = m.keyName?.let { credentials.get(it) }
-            val result = chat.complete(m, listOf(ChatMessage("system", context)) + messages.filter { it.role != "error" }, key, router)
+            val result = chat.complete(
+                m, listOf(ChatMessage("system", context)) + messages.filter { it.role != "error" }, key, router,
+                relayToken = credentials.get(RELAY_TOKEN),
+            )
             messages += result.fold(
                 onSuccess = { ChatMessage("assistant", it) },
                 onFailure = { ChatMessage("error", it.message ?: it.toString()) },
@@ -132,6 +135,8 @@ class WebIdeState(
     }
 
     companion object {
+        /** Encrypted-store name of the relay access token (RELAY_TOKEN on the Worker). */
+        const val RELAY_TOKEN = "relay_token"
         private const val KEY_PROJECT = "project"
         private const val KEY_RELAY = "relayUrl"
         private const val KEY_MODEL = "model"

@@ -33,9 +33,13 @@ Cloudflare Worker the user deploys so the PWA can reach AI hosts without CORS
 and GitHub git smart-HTTP. Allow-listed hosts, Origin check, cookie stripping,
 body cap, per-IP rate limit, no body/auth logging. See `relay/README.md`.
 
-*   `src/index.ts` — the Worker.
+*   `src/index.ts` — the Worker (access token, origin check, request and byte
+    limits, `key=` refusal).
+*   `src/hosts.ts` — forwarded hosts; must match `RelayRouter.RELAY_HOSTS`.
 *   `test/index.test.ts` — vitest suite (`npm test`).
-*   `wrangler.toml` — `ALLOWED_ORIGINS`, `MAX_BODY_BYTES`, rate-limit binding.
+*   `test/hosts-sync.test.ts` — fails when `hosts.ts` and the app's list differ.
+*   `wrangler.toml` — `ALLOWED_ORIGINS`, limits, rate-limit binding, invocation
+    logs off. `RELAY_TOKEN` is a Worker secret.
 
 ## webruntime/
 
@@ -245,6 +249,8 @@ See [`web.md`](web.md).
     preview's CSS/JS inliner; shared by page and service worker.
 *   `resources/ideaz-platform.js` — credential store and preview iframe.
 *   `resources/index.html`, `manifest.webmanifest`, `sw.js`, `icons/` — PWA shell.
+    `stampPwaShell` (in `app/build.gradle.kts`) versions `sw.js` and writes
+    `shell.json` after `wasmJsBrowserDistribution`.
 
 ### desktopMain
 

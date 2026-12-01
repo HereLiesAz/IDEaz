@@ -29,6 +29,9 @@ class RelayRouter(
         return "$base/$host$rest"
     }
 
+    /** True when [routed] (a result of [route]) goes through the relay rather than direct. */
+    fun isRelayed(routed: String): Boolean = relay != null && routed.startsWith("$relay/")
+
     companion object {
         /** Hosts that answered a CORS preflight for POST + Authorization from an arbitrary origin. */
         val DEFAULT_CORS_CAPABLE: Set<String> = setOf(
@@ -38,7 +41,10 @@ class RelayRouter(
             "oai.endpoints.kepler.ai.cloud.ovh.net",
         )
 
-        /** Must match ALLOWED_HOSTS in relay/src/index.ts. */
+        /** Header carrying the optional relay access token (RELAY_TOKEN on the Worker). */
+        const val TOKEN_HEADER = "X-IDEaz-Relay"
+
+        /** Must match relay/src/hosts.ts; relay/test/hosts-sync.test.ts fails when they differ. */
         val RELAY_HOSTS: Set<String> = setOf(
             "api.openai.com",
             "api.anthropic.com",

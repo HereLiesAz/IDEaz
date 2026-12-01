@@ -1,13 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ALLOWED_HOSTS, handle, resetFallbackLimiter, target, type Env } from '../src/index';
+import { ALLOWED_HOSTS, handle, resetFallbackLimiter, safeEqual, target, trackedIps, type Env } from '../src/index';
 
 const ORIGIN = 'https://ideaz.example';
 const env: Env = { ALLOWED_ORIGINS: `${ORIGIN}, http://localhost:8080`, MAX_BODY_BYTES: '1024', RATE_LIMIT_PER_MINUTE: '3' };
 
-function req(path: string, init: RequestInit & { origin?: string | null } = {}): Request {
+function req(path: string, init: RequestInit & { origin?: string | null; ip?: string | null } = {}): Request {
   const headers = new Headers(init.headers);
   if (init.origin !== null) headers.set('origin', init.origin ?? ORIGIN);
-  headers.set('cf-connecting-ip', '203.0.113.7');
+  if (init.ip !== null) headers.set('cf-connecting-ip', init.ip ?? '203.0.113.7');
   return new Request(`https://relay.example${path}`, { ...init, headers });
 }
 
@@ -113,8 +113,8 @@ describe('logging', () => {
   it('never logs bodies, query strings or Authorization', async () => {
     const log = vi.spyOn(console, 'log').mockImplementation(() => {});
     const err = vi.spyOn(console, 'error').mockImplementation(() => {});
-    await handle(req('/generativelanguage.googleapis.com/v1beta/models/x:generateContent?key=AIzaSECRET', {
-      method: 'POST', body: '{"prompt":"PRIVATE-BODY"}', headers: { authorization: 'Bearer sk-SECRET' },
+    await handle(req('/generativelanguage.googleapis.com/v1beta/models/x:generateContent?alt=SECRETQ', {
+      method: 'POST', body: '{"prompt":"PRIVATE-BODY"}', headers: { authorization: 'Bearer sk-SECRET', 'x-goog-api-key': 'AIzaSECRET' },
     }), env, upstreamOk());
     const all = [...log.mock.calls, ...err.mock.calls].flat().map(String).join('\n');
     expect(all).toContain('generativelanguage.googleapis.com');
@@ -152,5 +152,67 @@ describe('limits', () => {
 
   it('refuses other methods', async () => {
     expect((await handle(req('/api.openai.com/v1/models', { method: 'DELETE' }), env, upstreamOk())).status).toBe(405);
+  });
+});
+
+describe('access token', () => {
+  const withToken = { ...env, RELAY_TOKEN: 'correct-horse' };
+  it('refuses requests without the token when RELAY_TOKEN is set', async () => {
+    const up = upstreamOk();
+    expect((await handle(req('/api.openai.com/v1/models'), withToken, up)).status).toBe(401);
+    expect((await handle(req('/api.openai.com/v1/models', { headers: { 'x-ideaz-relay': 'wrong' } }), withToken, up)).status).toBe(401);
+    expect(up).not.toHaveBeenCalled();
+  });
+  it('accepts the right token and does not forward it', async () => {
+    const up = upstreamOk();
+    const res = await handle(req('/api.openai.com/v1/models', { headers: { 'x-ideaz-relay': 'correct-horse' } }), withToken, up);
+    expect(res.status).toBe(200);
+    expect(up.mock.calls[0][0].headers.get('x-ideaz-relay')).toBeNull();
+  });
+  it('compares in constant time, correctly', () => {
+    expect(safeEqual('abc', 'abc')).toBe(true);
+    expect(safeEqual('abc', 'abd')).toBe(false);
+    expect(safeEqual('abc', 'abcd')).toBe(false);
+    expect(safeEqual('', 'x')).toBe(false);
+  });
+});
+
+describe('query-string keys', () => {
+  it('refuses key= and points at the header', async () => {
+    const up = upstreamOk();
+    const res = await handle(req('/generativelanguage.googleapis.com/v1beta/models?key=AIza123'), env, up);
+    expect(res.status).toBe(400);
+    expect(await res.text()).toContain('x-goog-api-key');
+    expect(up).not.toHaveBeenCalled();
+  });
+});
+
+describe('client identity and budgets', () => {
+  it('refuses requests with no client IP instead of pooling them', async () => {
+    const up = upstreamOk();
+    expect((await handle(req('/api.openai.com/v1/models', { ip: null }), env, up)).status).toBe(400);
+    expect(up).not.toHaveBeenCalled();
+  });
+
+  it('enforces a per-IP byte budget across request and response bytes', async () => {
+    const budget = { ...env, MAX_BODY_BYTES: '100000', RATE_LIMIT_PER_MINUTE: '100', BYTES_PER_MINUTE: '1000' };
+    const up = vi.fn(async () => new Response('y'.repeat(600)));
+    const first = await handle(req('/api.openai.com/v1/x', { method: 'POST', body: 'x'.repeat(300) }), budget, up, 1000);
+    expect(first.status).toBe(200);
+    await first.text(); // response bytes are metered as they stream: 300 + 600 = 900
+    const second = await handle(req('/api.openai.com/v1/x', { method: 'POST', body: 'x'.repeat(200) }), budget, up, 1000);
+    expect(second.status).toBe(429);
+    // Another IP has its own budget; a new window resets it.
+    expect((await handle(req('/api.openai.com/v1/x', { ip: '198.51.100.1' }), budget, up, 1000)).status).toBe(200);
+    expect((await handle(req('/api.openai.com/v1/x'), budget, up, 70_000)).status).toBe(200);
+  });
+
+  it('prunes the fallback limiter map', async () => {
+    const up = upstreamOk();
+    for (let i = 0; i < 50; i++) await handle(req('/api.openai.com/v1/models', { ip: `10.0.0.${i}` }), env, up, 0);
+    expect(trackedIps()).toBe(50);
+    // After the window, a new request from a known IP replaces its own entry rather than growing the map.
+    await handle(req('/api.openai.com/v1/models', { ip: '10.0.0.1' }), env, up, 61_000);
+    expect(trackedIps()).toBe(50);
   });
 });
