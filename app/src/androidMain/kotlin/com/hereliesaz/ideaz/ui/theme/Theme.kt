@@ -7,6 +7,8 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import com.hereliesaz.aznavrail.AzTextBoxDefaults
 import androidx.compose.ui.platform.LocalContext
 
 internal val DarkColorScheme = darkColorScheme(
@@ -50,6 +52,12 @@ fun IDEazTheme(
         darkTheme -> DarkColorScheme
         else -> LightColorScheme
     }
+
+    // AzNavRail 11.20's AzTextBox default fill is Color.Transparent, which it then
+    // copies to backgroundOpacity (1.0): transparent black becomes opaque black. Every
+    // text box rendered as a black slab, invisible in dark mode and hiding its own black
+    // text in light mode. Set the fill to the page background so it reads as the page.
+    SideEffect { AzTextBoxDefaults.setBackgroundColor(colorScheme.background) }
 
     MaterialTheme(
         colorScheme = colorScheme,
