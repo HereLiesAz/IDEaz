@@ -1,0 +1,161 @@
+# IDEaz orb redesign — conveyance-compliant spec
+
+Status: **proposal, not implemented.** No app code accompanies this file. If this document and
+`2026-05-01-ideaz-revival-design.md` disagree, the design doc wins (`AGENTS.md`, "Authoritative
+Design").
+
+## Thesis
+
+The app is its own icon: a draggable **orb** floating over the running app. Every control is reached
+through it. The orb offers **only contextually pertinent functionality** and never lists an action
+whose precondition is false. The live app is the product; the IDE is an instrument laid over it.
+
+## Scope against the design doc
+
+The orb floats over the *PWA preview* in the Play build. The design doc declares that build exposes
+no overlay or accessibility surface (`2026-05-01-ideaz-revival-design.md`, lines 28 and 151). A
+system-wide overlay over a *native* target app is Phase 2B and sideload only (lines 166 and 229).
+
+- Play build / PWA path: the orb is an in-window composable over `WebProjectHost`.
+- Native-target path (Phase 2B): the orb moves into the `TYPE_APPLICATION_OVERLAY` window.
+- This spec designs the in-window orb. The overlay variant is out of scope and unverified.
+
+## Verified findings (against source at the commit this file lands on)
+
+- `docs/UI_UX.md` states purple `#BB86FC` on `#1E1E1E` (lines 66, 68). `ui/theme/Color.kt` defines
+  monochrome (`#000000`, `#1C1C1E`, `#3A3A3C`, `#8E8E93`, white) plus amber `#FFC107`
+  (`RailActiveOnDark`), selection green `#69F0AE`, success `#81C784`. **Code wins; the doc is stale.**
+- `IdeNavRail.kt` declares 12 entries: Project, Git, host `main`, five sub-items (`prompt`, `build`,
+  `reload`, `hard_reload`, `deploy`), one sub-toggle (`mode_toggle`), Files, Settings, Help.
+- `AlertDialog(` call sites in `jvmSharedMain/.../ui`: 11 (`MainScreen` 1, `FileExplorerScreen` 4,
+  `SettingsScreen` 3, `ProjectScreen` 2, `GitScreen` 1). `SnackbarHost`: `MainScreen` only.
+  `PrimaryTabRow`: `ProjectScreen` only.
+- `LiveOutputBottomCard` is defined (`LiveOutputBottomCard.kt:24`) and has no caller in `app/src`.
+- UI source lives in `jvmSharedMain`; `webMain/.../WebApp.kt` declares a separate four-item rail
+  (Project, Chat, Files, Settings). The orb must be specified for both, or scoped to one.
+- Not verified, so not claimed: any touch-target size violation (an earlier draft named three
+  offenders; a grep for `48.dp` in those files found nothing, and the source of that claim is unknown).
+
+## Libraries: one division of labour
+
+| Layer | Owner | Why |
+|---|---|---|
+| Semantics: Act, Gate, Place, Employment, ActEmphasis | conveyance-core | One declaration per action. |
+| Verification: Conscience, ConsolidationAdvisor | conveyance-auditor (CI) | Lint with runtime evidence. |
+| Rendering, motion, morphing | convey | Offer, Escort, Reversal, Yield, Enter, Migration, kinetic text. |
+
+Rule: an Act is declared once, in conveyance. A thin adapter derives convey inputs from it.
+
+~~~text
+Act.consequence  -> ConveyGrammar meaning   (Send->send, Enter->navigate, Alter->morph)
+Act state        -> ConveyOfferPhase        (Ready->Invite, Yielding->Progress, Settled->Success, Refused->Failure)
+Gate.livesAt     -> conveyGateLocation
+Act.inverse      -> ConveyReversal residue
+ActEmphasis      -> ConveyWeight            (Heroic->Hero, Primary->Primary, Secondary->Secondary)
+~~~
+
+Open: `ActEmphasis.Supporting` has no clean convey tier. `ConveyWeight.Ghost` is decorative, so
+mapping to it would mislabel a working Act. Proposed Supporting -> Secondary; unverified.
+
+Toolchain: convey, conveyance and IDEaz were all moved onto Kotlin 2.4.21 and Compose Multiplatform
+1.12 / AGP 9.5.3 in the dependency sweep (IDEaz #975, Conveyance #92, convey #35). That removes the
+earlier "convey is the outlier" blocker. Still unverified: IDEaz linking against convey (nothing
+depends on it yet), and wasmJs/iOS for convey's `graphics-shapes` source set.
+Known defect on convey `main`: the Android target has no `androidResources { enable = true }`, so
+the bundled Azrienoch font may not be packaged on Android.
+
+## The orb
+
+- Draggable. Position = the user's drop point, clamped above the bottom sheet and the keyboard, and
+  it returns home afterwards.
+- Every UI element is reached through it. Buttons shown are contextually pertinent only.
+- **Prompt** is a button that expands into a text input.
+- **Select**: a button is dragged to the first corner of a rectangular region and placed; a finger
+  drag from it defines the rest of the rectangle.
+- One Heroic Act at a time. With a pending approval, the oldest owns the amber button.
+- Hard Reload = long-press on Reload.
+
+### Bottom sheet = the log
+
+- The log lives in the bottom sheet. Approvals are inline rows in it; there are no dialogs.
+- The sheet's bottom edge rides the keyboard's top edge; the prompt input is its last row.
+- The sheet expands until a chat interface takes the whole screen. Chat and log are one stream.
+- The orb moves out of the way of the sheet and the keyboard so it stays visible.
+
+### Orb contexts
+
+| Context | Buttons (Hero first) |
+|---|---|
+| Rest | Prompt (hero), Select, Reload, Places |
+| Region selected | Prompt (hero), Reselect, Clear |
+| Prompt input open | Select |
+| Edit awaiting review | Approve & reload (hero), Reject, Undo edit |
+| Sheet expanded / full-screen chat | Select, Places (Prompt dropped) |
+| Missing key | Go to key (hero) |
+| In Projects / Source / Keys | Back to preview (hero) |
+| Build failed | Retry build (hero), Open log |
+| Build current and unshipped | Deploy (hero), Reload, Places |
+
+**Confirmed by Az:** the orb offers only contextually pertinent functionality; in expanded sheet or
+full-screen chat it drops Prompt and offers only Select and Places.
+**Inferred, unconfirmed:** the "Build failed" and "Build current and unshipped" rows; whether a
+*collapsed* sheet counts as "expanded"; what a running build offers (nothing, unless cancellable —
+cancel support is unchecked).
+
+## Replacements
+
+| Today | Becomes | Mechanism |
+|---|---|---|
+| Deploy rail item + `AlertDialog` + `Snackbar` (`MainScreen.kt`) | One Offer: Invite -> Progress -> Settled(url) | `ConveyOffer`, Send consequence |
+| Deploy disclosure text in the dialog | Inline on the Offer, shown before the tap | content, not a gate |
+| Missing-key dialog | Blocked Prompt escorts to the key field | `ConveyEscort`, `conveyGateLocation` |
+| Build / Reload / Hard Reload | Build is a Subject; Reload is its Alter | `ConveyYield` |
+| Console tabs | One stream in the sheet, chips filter by Subject | `ConveyChip` |
+| Chat failure cards | Orb Refused phase, retry in place | `ConveyOffer` |
+| `ProjectScreen` tabs | One Collection; Create into it | `ConveyReversal` for remove |
+| `mode_toggle` (Interact/Select) | The orb's Select button | superseded by the orb concept |
+| Review card (Approve / Reject / Undo) | Inline approval rows; Undo edit is the declared inverse | `ConveyReversal` |
+
+The other 10 `AlertDialog(` sites (file operations, settings, git) are not yet mapped. Each needs an
+Act declaration before it can go.
+
+## Motion grammar
+
+Each meaning declared once, used for nothing else: navigate, select, morph, send, dismiss, refuse.
+Spring and tween parameters are not specified here; they are unverified against current convey
+source and belong in the spike.
+
+## Visual language
+
+- Monochrome, as in `Color.kt`. Amber `#FFC107` marks the Heroic Act and nothing else.
+- Weight -> treatment: Hero = filled amber, Primary = white outline, Secondary = grey outline.
+- Monospace for logs and paths; one sans for UI.
+
+## Constraints that stay
+
+AzNavRail owns top-level layout (no per-screen rail/bar padding). `azBottomSheet` for the console.
+Overlay transparent in Preview, opaque in Settings. Every change passes the `AGENTS.md` gate.
+
+## Plan
+
+1. **Spike (one PR):** depend on conveyance-core/compose and convey via JitPack; render one
+   `ConveyOffer` in `MainScreen`; build debug. Go/no-go on linkage. Fix convey's
+   `androidResources` first.
+2. Theme, grammar and `ConveySystem` root. No visible change.
+3. Deploy -> Offer. Remove its dialog and snackbar.
+4. Orb shell: drag, clamp above sheet and keyboard, return home.
+5. Prompt button -> input; Select drag-to-corner.
+6. Sheet rides the keyboard; chat takeover; orb drops Prompt.
+7. Inline approvals; Reversal for Undo edit.
+8. Rail collapse; remove `mode_toggle`.
+9. Projects Collection; delete tabs and `LiveOutputBottomCard`.
+10. Correct `UI_UX.md` and `screens.md`; wire `conveyance-auditor` into `pr-ci.yml`.
+
+One feature per step, regression tests alongside.
+
+## Open questions
+
+1. Supporting -> Secondary: acceptable?
+2. Does the orb snap to an edge, or stay where dropped?
+3. Spike first, or commit to the full redesign?
+4. Orb on the web target (`WebApp.kt`) too?
