@@ -214,10 +214,14 @@ class WebProjectContent(
             "Cache-Control" to "public, max-age=86400",
         )
 
-        /** See the comment on [response] for what this does and doesn't restrict. */
+        /**
+         * See the comment on [response] for what this does and doesn't restrict.
+         * script-src includes blob: because ideaz-loader.js imports every transpiled
+         * module from a blob: URL; without it Chromium refuses the entry module.
+         */
         private const val CONTENT_SECURITY_POLICY =
             "default-src 'self' https: ${WebProjectUrlUtils.ASSET_DOMAIN}; " +
-                "script-src 'self' 'unsafe-inline' 'unsafe-eval' https: ${WebProjectUrlUtils.ASSET_DOMAIN}; " +
+                "script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: https: ${WebProjectUrlUtils.ASSET_DOMAIN}; " +
                 "style-src 'self' 'unsafe-inline' https: ${WebProjectUrlUtils.ASSET_DOMAIN}; " +
                 "img-src 'self' data: https: ${WebProjectUrlUtils.ASSET_DOMAIN}; " +
                 "font-src 'self' data: https: ${WebProjectUrlUtils.ASSET_DOMAIN}; " +
