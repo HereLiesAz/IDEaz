@@ -24,13 +24,35 @@
       tx.onerror = () => reject(tx.error);
     }));
   }
-  async function masterKey() {
-    let key = await op('keys', 'readonly', s => s.get('master'));
-    if (!key) {
-      key = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
-      await op('keys', 'readwrite', s => s.put(key, 'master'));
-    }
-    return key;
+  // Get-or-create, atomically. Two first saves (overlapping calls, or two tabs) used to each
+  // generate a key and overwrite 'master', leaving one value encrypted under a lost key.
+  // A candidate is generated outside the transaction (IndexedDB transactions can't span
+  // awaits); inside one readwrite transaction a stored key wins and the candidate is only
+  // added when none exists. Within a page, callers share one promise.
+  let masterKeyPromise = null;
+  function masterKey() {
+    if (!masterKeyPromise) masterKeyPromise = loadOrCreateMasterKey().catch(e => { masterKeyPromise = null; throw e; });
+    return masterKeyPromise;
+  }
+  async function loadOrCreateMasterKey() {
+    const existing = await op('keys', 'readonly', s => s.get('master'));
+    if (existing) return existing;
+    const candidate = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+    const db = await open();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction('keys', 'readwrite');
+      const store = tx.objectStore('keys');
+      let winner = null;
+      const read = store.get('master');
+      read.onsuccess = () => {
+        if (read.result) { winner = read.result; return; }
+        winner = candidate;
+        store.add(candidate, 'master');
+      };
+      tx.oncomplete = () => resolve(winner);
+      // Another tab committed first: add() fails and aborts, so re-read and use its key.
+      tx.onabort = () => op('keys', 'readonly', s => s.get('master')).then(k => k ? resolve(k) : reject(tx.error), reject);
+    });
   }
   const enc = new TextEncoder(), dec = new TextDecoder();
 
