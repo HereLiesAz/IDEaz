@@ -207,6 +207,21 @@ describe('client identity and budgets', () => {
     expect((await handle(req('/api.openai.com/v1/x'), budget, up, 70_000)).status).toBe(200);
   });
 
+  it('cuts a response off mid-stream once the byte budget is spent', async () => {
+    const tiny = { ...env, RATE_LIMIT_PER_MINUTE: '100', BYTES_PER_MINUTE: '10' };
+    const chunks = Array.from({ length: 10 }, () => new TextEncoder().encode('z'.repeat(100)));
+    const up = vi.fn(async () => new Response(new ReadableStream({
+      pull(ctl) { const c = chunks.shift(); if (c) ctl.enqueue(c); else ctl.close(); },
+    })));
+    const res = await handle(req('/api.openai.com/v1/x', { ip: '203.0.113.9' }), tiny, up, 5000);
+    expect(res.status).toBe(200);
+    let received = 0;
+    const reader = res.body!.getReader();
+    await expect((async () => { for (;;) { const { done, value } = await reader.read(); if (done) break; received += value.byteLength; } })())
+      .rejects.toThrow('Byte budget exhausted');
+    expect(received).toBeLessThan(1000);
+  });
+
   it('prunes the fallback limiter map', async () => {
     const up = upstreamOk();
     for (let i = 0; i < 50; i++) await handle(req('/api.openai.com/v1/models', { ip: `10.0.0.${i}` }), env, up, 0);

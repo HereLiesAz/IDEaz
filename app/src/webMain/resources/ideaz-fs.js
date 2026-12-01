@@ -169,10 +169,28 @@
       if (css != null) html = html.replace(m[0], () => '<style data-src="' + href + '">' + css.replace(/<\/style/gi, '<\\/style') + '</style>');
     }
     const scripts = [...html.matchAll(/<script\b([^>]*)\bsrc=["']([^"']+)["']([^>]*)>\s*<\/script>/gi)];
+    // `defer` does nothing on an inline classic script, so a deferred script inlined in
+    // place would run before the body exists. Deferred scripts run after parsing, in
+    // document order: move them, in order, to the end of <body>. (Module scripts are
+    // deferred even when inline, so they stay put.)
+    const deferred = [];
     for (const m of scripts) {
       if (!LOCAL.test(m[2])) continue;
       const js = await read(m[2]);
-      if (js != null) html = html.replace(m[0], () => '<script' + m[1] + m[3] + ' data-src="' + m[2] + '">' + js.replace(/<\/script/gi, '<\\/script') + '</script>');
+      if (js == null) continue;
+      const attrs = m[1] + m[3];
+      const tag = '<script' + attrs + ' data-src="' + m[2] + '">' + js.replace(/<\/script/gi, '<\\/script') + '</script>';
+      const isModule = /\btype=["']?module\b/i.test(attrs);
+      if (!isModule && /\bdefer\b/i.test(attrs)) {
+        html = html.replace(m[0], () => '');
+        deferred.push(tag);
+      } else {
+        html = html.replace(m[0], () => tag);
+      }
+    }
+    if (deferred.length) {
+      const block = deferred.join('\n');
+      html = /<\/body>/i.test(html) ? html.replace(/<\/body>/i, () => block + '\n</body>') : html + '\n' + block;
     }
     return html;
   }

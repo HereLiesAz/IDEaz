@@ -53,6 +53,7 @@ class WebIdeState(
     }
 
     suspend fun selectProject(name: String) {
+        saveIfDirty()
         project = name
         kv.put(KEY_PROJECT, name)
         openFile = null; editorText = ""; dirty = false
@@ -70,6 +71,8 @@ class WebIdeState(
         fs.list(dir).flatMap { e -> if (e.isDirectory) listOf(e) + walk(e.path) else listOf(e) }
 
     suspend fun open(path: String) {
+        if (path == openFile) return
+        saveIfDirty()
         openFile = path
         editorText = fs.read(path) ?: ""
         dirty = false
@@ -83,10 +86,20 @@ class WebIdeState(
         status = "Saved ${relative(path)}."
     }
 
+    /** Switching files or projects keeps unsaved edits by saving them first, rather than dropping them. */
+    private suspend fun saveIfDirty() {
+        if (dirty && openFile != null) save()
+    }
+
     suspend fun newFile(rawName: String) {
         val p = project ?: return
         val rel = runCatching { StoragePaths.normalize(rawName) }.getOrNull()
         if (rel.isNullOrEmpty()) { status = "Invalid file name."; return }
+        // write() replaces, so creating over an existing file would empty it.
+        if (fs.read("$p/$rel") != null || files.any { it.path == "$p/$rel" }) {
+            status = "$rel already exists."
+            return
+        }
         fs.write("$p/$rel", "")
         refreshFiles()
         open("$p/$rel")
