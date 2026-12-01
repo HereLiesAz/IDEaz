@@ -1,0 +1,19 @@
+{
+  "name": "ideaz-relay",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Allow-listed CORS relay for the IDEaz PWA (AI APIs and GitHub git smart-HTTP).",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "4.20250906.0",
+    "typescript": "5.9.2",
+    "vitest": "3.2.4",
+    "wrangler": "4.35.0"
+  }
+}

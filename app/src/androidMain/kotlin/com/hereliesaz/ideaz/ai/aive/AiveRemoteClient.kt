@@ -45,17 +45,6 @@ class AiveRemoteClient(context: Context) : AiveTransport {
     /** Launch ids this client queued, so [watchRun] can report their outcome. */
     private val launches = LaunchOutcomes()
 
-    data class RunStatus(
-        val runId: String,
-        val objective: String,
-        /** A WorkflowRunStatus name: Created, Running, AwaitingHuman, Completed, Failed, Cancelled. */
-        val status: String,
-        val tasksTotal: Int,
-        val tasksDone: Int,
-        val progressMessage: String?,
-    ) {
-        val isFinished: Boolean get() = status == "Completed" || status == "Failed" || status == "Cancelled"
-    }
 
     /**
      * Runs [prompt] on The Aive's linked provider, or on [providerId] when given.
@@ -138,12 +127,12 @@ class AiveRemoteClient(context: Context) : AiveTransport {
     }
 
     /** Status of the run The Aive shows, for as long as this is collected. */
-    override fun watchRun(): Flow<RunStatus> = callbackFlow {
+    override fun watchRun(): Flow<AiveRunStatus> = callbackFlow {
         val handler = Handler(Looper.getMainLooper()) { message ->
             if (message.what == P.MSG_RUN_STATUS) {
                 val data = message.data
                 trySend(
-                    RunStatus(
+                    AiveRunStatus(
                         runId = data.getString(P.KEY_RUN_ID).orEmpty(),
                         objective = data.getString(P.KEY_OBJECTIVE).orEmpty(),
                         status = data.getString(P.KEY_RUN_STATUS).orEmpty(),
