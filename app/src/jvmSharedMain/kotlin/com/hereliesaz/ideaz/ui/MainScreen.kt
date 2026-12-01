@@ -209,19 +209,6 @@ private fun MainScreenContent(viewModel: MainViewModel) {
                         )
                     }
 
-                    // Deploy, offered: replaces the old confirmation dialog and result snackbar.
-                    DeployOffer(
-                        ui = deployUi,
-                        onConfirm = { viewModel.confirmDeploy() },
-                        onRetry = { viewModel.requestDeploy() },
-                        onOpen = { platform.urlOpener.open(it) },
-                        onDismiss = { viewModel.dismissDeploy() },
-                        modifier = Modifier
-                            .align(Alignment.BottomEnd)
-                            .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp + sheetClearance(sheetDetent, screenHeight))
-                            .zIndex(Z_INDEX_OVERLAY),
-                    )
-
                     // Google AI Mode's human check / consent wall, when it hits one.
                     GoogleAiModeCheckDialog()
                 }
@@ -237,6 +224,24 @@ private fun MainScreenContent(viewModel: MainViewModel) {
                     // and a horizontal drag was silently discarded because the
                     // threshold required movement on both axes.
                     SelectionOverlay(onTap = { x, y -> viewModel.handleSelection(x, y) })
+                }
+            }
+
+            // Deploy, offered: replaces the old confirmation dialog and result snackbar. Its own
+            // layer, declared after the selection overlay, so Select mode's tap-catcher cannot
+            // sit on top of it; the Box has no click handling, so it only catches taps on the Offer.
+            onscreen {
+                Box(Modifier.fillMaxSize()) {
+                    DeployOffer(
+                        ui = deployUi,
+                        onConfirm = { viewModel.confirmDeploy() },
+                        onRetry = { viewModel.requestDeploy() },
+                        onOpen = { platform.urlOpener.open(it) },
+                        onDismiss = { viewModel.dismissDeploy() },
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp + sheetClearance(sheetDetent, screenHeight)),
+                    )
                 }
             }
 
