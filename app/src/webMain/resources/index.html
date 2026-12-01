@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>IDEaz</title>
+  <meta name="theme-color" content="#000000">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <style>
+    html, body { margin: 0; height: 100%; background: #000; color: #fff; overflow: hidden; }
+    #loading { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+               font: 14px system-ui, sans-serif; letter-spacing: .1em; }
+  </style>
+  <script src="ideaz-fs.js"></script>
+  <script src="ideaz-platform.js"></script>
+</head>
+<body>
+  <div id="loading">IDEaz</div>
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').catch(e => console.warn('Service worker registration failed', e));
+    }
+  </script>
+  <script src="ideaz.js"></script>
+</body>
+</html>

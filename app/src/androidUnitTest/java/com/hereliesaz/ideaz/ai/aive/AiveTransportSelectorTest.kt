@@ -24,7 +24,7 @@ class AiveTransportSelectorTest {
             return null
         }
 
-        override fun watchRun(): Flow<AiveRemoteClient.RunStatus> = emptyFlow()
+        override fun watchRun(): Flow<AiveRunStatus> = emptyFlow()
         override fun openAive(): Boolean = !isRemote
     }
 

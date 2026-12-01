@@ -13,6 +13,16 @@ actual object Platform {
         error?.printStackTrace()
     }
 
+    actual fun logError(tag: String, message: String, error: Throwable?) {
+        System.err.println("E/$tag: $message")
+        error?.printStackTrace()
+    }
+
+    actual val externalAiAutomation: Boolean get() = false
+
+    // Set by the Gradle run/package config; versions the preview runtime URLs.
+    actual val versionCode: Int get() = System.getProperty("ideaz.versionCode")?.toIntOrNull() ?: 0
+
     actual fun base64Encode(bytes: ByteArray): String =
         java.util.Base64.getEncoder().encodeToString(bytes)
 }

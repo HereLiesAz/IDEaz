@@ -1,0 +1,28 @@
+# IDEaz relay. Read README.md before deploying.
+name = "ideaz-relay"
+main = "src/index.ts"
+compatibility_date = "2025-09-01"
+
+# Workers Logs. Invocation logs record each request's URL (query string included)
+# and headers metadata; they are off. The Worker's own console.log lines (method,
+# host, path, status) are kept. Set enabled = false to drop logging entirely.
+[observability.logs]
+enabled = true
+invocation_logs = false
+
+[vars]
+# REQUIRED: exact origins of your IDEaz PWA, comma-separated. Empty = every request refused.
+ALLOWED_ORIGINS = ""
+# Request body cap in bytes. Git pushes larger than this fail with 413.
+MAX_BODY_BYTES = "8388608"
+# Per-isolate fallback request limit, used only if the binding below is removed.
+RATE_LIMIT_PER_MINUTE = "60"
+# Request + response bytes per client IP per minute (per isolate).
+BYTES_PER_MINUTE = "33554432"
+# RELAY_TOKEN is not a var: set it with `npx wrangler secret put RELAY_TOKEN`.
+
+# Per-IP request limit (Workers Rate Limiting). namespace_id: any integer unique in your account.
+[[ratelimits]]
+name = "RATE_LIMITER"
+namespace_id = "1001"
+simple = { limit = 60, period = 60 }

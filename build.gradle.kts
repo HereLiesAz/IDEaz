@@ -59,10 +59,13 @@ subprojects {
             eachDependency {
                 when {
                     // Jackson arrives as core/databind/annotations + datatype modules and a
-                    // BOM; pin the whole family to a patched 2.18.x line - currently 2.18.11,
-                    // the latest patch (closes GHSA-p6pp-m3f8-5c89, GHSA-7hhh-6rmp-j9qf,
+                    // BOM; pin the whole family to one current release - currently 2.23.0
+                    // (2026-11-30, the latest stable; moved off the 2.18.x line, whose last
+                    // release 2.18.11 closed GHSA-p6pp-m3f8-5c89, GHSA-7hhh-6rmp-j9qf,
                     // GHSA-cxp5-3px4-pw24 and GHSA-wv8q-qhhj-9h54, Dependabot #99-#102;
-                    // 2.18.10 was the last affected 2.18 release for all four). See docs/TODO.md's Production Readiness section for
+                    // 2.18.10 was the last affected 2.18 release for all four).
+                    // The 2.18.x -> 2.23 move is not yet compiled in CI; the history below
+                    // is the reason to read any `:app:packageRelease` failure first. See docs/TODO.md's Production Readiness section for
                     // the alert history.
                     //
                     // Two early attempts (2026-08-16, 2026-08-17) reverted this same version
@@ -82,15 +85,20 @@ subprojects {
                     // #95) against a Jackson this repo had already patched in :app (2026-08-23).
                     // Moving this whole `resolutionStrategy` to `subprojects` (see file-level
                     // comment above) is what actually closes them.
+                    // jackson-annotations is released at the minor version only ("2.23", never
+                    // "2.23.0"; there is no 2.23.0 on Maven Central), so it needs its own case.
+                    requested.group == "com.fasterxml.jackson.core" &&
+                        requested.name == "jackson-annotations" ->
+                        useVersion("2.23")
                     requested.group.startsWith("com.fasterxml.jackson") ->
-                        useVersion("2.18.11")
+                        useVersion("2.23.0")
                     // Netty arrives as ~11 modules via grpc-netty (unit-test only). Pin the
                     // io.netty group to the latest patched 4.1.x — staying off 4.2.x, which
                     // grpc-netty does not support. (netty-tcnative tracks a separate scheme.)
                     requested.group == "io.netty" &&
                         requested.name.startsWith("netty-") &&
                         !requested.name.startsWith("netty-tcnative") ->
-                        useVersion("4.1.134.Final")
+                        useVersion("4.1.141.Final")
                 }
             }
         }
@@ -143,5 +151,19 @@ project(":webruntime") {
                     matchingFallbacks += listOf("release")
                 }
             }
+    }
+}
+
+// wasmJs toolchains resolve from the repositories declared in settings.gradle.kts
+// (see the comment there); stop the Kotlin plugin adding its own.
+allprojects {
+    plugins.withType<org.jetbrains.kotlin.gradle.targets.wasm.nodejs.WasmNodeJsPlugin> {
+        extensions.getByType<org.jetbrains.kotlin.gradle.targets.wasm.nodejs.WasmNodeJsEnvSpec>().downloadBaseUrl.set(null as String?)
+    }
+    plugins.withType<org.jetbrains.kotlin.gradle.targets.wasm.nodejs.WasmNodeJsRootPlugin> {
+        extensions.getByType<org.jetbrains.kotlin.gradle.targets.wasm.yarn.WasmYarnRootEnvSpec>().downloadBaseUrl.set(null as String?)
+    }
+    plugins.withType<org.jetbrains.kotlin.gradle.targets.wasm.binaryen.BinaryenPlugin> {
+        extensions.getByType<org.jetbrains.kotlin.gradle.targets.wasm.binaryen.BinaryenEnvSpec>().downloadBaseUrl.set(null as String?)
     }
 }
