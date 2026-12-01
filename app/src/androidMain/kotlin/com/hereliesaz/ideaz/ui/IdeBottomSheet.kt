@@ -82,10 +82,13 @@ fun IdeBottomSheet(
     val customColorScheme = if (isDark) DarkColorScheme else LightColorScheme
 
     MaterialTheme(colorScheme = customColorScheme) {
+        // surface, not background: AzNavRail paints the sheet (and its handle strip) in surface.
+        // Painting the body in the page background made a collapsed sheet read as a floating
+        // handle over an empty gap.
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background)
+                .background(MaterialTheme.colorScheme.surface)
         ) {
             when (detent) {
                 // HIDDEN still shows the latest single line in its touch-target
@@ -117,7 +120,8 @@ fun IdeBottomSheet(
  */
 @Composable
 private fun LogTicker(messages: List<String>, maxLines: Int) {
-    val recent = messages.takeLast(maxLines)
+    // An empty ticker says so, rather than leaving a blank panel that looks like a layout gap.
+    val recent = messages.takeLast(maxLines).ifEmpty { listOf("No activity yet. Swipe up for logs and chat.") }
     Column(
         modifier = Modifier
             .fillMaxSize()

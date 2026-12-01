@@ -207,7 +207,7 @@ extensions.configure<com.android.build.api.dsl.ApplicationExtension> {
 
     defaultConfig {
         applicationId = "com.hereliesaz.ideaz"
-        minSdk = 30
+        minSdk = 33 // JGit 7 calls JDK APIs (e.g. InputStream.readNBytes) Android only has from 33.
 
         targetSdk = 37
         // One packed formula for both local and CI builds. `buildNumber` is the git
