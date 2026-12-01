@@ -74,6 +74,7 @@ private fun MainScreenContent(viewModel: MainViewModel) {
     val coroutineScope = rememberCoroutineScope()
 
     val deployUi by viewModel.deployUi.collectAsState()
+    val sheetDetent by sheetController.detentFlow.collectAsState()
 
     LaunchedEffect(Unit) {
         // "Open Settings" from a chat error message.
@@ -208,7 +209,7 @@ private fun MainScreenContent(viewModel: MainViewModel) {
                         onDismiss = { viewModel.dismissDeploy() },
                         modifier = Modifier
                             .align(Alignment.BottomEnd)
-                            .padding(16.dp)
+                            .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp + sheetClearance(sheetDetent, screenHeight))
                             .zIndex(Z_INDEX_OVERLAY),
                     )
 

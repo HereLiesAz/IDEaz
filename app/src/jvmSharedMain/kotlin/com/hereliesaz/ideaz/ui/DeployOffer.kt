@@ -10,7 +10,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.hereliesaz.aznavrail.model.AzSheetDetent
 import com.hereliesaz.conveyance.ActState
 import compose.conveyance.ConveyWeight
 import compose.conveyance.foundation.ConveyOffer
@@ -27,6 +29,19 @@ internal const val DEPLOY_DISCLOSURE =
         "It sends your GitHub token, the repository name and the commit to the IDEaz " +
         "build service. Only repositories owned by HereLiesAz can be published today; " +
         "for any other account the push still happens and publishing is refused."
+
+/**
+ * How far up from the screen's bottom edge the console sheet reaches at [detent], so the Offer can
+ * sit above it: the sheet is its own layer, drawn over the content area, and a z-index inside that
+ * area cannot lift the Offer past it. These are AzNavRail's default detent sizes (HIDDEN 28dp strip,
+ * PEEK 56dp, HALF 50%, FULL 90% of the screen); this app does not override them.
+ */
+internal fun sheetClearance(detent: AzSheetDetent, screenHeight: Dp): Dp = when (detent) {
+    AzSheetDetent.HIDDEN -> 28.dp
+    AzSheetDetent.PEEK -> 56.dp
+    AzSheetDetent.HALF -> screenHeight * 0.5f
+    AzSheetDetent.FULL -> screenHeight * 0.9f
+}
 
 /** What pressing the Offer does in [ui]: `null` when pressing does nothing useful. */
 internal enum class DeployPress { Confirm, Retry, Close }

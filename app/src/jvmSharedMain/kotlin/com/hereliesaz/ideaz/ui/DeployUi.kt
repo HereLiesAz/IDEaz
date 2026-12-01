@@ -34,3 +34,11 @@ fun DeployUi.toActState(): ActState = when (this) {
     is DeployUi.Settled -> ActState.Settled
     is DeployUi.Failed -> ActState.Refused(refusal)
 }
+
+/**
+ * How a refused build request should be offered again. The build service answers 403 for a
+ * repository it does not publish and 401 for a bad token; retrying those cannot succeed. A 5xx,
+ * 408 or 429 is the service being unavailable, which a retry may outlast, so it stays retryable.
+ */
+internal fun refusalForHttp(httpCode: Int): Refusal =
+    if (httpCode >= 500 || httpCode == 408 || httpCode == 429) Refusal.Unreachable else Refusal.Denied

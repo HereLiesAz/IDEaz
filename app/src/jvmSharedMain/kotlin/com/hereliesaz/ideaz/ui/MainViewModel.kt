@@ -787,7 +787,7 @@ class MainViewModel(
                         logHandler.onBuildLog(
                             "Pushed, but the central build was refused (${result.httpCode}): ${result.message}"
                         )
-                        postDeployFailed("Pushed to your private repository, but publishing was refused: ${result.message}", Refusal.Denied)
+                        postDeployFailed("Pushed to your private repository, but publishing was refused: ${result.message}", refusalForHttp(result.httpCode))
                     }
                 }
             } catch (e: Exception) {
