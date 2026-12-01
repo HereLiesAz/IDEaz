@@ -15,6 +15,10 @@ expect object Platform {
 
     fun logDebug(tag: String, message: String)
     fun logWarn(tag: String, message: String, error: Throwable? = null)
+    fun logError(tag: String, message: String, error: Throwable? = null)
+
+    /** The installed-Gemini bridge is compiled in (GitHub Android builds only). */
+    val externalAiAutomation: Boolean
 
     /** Base64, no line wrapping. */
     fun base64Encode(bytes: ByteArray): String

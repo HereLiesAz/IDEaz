@@ -31,7 +31,7 @@ class AiveWorkflowCommandTest {
     }
 
     private fun run(id: String, objective: String, status: String) =
-        com.hereliesaz.ideaz.ai.aive.AiveRemoteClient.RunStatus(id, objective, status, 3, 1, null)
+        com.hereliesaz.ideaz.ai.aive.AiveRunStatus(id, objective, status, 3, 1, null)
 
     @Test
     fun `a run already finished before launch is ignored, the new one is followed`() {

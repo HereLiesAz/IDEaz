@@ -30,7 +30,7 @@ import com.hereliesaz.ideaz.ai.AndroidAiModeBrowser
  */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-fun GoogleAiModeCheckDialog() {
+actual fun GoogleAiModeCheckDialog() {
     val browser = AndroidAiModeBrowser.get(LocalContext.current)
     // Tells the browser a screen can show a check; without one it reports an error instead of waiting.
     DisposableEffect(browser) {

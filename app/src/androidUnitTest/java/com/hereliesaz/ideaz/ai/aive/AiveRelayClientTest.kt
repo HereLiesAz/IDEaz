@@ -394,7 +394,7 @@ class AiveRelayClientTest {
         })
         val run = withTimeout(10_000) { newClient().watchRun().first() }
         assertEquals(
-            AiveRemoteClient.RunStatus("run-9", "add dark mode", "Running", 4, 1, "Planning"),
+            AiveRunStatus("run-9", "add dark mode", "Running", 4, 1, "Planning"),
             run,
         )
     }

@@ -13,6 +13,13 @@ actual object Platform {
         error?.printStackTrace()
     }
 
+    actual fun logError(tag: String, message: String, error: Throwable?) {
+        System.err.println("E/$tag: $message")
+        error?.printStackTrace()
+    }
+
+    actual val externalAiAutomation: Boolean get() = false
+
     actual fun base64Encode(bytes: ByteArray): String =
         java.util.Base64.getEncoder().encodeToString(bytes)
 }
