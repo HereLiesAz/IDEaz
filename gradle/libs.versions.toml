@@ -44,6 +44,8 @@ commonsLang3 = "3.22.0"
 apacheHttpclient = "4.5.14"
 
 [libraries]
+# JCEF (embedded Chromium) for the desktop preview. Natives are fetched from Maven Central on first run.
+jcefmaven = { module = "me.friwi:jcefmaven", version = "152.0.6" }
 androidx-appcompat = { module = "androidx.appcompat:appcompat", version.ref = "appcompat" }
 androidx-webkit = { group = "androidx.webkit", name = "webkit", version.ref = "webkit" }
 org-json = { module = "org.json:json", version.ref = "json" }

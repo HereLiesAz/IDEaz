@@ -140,32 +140,77 @@ JVM targets depend on.
     `utils/OperationController.kt`
     — supporting utilities.
 
+**Platform seam**
+*   `platform/PlatformServices.kt` — everything the shared code needs from the host,
+    injected at start-up: `KeyValueStore` (+ `changes()` flow), `CredentialStore`,
+    `AppDirs`, `Notifier` (replaces Toast), `UrlOpener`, `Clipboard`, `AssetSource`,
+    `PlatformHooks` (system log, project watcher, inspect request, picked-folder import,
+    document read/write, project backup) and `AiPlatform`; plus the `android.util.Log`-shaped `Log`.
+*   `utils/CredentialStore.kt` — the secret-store interface both targets implement.
+*   `ui/PlatformUi.kt` — UI `expect`s: `PreviewHost`, `CodeEditorView`, pickers,
+    prompt attachments, dynamic colour, `PlatformPermissionSettings`,
+    `GoogleAiModeCheckDialog`, and `LocalPlatform`.
+
+**ViewModels and the IDE UI** (all plain Compose Multiplatform)
+*   `ui/MainViewModel.kt` — preview, chat, checkpoints, git and projects. A
+    `ViewModel` over `PlatformServices`.
+*   `ui/SettingsViewModel.kt` — provider credentials, assignments, settings
+    export/import. `AiModels.availableModels` includes installed Azphalt store models
+    (never in `defaultRanking`, so never an automatic failover target).
+*   `ai/AiAdapterFactory.kt` — model id → adapter. Builds the OkHttp adapters
+    (OpenAI-compatible, Anthropic, keyless Kilo/LLM7/OVH, Azphalt store models,
+    The Aive) and asks `AiPlatform` for the rest: Android adds google-genai Gemini,
+    the installed-Gemini bridge, Binder Aive and Google AI Mode; desktop sends Gemini
+    to Google's OpenAI-compatible endpoint and The Aive over the relay only.
+*   `ai/aive/` — `AiveTransport`, `AiveTransportSelector`, the relay client/codec,
+    protocol and `AiveAdapter` (the Binder client stays in androidMain).
+*   `azphalt/AzphaltStore.kt` — process-wide installed-LLM and pin stores over the
+    app `KeyValueStore`; initialised at start-up on both targets.
+*   `ui/MainScreen.kt`, `ui/IdeNavHost.kt`, `ui/IdeNavRail.kt`, `ui/IdeBottomSheet.kt`
+    — shell, navigation, log ticker.
+*   `ui/ContextualChatOverlay.kt`, `ui/SelectionOverlay.kt`, `ui/AiChatTab.kt`,
+    `ui/PromptPopup.kt`, `ui/ContextlessChatInput.kt` — chat surfaces.
+*   `ui/ProjectScreen.kt`, `ui/project/{Setup,Clone,Load}Tab.kt`,
+    `ui/delegates/RepoDelegate.kt`, `ui/delegates/GitDelegate.kt`, `ui/GitScreen.kt`,
+    `ui/FileExplorerScreen.kt`, `ui/FileContentScreen.kt` — projects, git, files.
+*   `ui/SettingsScreen.kt` — settings; Android-only permission rows come from
+    `PlatformPermissionSettings`.
+*   `ui/AzphaltStoreScreen.kt` — Azphalt store (route `azphalt_store`).
+*   `ui/theme/` — colours, type, `IDEazTheme`.
+*   `ui/web/WebProjectContent.kt` — the preview's serving rules (origin-root mount,
+    `/__ideaz__/` runtime, runtime injection, traversal refusal, CSP, cache headers),
+    shared by the Android asset loader and the desktop loopback server.
+*   `utils/ProjectConfigManager.kt`, `utils/TemplateManager.kt` (copies the React
+    starter from `AssetSource`), `utils/SecurityUtils.kt` (settings-export crypto).
+
 ### androidMain — the phone IDE
+
+*   `MainApplication.kt`, `MainActivity.kt` — build `androidPlatformServices`, the
+    ViewModels, and `IDEazTheme { MainScreen }`.
+*   `platform/AndroidPlatformServices.kt` — SharedPreferences, Keystore, `filesDir`,
+    Toast, SAF folder import, logcat, `FileObserver`, and `AndroidAiPlatform`.
+*   `ui/AndroidViewModels.kt` — `SettingsViewModel(application)` factory.
+*   `ui/PlatformUi.android.kt`, `ui/PlatformPermissionSettings.android.kt` — Android
+    actuals: WebView preview, Sora editor, ActivityResult pickers, SAF attachments,
+    dynamic colour, the bridge/overlay/notification permission rows.
 
 **Rendering**
 *   `ui/web/WebProjectHost.kt` — WebView host with per-project storage isolation
     and origin-scoped JS interfaces.
-*   `ui/web/WebProjectPathHandler.kt` — serves the project at the origin root.
+*   `ui/web/WebProjectPathHandler.kt` — `WebViewAssetLoader` adapter over `WebProjectContent`.
 *   `ui/web/WebViewBridge.kt` — receives DOM element context from JavaScript.
 
-**AI routing and installed-app host**
-*   `ai/AiAdapterFactory.kt` — model id → adapter. Google Play uses documented
-    provider APIs; GitHub builds may route Gemini through the installed app and
-    retain the API client as fallback when a key exists. Azphalt store models
-    (`azphalt:<id>`) route to `OpenAiCompatibleAdapter` at their installed endpoint.
-*   `azphalt/AzphaltStore.kt` — process-wide installed-LLM and pin stores over the
-    default SharedPreferences; initialized from `MainApplication`.
-*   `ai/GeminiAdapter.kt` — Gemini API adapter.
-*   `ai/AttachmentResolver.kt` — resolves prompt attachments at submit time.
+**Android-only AI**
+*   `ai/GeminiAdapter.kt` — Gemini API adapter (google-genai).
+*   `ai/AttachmentResolver.kt`, `ui/widget/PromptInputAttachmentRow.kt` — SAF prompt attachments.
+*   `ai/aive/AiveRemoteClient.kt`, `ai/aive/AiveTransports.kt` — Binder route to an installed Aive.
+*   `ai/AndroidAiModeBrowser.kt`, `ui/GoogleAiModeCheckDialog.kt` — Google AI Mode.
 *   `ai/bridge/GeminiAppBridgeAdapter.kt` — serialized installed-Gemini handoff:
     redacted repo snapshot, full conversation, reference attachments, response
     capture, unified-diff extraction, and the normal edit-review gate.
-*   `ai/bridge/GeminiAppBridge.kt` — process-local bridge session state/mailbox.
-*   `ai/bridge/BridgeHeuristics.kt` — version-tolerant composer/send/copy/generation
-    accessibility matching.
-*   `ai/bridge/ExternalAiWindowHost.kt` — persisted GitHub-only presentation mode
-    (frame, compact frame, freeform, adjacent/embedded best effort, fullscreen)
-    and return-to-IDEaz behavior.
+*   `ai/bridge/GeminiAppBridge.kt`, `ai/bridge/BridgeHeuristics.kt`,
+    `ai/bridge/ExternalAiWindowHost.kt` — bridge state, accessibility matching,
+    presentation modes.
 *   `services/IdeazAccessibilityService.kt` — GitHub-only driver restricted by
     manifest config to the supported Gemini packages and active only for an
     in-flight bridge request.
@@ -174,40 +219,28 @@ JVM targets depend on.
 *   `res/xml/external_ai_accessibility_config.xml` — package-scoped accessibility
     event configuration for the external Gemini bridge.
 
-**The loop**
-*   `ui/MainViewModel.kt` — preview, chat, checkpoints, git and projects.
-*   `ui/ContextualChatOverlay.kt` — tapped-element chat and edit approval controls.
-*   `ui/SelectionOverlay.kt` — transparent in-app tap-catcher for web select mode.
-*   `ui/MainScreen.kt`, `ui/IdeNavHost.kt`, `ui/IdeNavRail.kt`,
-    `ui/IdeBottomSheet.kt` — shell, navigation, log ticker.
-*   `ui/AiChatTab.kt`, `ui/PromptPopup.kt`, `ui/ContextlessChatInput.kt`,
-    `ui/widget/PromptInputAttachmentRow.kt` — chat surfaces and attachments.
-
-**Tools, not the workspace**
-*   `ui/FileExplorerScreen.kt`, `ui/FileContentScreen.kt`, `ui/CodeEditor.kt`,
-    `ui/editor/EditorViewModel.kt`, `ui/editor/EditorSetup.kt` — file browser/editor.
-*   `ui/GitScreen.kt`, `ui/delegates/GitDelegate.kt` — git UI and wrapper.
-*   `ui/project/SetupTab.kt`, `ui/project/CloneTab.kt`, `ui/project/LoadTab.kt`,
-    `ui/delegates/RepoDelegate.kt` — create, clone, load, initialize.
-*   `ui/SettingsScreen.kt`, `ui/SettingsViewModel.kt` — provider credentials,
-    assignments, permissions and GitHub-only external-AI window preference.
-    `AiModels.availableModels` includes installed Azphalt store models (never in
-    `defaultRanking`, so never an automatic failover target).
-*   `ui/AzphaltStoreScreen.kt` — Azphalt store (route `azphalt_store`, opened from
-    Settings → Store Models): search, verified install disclosure, installed list.
-
-**Utilities and services**
+**Utilities**
+*   `ui/editor/EditorSetup.kt` — Sora TextMate setup.
 *   `utils/AndroidKeystoreCredentialStore.kt` — AES-GCM persistence behind a
     non-exportable Keystore key.
-*   `utils/ProjectConfigManager.kt` — `.ideaz/` config, `.gitignore`,
-    `AGENTS_SETUP.md`, `version.properties`, and removal of the old Pages workflow.
-*   `utils/TemplateManager.kt` — copies the bundled React starter.
 *   `utils/ProjectAssetImporter.kt` — copies a SAF-picked file into `assets/`.
 *   `utils/ProjectFileObserver.kt` — watches the tree and triggers preview reloads.
-*   `utils/BackupManager.kt`, `utils/SecurityUtils.kt`, `utils/LogcatReader.kt` — backup,
-    crypto, on-device log capture. IDEaz has no error, crash or build-log reporting.
+*   `utils/BackupManager.kt`, `utils/LogcatReader.kt`, `utils/UriUtils.kt` — backup,
+    on-device log capture. IDEaz has no error, crash or build-log reporting.
 
 ### desktopMain
 
-*   `Main.kt` — `./gradlew :app:run` desktop host.
+*   `Main.kt` — `./gradlew :app:run`: builds `desktopPlatformServices`, the
+    ViewModels, and `IDEazTheme { MainScreen }` in a resizable phone-sized window.
 *   `platform/Platform.desktop.kt` — desktop `actual`.
+*   `platform/DesktopPlatformServices.kt` — `~/.ideaz/prefs.json`, an AES-GCM
+    (BouncyCastle) secret file with a mode-600 per-install key, `~/.ideaz/projects`,
+    classpath assets (`prepareDesktopAssets` copies the Android assets and the
+    `:webruntime` runtime), `Desktop.browse`, a polling project watcher, and
+    `DesktopAiPlatform`.
+*   `ui/PlatformUi.desktop.kt` — `BasicTextField` editor, `JFileChooser` pickers, no
+    attachments, no permission rows.
+*   `ui/web/DesktopPreviewHost.kt`, `ui/web/DesktopPreviewServer.kt`,
+    `ui/web/DesktopBrowser.kt` — the preview: embedded Chromium (JCEF) over a
+    loopback server with a per-launch cookie, the same bridge JS for element
+    selection, and a visible progress state while Chromium is fetched or started.

@@ -19,5 +19,7 @@ actual object Platform {
 
     actual val externalAiAutomation: Boolean get() = BuildConfig.EXTERNAL_AI_AUTOMATION
 
+    actual val versionCode: Int get() = BuildConfig.VERSION_CODE
+
     actual fun base64Encode(bytes: ByteArray): String = Base64.encodeToString(bytes, Base64.NO_WRAP)
 }
