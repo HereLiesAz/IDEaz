@@ -165,11 +165,21 @@ export function target(url: URL): URL | null {
   return new URL(`https://${host}${path}${url.search}`);
 }
 
-/** Counts response bytes against the client's budget as they stream. */
-function metered(body: ReadableStream<Uint8Array> | null, ip: string, now: number): ReadableStream<Uint8Array> | null {
+/**
+ * Counts response bytes against the client's budget as they stream, and cuts the stream off
+ * (erroring it, which also cancels the upstream body) once the budget is spent. Checking only
+ * before the next request let one large or long-lived response run past the allowance.
+ */
+function metered(body: ReadableStream<Uint8Array> | null, ip: string, now: number, budget: number): ReadableStream<Uint8Array> | null {
   if (!body) return null;
   return body.pipeThrough(new TransformStream<Uint8Array, Uint8Array>({
-    transform(chunk, ctl) { byteWindows.add(ip, chunk.byteLength, now); ctl.enqueue(chunk); },
+    transform(chunk, ctl) {
+      if (byteWindows.add(ip, chunk.byteLength, now) > budget) {
+        ctl.error(new Error('Byte budget exhausted'));
+        return;
+      }
+      ctl.enqueue(chunk);
+    },
   }));
 }
 
@@ -251,7 +261,7 @@ export async function handle(req: Request, env: Env, upstream: Fetcher = r => fe
   if (res.status >= 300 && res.status < 400) out.delete('location');
   for (const h of [...out.keys()]) if (h.startsWith('access-control-')) out.delete(h);
   cors(origin, out);
-  return new Response(metered(res.body, ip, now), { status: res.status, statusText: res.statusText, headers: out });
+  return new Response(metered(res.body, ip, now, byteBudget(env)), { status: res.status, statusText: res.statusText, headers: out });
 }
 
 export default {
