@@ -47,6 +47,8 @@ apacheHttpclient = "4.5.14"
 [libraries]
 ktor-client-core = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }
 ktor-client-js = { module = "io.ktor:ktor-client-js", version.ref = "ktor" }
+# JCEF (embedded Chromium) for the desktop preview. Natives are fetched from Maven Central on first run.
+jcefmaven = { module = "me.friwi:jcefmaven", version = "152.0.6" }
 androidx-appcompat = { module = "androidx.appcompat:appcompat", version.ref = "appcompat" }
 androidx-webkit = { group = "androidx.webkit", name = "webkit", version.ref = "webkit" }
 org-json = { module = "org.json:json", version.ref = "json" }

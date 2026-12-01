@@ -13,19 +13,20 @@ class MainApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         // Before any ViewModel: AiModels reads installed store models from it.
-        com.hereliesaz.ideaz.azphalt.AzphaltStore.init(this)
-        recheckStoreRevocations()
+        val platform = com.hereliesaz.ideaz.platform.androidPlatformServicesFor(this)
+        com.hereliesaz.ideaz.azphalt.AzphaltStore.init(platform.prefs)
+        recheckStoreRevocations(platform.prefs)
 
-        val settingsViewModel = SettingsViewModel(this)
-        mainViewModel = MainViewModel(this, settingsViewModel)
+        val settingsViewModel = SettingsViewModel(platform)
+        mainViewModel = MainViewModel(settingsViewModel)
     }
 
     /** Switches off installed store models revoked since install. Offline or failing: nothing changes. */
-    private fun recheckStoreRevocations() {
+    private fun recheckStoreRevocations(prefs: com.hereliesaz.ideaz.platform.KeyValueStore) {
         val store = com.hereliesaz.ideaz.azphalt.AzphaltStore
-        if (store.llms(this).all().isEmpty()) return
+        if (store.llms(prefs).all().isEmpty()) return
         kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO).launch {
-            runCatching { store.service(this@MainApplication).recheckRevocations() }
+            runCatching { store.service(prefs).recheckRevocations() }
         }
     }
 

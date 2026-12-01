@@ -11,7 +11,7 @@ Three targets, one source tree:
 | Target | What it is |
 |---|---|
 | **android** | The phone IDE. The product's original identity. |
-| **desktop** (JVM) | The same app on a laptop. Not a second product — it is how the app becomes runnable and testable without a handset. |
+| **desktop** (JVM) | The same IDE on a laptop: the shared ViewModels and screens over desktop platform services, with an embedded Chromium preview. Not a second product — it is how the app becomes runnable and testable without a handset. |
 | **wasmJs** (browser) | An installable PWA. Shares only `commonMain`; until the screens move there it renders its own minimal IDE. See [`web.md`](web.md). |
 
 Android itself has two distributions from that source tree:
@@ -71,26 +71,43 @@ which rules out almost everything real here. `jvmSharedMain` is the intermediate
 source set both JVM targets share, and is where the bulk of the logic lives: the
 AI layer (`IdeTools` and its checkpoint machinery, provider adapters, tool
 schema, edit-approval contract), the GitHub API client, `GitManager`,
-`StateDelegate`, `ProjectAnalyzer`, `RepoSnapshot`, `GithubSecretBox`.
+`StateDelegate`, `ProjectAnalyzer`, `RepoSnapshot`, `GithubSecretBox` — and the
+whole IDE UI: both ViewModels (plain `ViewModel`s) and every screen.
 
-The platform seam is deliberately tiny — one `expect object Platform` covering
-logging, Base64, and a debug-build flag. `commonMain/platform/storage` adds
-`ProjectFileSystem`, `KeyValueStore` and `CredentialStore` interfaces; today only
-the browser target implements them.
+The platform seams:
+- `expect object Platform` (commonMain): logging, Base64, debug/build flags.
+- `PlatformServices` (jvmSharedMain): preferences, secret store, directories,
+  notifier, URL opener, clipboard, bundled assets, host hooks and `AiPlatform`,
+  built once by `MainApplication` (Android) or `Main.kt` (desktop) and injected
+  into the ViewModels; screens read it through `LocalPlatform`.
+- `ui/PlatformUi.kt`: the UI `expect`s — preview, code editor, pickers,
+  attachments, dynamic colour, Android-only permission rows.
+
+Android-only features stay in androidMain: the accessibility/overlay services,
+the installed-Gemini bridge, the Binder route to The Aive, Google AI Mode,
+logcat, SAF attachments.
+
+`commonMain/platform/storage` adds `ProjectFileSystem`, `KeyValueStore` and
+`CredentialStore` interfaces for targets without the JVM; today only the browser
+target implements them. The JVM targets use `PlatformServices` above.
 
 ## 4. Rendering
 
 `WebProjectHost` mounts the project's working tree at the origin root of
 `https://appassets.androidplatform.net/` via `WebViewAssetLoader`, so it gets a
-real origin and service-worker support with no network.
+real origin and service-worker support with no network. On desktop the same
+rules (`WebProjectContent`) are served from a loopback HTTP server
+(`http://127.0.0.1:<port>/`, Host-checked, per-launch cookie) into an embedded
+Chromium: the JetBrains Runtime's own JCEF when present, else jcefmaven's
+Chromium, downloaded on first run with a visible progress state.
 
 There is no bundler on a phone, so `webruntime/` ships a vendored JS runtime
 (React, React-DOM, Babel, and common ecosystem libraries) plus
 `ideaz-loader.js`, which transpiles JSX/TS on demand and rewrites relative
 imports to `blob:` URLs.
 
-`WebProjectPathHandler` marks project content `no-store` while the bundled runtime
-is cacheable and version-segmented by `BuildConfig.VERSION_CODE`, so an app
+`WebProjectContent` marks project content `no-store` while the bundled runtime
+is cacheable and version-segmented by the build's version code, so an app
 upgrade cannot serve stale runtime JS.
 
 ## 5. AI providers

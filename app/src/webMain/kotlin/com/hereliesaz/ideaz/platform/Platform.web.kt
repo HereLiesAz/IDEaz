@@ -12,6 +12,14 @@ actual object Platform {
         println("W/$tag: $message${error?.let { " ($it)" } ?: ""}")
     }
 
+    actual fun logError(tag: String, message: String, error: Throwable?) {
+        println("E/$tag: $message${error?.let { " ($it)" } ?: ""}")
+    }
+
+    // The browser build has no installed-Gemini bridge and no Android version code.
+    actual val externalAiAutomation: Boolean get() = false
+    actual val versionCode: Int get() = 0
+
     @OptIn(ExperimentalEncodingApi::class)
     actual fun base64Encode(bytes: ByteArray): String = Base64.encode(bytes)
 }
