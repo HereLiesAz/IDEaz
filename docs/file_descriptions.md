@@ -27,6 +27,16 @@ For *why* the pieces fit together the way they do, read
 *   `.github/workflows/dependency-submission.yml` — submits the release-runtime
     dependency graph, deliberately excluding build-tool configurations.
 
+## relay/
+
+Cloudflare Worker the user deploys so the PWA can reach AI hosts without CORS
+and GitHub git smart-HTTP. Allow-listed hosts, Origin check, cookie stripping,
+body cap, per-IP rate limit, no body/auth logging. See `relay/README.md`.
+
+*   `src/index.ts` — the Worker.
+*   `test/index.test.ts` — vitest suite (`npm test`).
+*   `wrangler.toml` — `ALLOWED_ORIGINS`, `MAX_BODY_BYTES`, rate-limit binding.
+
 ## webruntime/
 
 Assets-only dynamic feature module carrying the in-browser runtime. No Kotlin.
@@ -46,7 +56,8 @@ Assets-only dynamic feature module carrying the in-browser runtime. No Kotlin.
 
 ## app/
 
-*   `build.gradle.kts` — KMP module: `androidTarget()` plus `jvm("desktop")`.
+*   `build.gradle.kts` — KMP module: `androidTarget()`, `jvm("desktop")` and
+    `wasmJs` (browser PWA, `:app:wasmJsBrowserDistribution`).
 *   `src/androidMain/AndroidManifest.xml` — policy-safe common manifest: base
     activity/services plus the FileProvider used for explicit external-app
     attachment sharing.
@@ -71,6 +82,17 @@ Assets-only dynamic feature module carrying the in-browser runtime. No Kotlin.
 *   `ui/delegates/SelectionDelegate.kt` — owns in-preview select mode and the tap
     gesture that starts the web edit loop.
 *   `ui/Dependency.kt`, `ui/ProjectMetadata.kt` — small shared models.
+*   `platform/storage/Storage.kt` — `ProjectFileSystem`, `KeyValueStore`,
+    `CredentialStore` interfaces and `StoragePaths` (traversal check).
+    Implemented by the browser target only.
+*   `web/RelayRouter.kt` — direct (CORS-capable host) vs relay vs unreachable,
+    for the browser build. Its host list mirrors `relay/src/index.ts`.
+*   `web/WebChatProtocol.kt` — browser chat models (Kilo, LLM7, OVHcloud keyless;
+    OpenAI, Groq keyed), OpenAI-compatible request/response JSON, project
+    context prompt.
+*   `web/WebStarterTemplate.kt` — the no-build starter the browser build writes.
+*   `commonTest/.../web/WebCommonTest.kt` — tests for the above (run on the
+    Android unit-test and desktop test tasks).
 
 ### jvmSharedMain — shared by both JVM targets
 
@@ -206,6 +228,23 @@ JVM targets depend on.
 *   `utils/ProjectFileObserver.kt` — watches the tree and triggers preview reloads.
 *   `utils/BackupManager.kt`, `utils/SecurityUtils.kt`, `utils/LogcatReader.kt` — backup,
     crypto, on-device log capture. IDEaz has no error, crash or build-log reporting.
+
+### webMain — the browser (wasmJs) target
+
+See [`web.md`](web.md).
+
+*   `platform/Platform.web.kt` — browser `actual`.
+*   `web/Main.kt` — `ComposeViewport` entry point.
+*   `web/WebApp.kt`, `web/WebIdeState.kt` — the minimal browser IDE: AzNavRail
+    (Project / Chat / Files / Settings), create-project form, file list,
+    `BasicTextField` editor, preview pane, chat, relay and key settings.
+*   `web/WebChatClient.kt` — Ktor (`Js` engine) OpenAI-compatible chat.
+*   `web/BrowserPlatform.kt` — Kotlin facades over the JS glue: OPFS/IndexedDB
+    files, `localStorage`, WebCrypto credential store, preview iframe.
+*   `resources/ideaz-fs.js` — project storage (OPFS, IndexedDB fallback) and the
+    preview's CSS/JS inliner; shared by page and service worker.
+*   `resources/ideaz-platform.js` — credential store and preview iframe.
+*   `resources/index.html`, `manifest.webmanifest`, `sw.js`, `icons/` — PWA shell.
 
 ### desktopMain
 

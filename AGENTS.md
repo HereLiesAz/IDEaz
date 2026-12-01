@@ -71,6 +71,7 @@ The `docs/` folder contains the documentation for this project. These files are 
 *   **`docs/task_flow.md`**: Operational workflows.
 *   **`docs/testing.md`**: Testing strategy.
 *   **`docs/ux_userflow_audit.md`**: UX/user-flow audit and release-blocker tracking.
+*   **`docs/web.md`**: The wasmJs browser PWA, its relay (`relay/`) and limits.
 *   **`docs/workflow.md`**: CI/CD and build processes.
 
 ## Recent Changes (Summary)

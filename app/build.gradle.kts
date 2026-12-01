@@ -20,7 +20,8 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
-// IDEaz is a Kotlin/Compose Multiplatform app with two targets:
+// IDEaz is a Kotlin/Compose Multiplatform app with three targets (wasmJs, the
+// browser PWA, is described where it is declared below):
 //
 //   android  - the phone IDE, the product's original identity.
 //   desktop  - the same UI on the JVM. This is not a second product; it is how
@@ -31,7 +32,7 @@ plugins {
 //              A desktop target makes "run the app and click the loop" a thing a
 //              developer (or CI) can actually do.
 //
-// Both targets are JVM, which is what makes this tractable: JGit, OkHttp and
+// android and desktop are both JVM, which is what makes this tractable: JGit, OkHttp and
 // Retrofit all run unchanged on both.
 kotlin {
     androidTarget {
@@ -39,6 +40,21 @@ kotlin {
     }
     jvm("desktop") {
         compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21) }
+    }
+
+    // wasmJs - the browser build, shipped as an installable PWA. It shares
+    // commonMain only: everything under jvmSharedMain (JGit, OkHttp, java.io)
+    // has no browser equivalent, so the web platform layer lives in webMain
+    // (Ktor/fetch, OPFS, IndexedDB, WebCrypto). See docs/web.md.
+    @OptIn(org.jetbrains.kotlin.gradle.ExperimentalWasmDsl::class)
+    wasmJs {
+        outputModuleName.set("ideaz")
+        browser {
+            commonWebpackConfig { outputFileName = "ideaz.js" }
+            // No wasm browser tests: shared logic is tested in commonTest on the JVM.
+            testTask { enabled = false }
+        }
+        binaries.executable()
     }
 
     jvmToolchain(21)
@@ -109,6 +125,12 @@ kotlin {
         getByName("desktopMain").dependencies {
             implementation(compose.desktop.currentOs)
             implementation(libs.kotlinx.coroutines.swing)
+        }
+
+        // webMain is the default-hierarchy source set above wasmJsMain.
+        getByName("webMain").dependencies {
+            implementation(libs.ktor.client.core)
+            implementation(libs.ktor.client.js)
         }
 
         commonTest.dependencies {

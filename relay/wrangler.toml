@@ -1,0 +1,21 @@
+# IDEaz relay. Read README.md before deploying.
+name = "ideaz-relay"
+main = "src/index.ts"
+compatibility_date = "2025-09-01"
+
+[observability]
+enabled = true
+
+[vars]
+# REQUIRED: exact origins of your IDEaz PWA, comma-separated. Empty = every request refused.
+ALLOWED_ORIGINS = ""
+# Request body cap in bytes. Git pushes larger than this fail with 413.
+MAX_BODY_BYTES = "8388608"
+# Per-isolate fallback limit, used only if the binding below is removed.
+RATE_LIMIT_PER_MINUTE = "60"
+
+# Per-IP rate limit (Workers Rate Limiting). namespace_id: any integer unique in your account.
+[[ratelimits]]
+name = "RATE_LIMITER"
+namespace_id = "1001"
+simple = { limit = 60, period = 60 }
