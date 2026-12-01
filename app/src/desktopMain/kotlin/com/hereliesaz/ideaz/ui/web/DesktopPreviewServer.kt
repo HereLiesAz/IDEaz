@@ -34,6 +34,10 @@ class DesktopPreviewServer(private val onElementContext: (String) -> Unit) : Aut
     private val content = WebProjectContent(runtimeAsset = { ClasspathAssets.open(it) }, projectDirProvider = { projectDir })
 
     val port: Int get() = server.address.port
+
+    // Cookies are scoped by host, not port: name each server's cookie after its port so
+    // one preview server never overwrites another's.
+    private val cookieName: String get() = "${COOKIE}_$port"
     val origin: String get() = "http://127.0.0.1:$port"
 
     /** Sets the session cookie, then redirects to the project root. */
@@ -51,13 +55,13 @@ class DesktopPreviewServer(private val onElementContext: (String) -> Unit) : Aut
 
         if (path == AUTH_PATH) {
             if (ex.requestURI.rawQuery != "t=$token") return send(ex, 403)
-            ex.responseHeaders.add("Set-Cookie", "$COOKIE=$token; Path=/; HttpOnly; SameSite=Strict")
+            ex.responseHeaders.add("Set-Cookie", "$cookieName=$token; Path=/; HttpOnly; SameSite=Strict")
             ex.responseHeaders.add("Location", "/")
             ex.responseHeaders.add("Cache-Control", "no-store")
             return send(ex, 302)
         }
         val cookies = ex.requestHeaders["Cookie"].orEmpty().flatMap { it.split(';') }.map { it.trim() }
-        if ("$COOKIE=$token" !in cookies) return send(ex, 403)
+        if ("$cookieName=$token" !in cookies) return send(ex, 403)
 
         if (path == BRIDGE_PATH) {
             if (ex.requestMethod != "POST") return send(ex, 405)

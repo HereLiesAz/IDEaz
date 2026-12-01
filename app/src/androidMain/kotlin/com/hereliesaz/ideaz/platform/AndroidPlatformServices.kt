@@ -35,7 +35,25 @@ import com.hereliesaz.ideaz.utils.ProjectFileObserver
 import java.io.File
 import java.io.InputStream
 
-/** The Android [PlatformServices]: SharedPreferences, the Android Keystore, filesDir, Toast. */
+@Volatile private var processServices: Pair<Application, PlatformServices>? = null
+
+/**
+ * The one [PlatformServices] for this process (see [androidPlatformServices]). Keyed to the
+ * Application so a test run's fresh Application gets its own.
+ */
+fun androidPlatformServicesFor(app: Application): PlatformServices {
+    processServices?.takeIf { it.first === app }?.let { return it.second }
+    return synchronized(PlatformServices::class) {
+        processServices?.takeIf { it.first === app }?.second
+            ?: androidPlatformServices(app).also { processServices = app to it }
+    }
+}
+
+/**
+ * Builds Android [PlatformServices]: SharedPreferences, the Android Keystore, filesDir,
+ * Toast. The app uses the per-process [androidPlatformServicesFor]; tests build their own
+ * with a substitute [credentials] store.
+ */
 fun androidPlatformServices(
     app: Application,
     credentials: CredentialStore = AndroidKeystoreCredentialStore(app),

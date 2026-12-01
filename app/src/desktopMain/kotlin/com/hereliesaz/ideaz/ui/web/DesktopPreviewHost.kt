@@ -103,7 +103,11 @@ private fun ChromiumPreview(
 ) {
     val currentOnElementContext by rememberUpdatedState(onElementContext)
     val currentSelectMode by rememberUpdatedState(selectMode)
-    val server = remember { DesktopPreviewServer { json -> SwingUtilities.invokeLater { currentOnElementContext(json) } } }
+    // One server - so one origin - per project: nothing a project stores (localStorage,
+    // IndexedDB, caches, service workers) is visible to the next.
+    fun newServer(dir: File?) = DesktopPreviewServer { json -> SwingUtilities.invokeLater { currentOnElementContext(json) } }
+        .also { it.projectDir = dir }
+    val serverRef = remember { arrayOf(newServer(projectDir)) }
     val bridgeJs = remember { ClasspathAssets.readText("ideaz-bridge.js") }
     val client = remember { app.createClient() }
     val browser: CefBrowser = remember {
@@ -117,7 +121,7 @@ private fun ChromiumPreview(
             override fun onLoadEnd(browser: CefBrowser, frame: CefFrame, httpStatusCode: Int) {
                 Platform.logDebug("Preview", "Loaded ${frame.url} ($httpStatusCode)")
                 // Bridge only for the project origin: a remote URL gets nothing, as on Android.
-                if (!frame.isMain || !frame.url.startsWith(server.origin)) return
+                if (!frame.isMain || !frame.url.startsWith(serverRef[0].origin)) return
                 bridgeJs?.let { browser.executeJavaScript(it, frame.url, 0) }
                 browser.executeJavaScript(DESKTOP_BRIDGE_SHIM, frame.url, 0)
                 browser.executeJavaScript("window.__ideazSetSelect && window.__ideazSetSelect($currentSelectMode);", frame.url, 0)
@@ -133,28 +137,28 @@ private fun ChromiumPreview(
         })
         // Created with its first page: a windowed CEF browser drops a loadURL issued
         // before its native window exists.
-        server.projectDir = projectDir
-        client.createBrowser(if (projectDir != null) server.entryUrl else url, false, false)
+        client.createBrowser(if (projectDir != null) serverRef[0].entryUrl else url, false, false)
     }
 
     DisposableEffect(Unit) {
         onDispose {
             browser.close(true)
             client.dispose()
-            server.close()
+            serverRef[0].close()
         }
     }
 
-    // Load (and reload on project / URL change), clearing what the previous project
-    // left in the shared origin first - the same teardown WebProjectHost does.
+    // Load on project / URL change. A new project gets a fresh server; the old one is
+    // closed once the browser has left it.
     val firstLoad = remember { booleanArrayOf(true) }
     LaunchedEffect(projectDir, url) {
         if (firstLoad[0]) { firstLoad[0] = false; return@LaunchedEffect }
-        server.projectDir = projectDir
-        if (browser.url?.startsWith(server.origin) == true) {
-            browser.executeJavaScript(CLEAR_ORIGIN_JS, browser.url, 0)
+        val old = serverRef[0]
+        if (projectDir != old.projectDir) {
+            serverRef[0] = newServer(projectDir)
         }
-        browser.loadURL(if (projectDir != null) server.entryUrl else url)
+        browser.loadURL(if (projectDir != null) serverRef[0].entryUrl else url)
+        if (old !== serverRef[0]) old.close()
     }
     LaunchedEffect(reloadTrigger) { if (reloadTrigger > 0L) browser.reload() }
     LaunchedEffect(hardReloadTrigger) { if (hardReloadTrigger > 0L) browser.reloadIgnoreCache() }
@@ -206,13 +210,3 @@ private val DESKTOP_BRIDGE_SHIM = """
         }, true);
     })();
 """.trimIndent()
-
-private const val CLEAR_ORIGIN_JS =
-    "if (navigator.serviceWorker) { navigator.serviceWorker.getRegistrations()" +
-        ".then(rs => rs.forEach(r => r.unregister())); }" +
-        "try { localStorage.clear(); } catch (e) {}" +
-        "try { sessionStorage.clear(); } catch (e) {}" +
-        "if (window.indexedDB && indexedDB.databases) {" +
-        " indexedDB.databases().then(dbs => dbs.forEach(db => db.name && indexedDB.deleteDatabase(db.name)));" +
-        " }" +
-        "if (window.caches) { caches.keys().then(keys => keys.forEach(k => caches.delete(k))); }"

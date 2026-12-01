@@ -40,7 +40,13 @@ import java.awt.datatransfer.StringSelection
 import java.io.File
 import java.io.InputStream
 import java.net.URI
+import java.nio.file.FileSystems
 import java.nio.file.Files
+import java.nio.file.Path
+import java.nio.file.attribute.AclEntry
+import java.nio.file.attribute.AclEntryPermission
+import java.nio.file.attribute.AclEntryType
+import java.nio.file.attribute.AclFileAttributeView
 import java.nio.file.StandardCopyOption
 import java.nio.file.attribute.PosixFilePermissions
 import java.security.SecureRandom
@@ -49,8 +55,12 @@ import javax.swing.JOptionPane
 import javax.swing.SwingUtilities
 
 /** Root of everything desktop IDEaz writes: `~/.ideaz` (override with `-Dideaz.home=`). */
-fun desktopHome(): File =
-    File(System.getProperty("ideaz.home") ?: File(System.getProperty("user.home"), ".ideaz").path).apply { mkdirs() }
+fun desktopHome(): File {
+    val home = File(System.getProperty("ideaz.home") ?: File(System.getProperty("user.home"), ".ideaz").path)
+    if (!home.isDirectory) home.mkdirs()
+    restrictToOwner(home.toPath(), directory = true)
+    return home
+}
 
 /**
  * Messages the desktop shows briefly. The window renders the newest one as a
@@ -342,15 +352,28 @@ class EncryptedFileCredentialStore(private val dataFile: File, private val keyFi
         init(encrypt, AEADParameters(KeyParameter(key), 128, iv, aad.toByteArray()))
     }
 
+    /**
+     * Null, logged, when the value cannot be decrypted - a replaced key file, a corrupt
+     * or truncated entry - as Android's Keystore store does: the user re-enters the key.
+     */
     override fun get(key: String): String? = synchronized(lock) {
-        val blob = readAll()[key] ?: return null
-        val bytes = Base64.getDecoder().decode(blob)
-        val iv = bytes.copyOfRange(0, 12)
-        val c = cipher(false, iv, key)
-        val out = ByteArray(c.getOutputSize(bytes.size - 12))
-        val n = c.processBytes(bytes, 12, bytes.size - 12, out, 0)
-        c.doFinal(out, n)
-        String(out, Charsets.UTF_8)
+        try {
+            val blob = readAll()[key] ?: return null
+            val bytes = Base64.getDecoder().decode(blob)
+            require(bytes.size > 12) { "Entry too short" }
+            val iv = bytes.copyOfRange(0, 12)
+            val c = cipher(false, iv, key)
+            val out = ByteArray(c.getOutputSize(bytes.size - 12))
+            val n = c.processBytes(bytes, 12, bytes.size - 12, out, 0)
+            val len = n + c.doFinal(out, n)
+            String(out, 0, len, Charsets.UTF_8)
+        } catch (e: org.bouncycastle.crypto.InvalidCipherTextException) {
+            Platform.logError("KeyStore", "Could not decrypt '$key'", e); null
+        } catch (e: IllegalArgumentException) {
+            Platform.logError("KeyStore", "Unreadable entry '$key'", e); null
+        } catch (e: kotlinx.serialization.SerializationException) {
+            Platform.logError("KeyStore", "Unreadable store ${dataFile.path}", e); null
+        }
     }
 
     override fun put(key: String, value: String) = synchronized(lock) {
@@ -369,13 +392,45 @@ class EncryptedFileCredentialStore(private val dataFile: File, private val keyFi
     }
 }
 
-/** Writes [bytes] to a sibling temp file with mode 600, then moves it over [target]. */
+/**
+ * Writes [bytes] to a sibling temp file created owner-only (never readable by others, not
+ * even briefly), then moves it over [target] atomically.
+ */
 internal fun writeAtomically(target: File, bytes: ByteArray) {
     target.parentFile?.mkdirs()
-    val tmp = File(target.parentFile, ".${target.name}.tmp")
-    tmp.writeBytes(bytes)
-    runCatching { Files.setPosixFilePermissions(tmp.toPath(), PosixFilePermissions.fromString("rw-------")) }
-    Files.move(tmp.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
+    val tmp = File(target.parentFile, ".${target.name}.tmp").toPath()
+    Files.deleteIfExists(tmp)
+    if (FileSystems.getDefault().supportedFileAttributeViews().contains("posix")) {
+        Files.createFile(tmp, PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rw-------")))
+    } else {
+        Files.createFile(tmp)
+        restrictToOwner(tmp, directory = false)
+    }
+    Files.write(tmp, bytes)
+    Files.move(tmp, target.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
+}
+
+/** Mode 700/600 on POSIX; elsewhere an ACL granting only the owner. Failures are logged, not fatal. */
+internal fun restrictToOwner(path: Path, directory: Boolean) {
+    try {
+        val views = FileSystems.getDefault().supportedFileAttributeViews()
+        if ("posix" in views) {
+            Files.setPosixFilePermissions(path, PosixFilePermissions.fromString(if (directory) "rwx------" else "rw-------"))
+        } else if ("acl" in views) {
+            val view = Files.getFileAttributeView(path, AclFileAttributeView::class.java)
+            val owner = Files.getOwner(path)
+            val entry = AclEntry.newBuilder()
+                .setType(AclEntryType.ALLOW)
+                .setPrincipal(owner)
+                .setPermissions(AclEntryPermission.entries.toSet())
+                .build()
+            view.acl = listOf(entry)
+        } else {
+            Platform.logWarn("Files", "Cannot restrict ${path}: no POSIX or ACL support")
+        }
+    } catch (e: Exception) {
+        Platform.logWarn("Files", "Could not restrict $path to its owner", e)
+    }
 }
 
 /** Modal error for start-up failures that happen before the Compose window exists. */

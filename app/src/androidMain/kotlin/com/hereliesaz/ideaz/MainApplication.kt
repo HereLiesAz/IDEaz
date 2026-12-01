@@ -13,7 +13,7 @@ class MainApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         // Before any ViewModel: AiModels reads installed store models from it.
-        val platform = com.hereliesaz.ideaz.platform.androidPlatformServices(this)
+        val platform = com.hereliesaz.ideaz.platform.androidPlatformServicesFor(this)
         com.hereliesaz.ideaz.azphalt.AzphaltStore.init(platform.prefs)
         recheckStoreRevocations(platform.prefs)
 
