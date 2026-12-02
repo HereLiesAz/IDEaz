@@ -36,7 +36,25 @@ internal data class OrbBounds(
 
     /** Where the orb rests when nobody has moved it: the bottom-end corner, above the clearance. */
     fun home(): Offset = Offset(maxX, maxY)
+
+    /** Whether the whole orb, margins included, fits above the clearance. */
+    fun fits(): Boolean = heightPx - bottomClearancePx >= orbPx + 2 * marginPx
+
+    /**
+     * Whether the orb is drawn. It is not at full height ([atFullHeight]: the console sheet at its
+     * tallest), where Az says it need not be seen, and not when it does not [fit][fits]: the sheet
+     * draws above every `onscreen` layer, so an orb pinned into the space it covers would be a
+     * half-hidden drag target.
+     */
+    fun shown(atFullHeight: Boolean): Boolean = !atFullHeight && fits()
 }
+
+/**
+ * A pointer drag's [delta] in layout coordinates. Pointer deltas are physical, but the orb's
+ * placement goes through `Modifier.offset { }`, which mirrors x under right-to-left layout, so x
+ * is flipped there for a rightward drag to move the orb rightward.
+ */
+internal fun Offset.toLayoutDelta(rtl: Boolean): Offset = if (rtl) Offset(-x, y) else this
 
 /**
  * Where the user last dropped the orb, or nothing, which means home.

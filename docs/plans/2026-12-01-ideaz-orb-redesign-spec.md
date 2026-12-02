@@ -97,7 +97,9 @@ the bundled Azrienoch font may not be packaged on Android.
 | Build current and unshipped | Deploy (hero), Reload, Places |
 
 **Confirmed by Az:** the orb offers only contextually pertinent functionality; in expanded sheet or
-full-screen chat it drops Prompt and offers only Select and Places.
+full-screen chat it drops Prompt and offers only Select and Places. **Amended by Az:** at full
+height the orb does not need to be seen, so the sheet's FULL detent hides it (step 4); the row above
+now applies below FULL, and full-screen chat (step 6) is unresolved against this.
 **Inferred, unconfirmed:** the "Build failed" and "Build current and unshipped" rows; whether a
 *collapsed* sheet counts as "expanded"; what a running build offers (nothing, unless cancellable —
 cancel support is unchecked).
@@ -150,7 +152,7 @@ Overlay transparent in Preview, opaque in Settings. Every change passes the `AGE
    sits bottom-end until the orb (step 4) exists; Blocked has no gate escort yet.
 4. Orb shell (`Orb.kt`, `OrbPlacement.kt`): done. A draggable, buttonless circle in the last
    `onscreen` layer, clamped above the sheet and the keyboard (the larger of the two, not their
-   sum, until step 6). It stays where it is dropped; `OrbState.returnHome()` exists and is tested
+   sum, until step 6), hidden at the sheet's FULL detent and whenever it cannot fit above the sheet. It stays where it is dropped; `OrbState.returnHome()` exists and is tested
    but has no caller yet, since "returns home afterwards" needs an act to follow (step 5's Select
    drag). The Deploy Offer now sits above the orb's home corner. Not verified on a device: keyboard
    insets, layering over the sheet, drag feel. Motion is not through `ConveyGrammar` (step 2).

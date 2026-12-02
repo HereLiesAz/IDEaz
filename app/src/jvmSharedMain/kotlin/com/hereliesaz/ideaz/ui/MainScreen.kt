@@ -250,7 +250,11 @@ private fun MainScreenContent(viewModel: MainViewModel) {
             // The orb (spec step 4): last onscreen layer so it draws above the selection overlay and
             // the Deploy Offer; the layer handles no taps, so only the orb itself catches touches.
             onscreen {
-                OrbShell(state = orbState, sheetClearance = sheetClearance(sheetDetent, screenHeight))
+                OrbShell(
+                    state = orbState,
+                    sheetClearance = sheetClearance(sheetDetent, screenHeight),
+                    atFullHeight = sheetDetent == AzSheetDetent.FULL,
+                )
             }
 
             // Console bottom sheet uses the AzNavHostScope DSL form. Per

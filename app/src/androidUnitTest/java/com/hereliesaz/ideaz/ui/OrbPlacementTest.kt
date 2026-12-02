@@ -2,7 +2,9 @@ package com.hereliesaz.ideaz.ui
 
 import androidx.compose.ui.geometry.Offset
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -92,5 +94,31 @@ class OrbPlacementTest {
 
         assertEquals(Offset(500f, 880f), state.position(bounds(clearance = 1000f)))
         assertEquals(Offset(500f, 1600f), state.position(bounds(clearance = 200f)))
+    }
+
+    @Test
+    fun theOrbFitsWhenTheRoomAboveTheClearanceHoldsItAndBothMargins() {
+        // 2000 - 200 = 1800 of room, against 100 + 2 * 20 = 140 needed.
+        assertTrue(bounds().fits())
+        // Exactly 140 of room fits; 139 does not.
+        assertTrue(bounds(clearance = 1860f).fits())
+        assertFalse(bounds(clearance = 1861f).fits())
+    }
+
+    @Test
+    fun theOrbIsHiddenAtFullHeightEvenWhenThereIsRoom() {
+        assertTrue(bounds().shown(atFullHeight = false))
+        assertFalse(bounds().shown(atFullHeight = true))
+    }
+
+    @Test
+    fun theOrbIsHiddenWhenItCannotFitEvenBelowFullHeight() {
+        assertFalse(bounds(clearance = 1900f).shown(atFullHeight = false))
+    }
+
+    @Test
+    fun aRightToLeftDragFlipsOnlyTheHorizontalDelta() {
+        assertEquals(Offset(-30f, 40f), Offset(30f, 40f).toLayoutDelta(rtl = true))
+        assertEquals(Offset(30f, 40f), Offset(30f, 40f).toLayoutDelta(rtl = false))
     }
 }

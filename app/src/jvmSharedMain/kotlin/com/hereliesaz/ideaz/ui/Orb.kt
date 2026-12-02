@@ -18,6 +18,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -41,12 +43,21 @@ internal val ORB_MARGIN = 16.dp
  * navigation bar, which can only over-clear. It reads zero where the platform reports no keyboard
  * insets (desktop).
  *
+ * Not drawn at full height or when it cannot fit above the sheet: see [OrbBounds.shown].
+ *
  * @param state where the user dropped the orb.
  * @param sheetClearance how far up from the bottom edge the console sheet reaches.
+ * @param atFullHeight whether the console sheet is at its tallest.
  */
 @Composable
-internal fun OrbShell(state: OrbState, sheetClearance: Dp, modifier: Modifier = Modifier) {
+internal fun OrbShell(
+    state: OrbState,
+    sheetClearance: Dp,
+    atFullHeight: Boolean,
+    modifier: Modifier = Modifier,
+) {
     val density = LocalDensity.current
+    val rtl = rememberUpdatedState(LocalLayoutDirection.current == LayoutDirection.Rtl)
     val imePx = WindowInsets.ime.getBottom(density)
     val orbColor = MaterialTheme.colorScheme.background
     val rimColor = MaterialTheme.colorScheme.onBackground
@@ -63,6 +74,7 @@ internal fun OrbShell(state: OrbState, sheetClearance: Dp, modifier: Modifier = 
         }
         // The drag handler outlives a recomposition; it must see the bounds of the moment, not the
         // ones it was created with.
+        if (!bounds.shown(atFullHeight)) return@BoxWithConstraints
         val currentBounds = rememberUpdatedState(bounds)
         val position = state.position(bounds)
 
@@ -76,7 +88,7 @@ internal fun OrbShell(state: OrbState, sheetClearance: Dp, modifier: Modifier = 
                 .pointerInput(state) {
                     detectDragGestures { change, drag ->
                         change.consume()
-                        state.dragBy(drag, currentBounds.value)
+                        state.dragBy(drag.toLayoutDelta(rtl.value), currentBounds.value)
                     }
                 }
         )
