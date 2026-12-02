@@ -29,6 +29,9 @@ internal enum class OrbAction(val label: String, val emphasis: OrbEmphasis) {
     /** Destination: the Project screen. */
     PlaceProject("Project", OrbEmphasis.Primary),
 
+    /** Destination: Git. */
+    PlaceGit("Git", OrbEmphasis.Primary),
+
     /** Destination: the file explorer. */
     PlaceFiles("Files", OrbEmphasis.Primary),
 
@@ -66,6 +69,9 @@ internal enum class OrbAction(val label: String, val emphasis: OrbEmphasis) {
  * @param canReject the pending edit can be rolled back.
  * @param elementSelected an element in the preview is selected.
  * @param missingKey the AI model in use has no API key, so Prompt would be refused.
+ * @param sheetExpanded the console sheet is open to its chat input (HALF), which is where prompting
+ *   happens then, so the orb drops Prompt. A collapsed sheet (HIDDEN, PEEK) does not count (the
+ *   spec leaves this open; inferred), and at FULL the orb is not drawn at all.
  */
 internal data class OrbContext(
     val hasPreview: Boolean,
@@ -77,6 +83,7 @@ internal data class OrbContext(
     val canReject: Boolean = true,
     val elementSelected: Boolean = false,
     val missingKey: Boolean = false,
+    val sheetExpanded: Boolean = false,
 )
 
 /**
@@ -85,19 +92,22 @@ internal data class OrbContext(
  *
  * Rows of the spec's context table, in precedence order: off the preview ("In Projects / Source /
  * Keys"), selecting (inferred), the destinations list, edit awaiting review, missing key, prompt
- * input open, region selected, and Rest. A selected element stands for the spec's "region": the web
+ * input open, region selected, sheet expanded, and Rest. A selected element stands for the spec's "region": the web
  * bridge identifies an element, not a rectangle. Not built: "Build failed" and "Build current and
- * unshipped" (no such build state exists to key on), and the "sheet expanded" row's Prompt-drop.
+ * unshipped" (no such build state exists to key on), and full-screen chat's orb (the orb is hidden at FULL).
  */
 internal fun orbActions(context: OrbContext): List<OrbAction> = when {
     !context.hasPreview -> emptyList()
     !context.previewShown -> listOf(OrbAction.BackToPreview)
     context.selecting -> listOf(OrbAction.StopSelecting)
-    context.placesOpen -> listOf(OrbAction.PlaceProject, OrbAction.PlaceFiles, OrbAction.PlaceSettings)
+    context.placesOpen -> listOf(OrbAction.PlaceProject, OrbAction.PlaceGit, OrbAction.PlaceFiles, OrbAction.PlaceSettings)
     context.reviewPending ->
         if (context.canReject) listOf(OrbAction.ApproveReload, OrbAction.Reject) else listOf(OrbAction.ApproveReload)
     context.missingKey -> listOf(OrbAction.GoToKey)
     context.promptOpen -> listOf(OrbAction.Select)
-    context.elementSelected -> listOf(OrbAction.Prompt, OrbAction.Reselect, OrbAction.Clear)
+    context.elementSelected ->
+        if (context.sheetExpanded) listOf(OrbAction.Reselect, OrbAction.Clear)
+        else listOf(OrbAction.Prompt, OrbAction.Reselect, OrbAction.Clear)
+    context.sheetExpanded -> listOf(OrbAction.Select, OrbAction.Places)
     else -> listOf(OrbAction.Prompt, OrbAction.Select, OrbAction.Reload, OrbAction.Places)
 }

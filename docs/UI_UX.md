@@ -4,42 +4,38 @@
 IDEaz is a **visual, post-code creation engine**. The user acts as a director, interacting with their live app, while the AI acts as the engineer.
 
 ## The Core Interaction Model
-The interaction model revolves around the **Live App** and the **IDE Overlay**.
+The interaction model revolves around the **Live App** and the **Orb**, both inside the app's own window.
 
-1.  **The Live App:** The user's running application.
-2.  **The IDE Overlay (`IdeazOverlayService`):** A system alert window service that hosts the IDE UI (Navigation Rail, Bottom Sheet, Settings) and intercepts touches for selection.
-3.  **The Global Console (`IdeBottomSheet`):** A persistent bottom sheet in the host app for global logs and contextless chat.
+1.  **The Live App:** The user's running PWA, in `WebProjectHost`.
+2.  **The Orb (`Orb.kt`, `OrbActions.kt`, `OrbPlacement.kt`):** A draggable circle floating over the live app. Tapping it opens a panel of the buttons that are pertinent right now (`orbActions`); with nothing pertinent (no project preview), it is not drawn. Spec: `docs/plans/2026-12-01-ideaz-orb-redesign-spec.md`.
+3.  **The Global Console (`IdeBottomSheet`):** A persistent bottom sheet for logs and chat. Pending edit approvals appear in it on every tab.
 
-## Modes of Operation
+The earlier overlay-window design (`IdeazOverlayService`, `TYPE_APPLICATION_OVERLAY`) is wired but inert; see `docs/screens.md` §7. Nothing below depends on it.
 
-### 1. Interaction Mode (Dynamic Overlay)
-*   **Purpose:** Allow the user to use their app normally.
-*   **State:** `IdeazOverlayService` window (for the Rail) is **dynamic** (managed by `AzNavRail`). It automatically shrinks to wrap the content (Rail) when stationary to unblock the underlying app, and expands to full screen during drag operations to ensure smooth movement.
-*   **Visuals:** The user sees their app cleanly with the Rail docked. The overlay is effectively transparent/minimized where not needed.
-*   **Trigger:** User taps "Interact" or toggles the mode.
+## The Orb
 
-### 2. Selection Mode
-*   **Purpose:** Allow the user to select UI elements to modify.
-*   **State:** `IdeazOverlayService` window is full screen (`MATCH_PARENT`) and intercepts touches.
-*   **Visuals:**
-    *   **Drag-to-Select:** Dragging draws a selection rectangle.
-    *   **Prompt:** A floating input box appears near the selection.
-*   **Trigger:** User taps "Select".
+*   **Buttons, Hero first.** Exactly one Heroic button (filled amber) at a time; Primary is a white outline, Secondary a grey outline.
 
-### 3. Overlay Mode (Settings/Project)
-*   **Purpose:** Configure the project or IDE settings.
-*   **State:** `IdeazOverlayService` window is full screen and opaque.
-*   **Visuals:** Settings or Project screens are visible.
+| Context | Buttons |
+|---|---|
+| Rest | Prompt (hero), Select, Reload, Places |
+| Prompt input open | Select |
+| Selecting | Stop selecting |
+| Element selected | Prompt (hero), Reselect, Clear |
+| Sheet expanded (HALF) | Select, Places (Prompt dropped; the sheet has the chat input) |
+| Edit awaiting review | Approve & reload (hero), Reject |
+| Missing API key | Go to key |
+| Off the preview (Project, Git, Files, Settings) | Back to preview |
+| Places open | Project, Git, Files, Settings |
+
+*   **Prompt** expands to a text input in the panel. **Select**: a finger drag over the preview draws a rectangle and selects the element at its centre (the web bridge answers a point, not a rectangle); a tap selects the element under it. **Reload**: tap reloads, long-press hard-reloads.
+*   **Placement.** The orb stays where it is dropped, clamped above the sheet and the keyboard; it returns home after a Select. It is hidden at the sheet's FULL detent.
+*   **Not built:** "Build failed" and "Build current and unshipped" rows (no such build state exists), Prompt attachments in the orb (the rail's Prompt popup keeps them), convey rendering and `ConveyGrammar` motion for the orb. Not verified on a device: drag-vs-tap feel, panel placement, keyboard behaviour.
 
 ## Key Interface Elements
 
-### 1. The Unified Overlay
-*   **Concept:** The IDE runs entirely within a System Alert Window (`TYPE_APPLICATION_OVERLAY`).
-*   **Compliance:** The overlay service extends `AzNavRailOverlayService`, leveraging the library's built-in `WindowManager` handling for dynamic sizing and drag support.
-*   **Transparency Rules:**
-    *   **Interact/Select Mode:** The background MUST be transparent.
-    *   **Settings/Setup:** The background MUST be **Opaque** (Solid).
-*   **Attachment:** The overlay is persistent.
+### 1. The Rail
+*   **Items:** Project, Git, Files, Settings, and an "IDEaz" host with Prompt, Build and Deploy. Reload, Hard Reload and the Interact/Select toggle moved to the orb.
 
 ### 2. The Pull-Up Bottom Card (Console)
 A versatile bottom sheet that provides visibility into the background processes.
@@ -48,17 +44,8 @@ A versatile bottom sheet that provides visibility into the background processes.
 *   **Empty State:** Displays context-aware messages (e.g., "No build logs yet") when no logs are available for the selected tab.
 *   **Theming:** High contrast (Dark Grey/White in Dark Mode, Light Grey/Black in Light Mode).
 
-### 3. The Update Popup
-*   **Trigger:** Appears when a background build (Local or Remote) completes successfully while the user is interacting.
-*   **Message:** "Updating, gimme a sec."
-*   **Behavior:**
-    *   **Clipboard:** Any text currently entered in a prompt input box **MUST** be automatically copied to the system clipboard.
-    *   **Dismissal:** Disappears automatically when the new version of the app loads.
-
-### 4. Persistent Notification
-*   **Purpose:** Keeps the IDE "alive" and informative.
-*   **Content:** Displays the **three most recent lines** of log output (collapsed) and **10+ lines** (expanded).
-*   **Reliability:** Ensures the `IdeazOverlayService` is treated as a foreground service.
+### 3. The Update Popup and the Persistent Notification
+*   **Not implemented.** Earlier versions of this file specified an "Updating, gimme a sec." popup (copying any prompt text to the clipboard) and a foreground-service notification showing recent log lines. A search of `app/src` finds neither: no such message string, and the only notification/foreground-service code belongs to the external-AI bridge (`ExternalAiOverlayService`), not the IDE. They are kept here as unbuilt intentions, not behaviour.
 
 ## Visual Language & Theming (`ui/theme`)
 *   **Theme:** Material 3 Dark Mode (Default). High contrast.

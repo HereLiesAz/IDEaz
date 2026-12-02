@@ -19,9 +19,10 @@ class OrbActionsTest {
         canReject: Boolean = true,
         elementSelected: Boolean = false,
         missingKey: Boolean = false,
+        sheetExpanded: Boolean = false,
     ) = OrbContext(
         hasPreview, previewShown, selecting, promptOpen,
-        placesOpen, reviewPending, canReject, elementSelected, missingKey,
+        placesOpen, reviewPending, canReject, elementSelected, missingKey, sheetExpanded,
     )
 
     @Test
@@ -63,7 +64,8 @@ class OrbActionsTest {
         val contexts = listOf(
             ctx(), ctx(promptOpen = true), ctx(selecting = true), ctx(previewShown = false),
             ctx(placesOpen = true), ctx(reviewPending = true), ctx(reviewPending = true, canReject = false),
-            ctx(elementSelected = true), ctx(missingKey = true),
+            ctx(elementSelected = true), ctx(missingKey = true), ctx(sheetExpanded = true),
+            ctx(sheetExpanded = true, elementSelected = true),
         )
         for (c in contexts) {
             val offered = orbActions(c)
@@ -107,10 +109,31 @@ class OrbActionsTest {
     }
 
     @Test
-    fun placesListsTheThreeDestinationsAndNoHero() {
+    fun placesListsTheFourDestinationsAndNoHero() {
         val offered = orbActions(ctx(placesOpen = true))
-        assertEquals(listOf(OrbAction.PlaceProject, OrbAction.PlaceFiles, OrbAction.PlaceSettings), offered)
+        assertEquals(
+            listOf(OrbAction.PlaceProject, OrbAction.PlaceGit, OrbAction.PlaceFiles, OrbAction.PlaceSettings),
+            offered,
+        )
         assertEquals(0, offered.count { it.emphasis == OrbEmphasis.Hero })
+    }
+
+    @Test
+    fun anExpandedSheetDropsPromptAndOffersSelectAndPlaces() {
+        assertEquals(listOf(OrbAction.Select, OrbAction.Places), orbActions(ctx(sheetExpanded = true)))
+        assertEquals(
+            listOf(OrbAction.Reselect, OrbAction.Clear),
+            orbActions(ctx(sheetExpanded = true, elementSelected = true)),
+        )
+    }
+
+    @Test
+    fun anExpandedSheetDoesNotHideAPendingEditOrAMissingKey() {
+        assertEquals(
+            listOf(OrbAction.ApproveReload, OrbAction.Reject),
+            orbActions(ctx(sheetExpanded = true, reviewPending = true)),
+        )
+        assertEquals(listOf(OrbAction.GoToKey), orbActions(ctx(sheetExpanded = true, missingKey = true)))
     }
 
     @Test

@@ -173,11 +173,30 @@ Overlay transparent in Preview, opaque in Settings. Every change passes the `AGE
    Prompt attachments (the rail's Prompt popup keeps them). Buttons are plain Material, not convey,
    and motion is not through `ConveyGrammar` (step 2). Not verified on a device: panel placement,
    keyboard behaviour, drag-vs-tap feel, long-press feel.
-6. Sheet rides the keyboard; chat takeover; orb drops Prompt.
-7. Inline approvals; Reversal for Undo edit.
-8. Rail collapse; remove `mode_toggle`.
+6. Sheet rides the keyboard; chat takeover; orb drops Prompt: **partly done**. `IdeBottomSheet`'s
+   expanded column has `imePadding()`, so the chat input rides the keyboard's top edge (the sheet
+   itself is `azBottomSheet` from AzNavRail and its bottom edge is not moved); arriving at FULL lands
+   on the Chat tab; at HALF the orb drops Prompt (`OrbContext.sheetExpanded`; a collapsed sheet does
+   not count, inferred). **Not built:** chat and log as one stream (they are still separate tabs);
+   the orb at FULL (hidden per Az's amendment, so "Select, Places in full-screen chat" is moot).
+   Not verified on a device: `imePadding` inside the sheet, FULL landing.
+7. Inline approvals; Reversal for Undo edit: **partly done**. The edit review card (Approve & reload,
+   Reject, Undo edit, force-restore) now shows above the log on every tab, not only Chat, and the orb
+   carries Approve & reload / Reject. **Not built:** `ConveyReversal` for Undo edit (IDEaz does not
+   depend on convey; only on conveyance-core), and the oldest-pending-approval rule (the app holds one
+   review at a time). Dialogs: the contextual-chat overlay still has its own Approve/Reject buttons.
+8. Rail collapse; remove `mode_toggle`: **done**. `mode_toggle`, `reload` and `hard_reload` are gone
+   from the rail (the orb owns Select, Reload, long-press Hard reload); Project, Git, Files, Settings,
+   Prompt, Build and Deploy stay (Prompt keeps attachments; Deploy has no orb row yet).
 9. Projects Collection; delete tabs and `LiveOutputBottomCard`. **Done** (`ProjectMode`; `LiveOutputBottomCard.kt` deleted).
-10. Correct `UI_UX.md` and `screens.md`; wire `conveyance-auditor` into `pr-ci.yml`.
+10. Correct `UI_UX.md` and `screens.md`: **done** (orb model, rail items, tabs; the unbuilt "Update
+    popup" and "persistent notification" marked as such after a search found no code). Wire
+    `conveyance-auditor` into `pr-ci.yml`: **not done, deliberately.** It needs a rendered screenshot
+    of a real screen, an `auditFrame` from a `conveyance-compose` registry (IDEaz does not depend on
+    it), and a judge (a provider API token held as a repository variable, or a local vision model).
+    Its own README says a check that silently no-ops without them "teaches everyone to stop trusting
+    the pipeline", and a CI job failing for a missing token would block every PR. Needs Az's call on
+    the token and the screen.
 
 One feature per step, regression tests alongside.
 

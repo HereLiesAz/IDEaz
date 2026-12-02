@@ -91,6 +91,7 @@ private fun MainScreenContent(viewModel: MainViewModel) {
             canReject = editReview?.approval?.review?.rollbackAllowed ?: true,
             elementSelected = isContextualChatVisible,
             missingKey = missingKey,
+            sheetExpanded = sheetDetent == AzSheetDetent.HALF,
         )
     )
     // The rail's own navigation: leave the preview, drop any selection, then go.
@@ -154,12 +155,6 @@ private fun MainScreenContent(viewModel: MainViewModel) {
                     isPromptPopupVisible = true
                 },
                 handleActionClick = { it() },
-                isIdeVisible = isIdeVisible,
-                onToggleMode = {
-                    if (currentWebUrl != null) {
-                        viewModel.toggleSelectMode(!viewModel.isSelectMode.value)
-                    }
-                },
                 sheetController = sheetController,
                 activeRoute = currentDestination?.destination?.route,
                 itemColor = railItem,
@@ -298,6 +293,7 @@ private fun MainScreenContent(viewModel: MainViewModel) {
                             OrbAction.BackToPreview -> { viewModel.stateDelegate.setTargetAppVisible(true); orbState.collapse() }
                             OrbAction.Places -> orbState.openPlaces()
                             OrbAction.PlaceProject -> { goToPlace("project_settings"); orbState.collapse() }
+                            OrbAction.PlaceGit -> { goToPlace("git"); orbState.collapse() }
                             OrbAction.PlaceFiles -> { goToPlace("file_explorer"); orbState.collapse() }
                             OrbAction.PlaceSettings -> { goToPlace("settings"); orbState.collapse() }
                             OrbAction.GoToKey -> { viewModel.requestOpenSettings(); orbState.collapse() }

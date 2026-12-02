@@ -142,7 +142,7 @@ fun AiChatTab(
 }
 
 @Composable
-private fun EditReviewCard(state: EditReviewState, viewModel: MainViewModel) {
+internal fun EditReviewCard(state: EditReviewState, viewModel: MainViewModel) {
     val review = state.approval.review
     val checkpointId = review.checkpoint.checkpointId
     val source = state.approval.source
