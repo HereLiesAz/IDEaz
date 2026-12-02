@@ -76,6 +76,16 @@ private fun MainScreenContent(viewModel: MainViewModel) {
     val deployUi by viewModel.deployUi.collectAsState()
     val sheetDetent by sheetController.detentFlow.collectAsState()
     val orbState = remember { OrbState() }
+    val orbOffer = orbActions(
+        OrbContext(
+            hasPreview = currentWebUrl != null,
+            previewShown = isIdeVisible,
+            selecting = isSelectMode,
+            promptOpen = orbState.promptOpen,
+        )
+    )
+    // A change of context (leaving the preview, entering or leaving Select) makes an open panel stale.
+    LaunchedEffect(isIdeVisible, isSelectMode) { orbState.collapse() }
 
     // The first-deploy disclosure is what the tap consents to, so it must be readable: bring a
     // tall console down to PEEK when it appears, rather than leave it above a sliver of room.
@@ -242,18 +252,29 @@ private fun MainScreenContent(viewModel: MainViewModel) {
                         modifier = Modifier
                             .align(Alignment.BottomEnd)
                             // Above the orb's home corner (unless the orb is hidden), so the orb does not cover the buttons.
-                            .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp + orbReservation(sheetDetent == AzSheetDetent.FULL) + sheetClearance(sheetDetent, screenHeight)),
+                            .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp + orbReservation(orbHidden = sheetDetent == AzSheetDetent.FULL || orbOffer.isEmpty()) + sheetClearance(sheetDetent, screenHeight)),
                     )
                 }
             }
 
-            // The orb (spec step 4): last onscreen layer so it draws above the selection overlay and
+            // The orb (spec steps 4-5): last onscreen layer so it draws above the selection overlay and
             // the Deploy Offer; the layer handles no taps, so only the orb itself catches touches.
             onscreen {
                 OrbShell(
                     state = orbState,
                     sheetClearance = sheetClearance(sheetDetent, screenHeight),
                     atFullHeight = sheetDetent == AzSheetDetent.FULL,
+                    actions = orbOffer,
+                    onAction = { action ->
+                        when (action) {
+                            OrbAction.Prompt -> orbState.openPrompt()
+                            OrbAction.Select -> { viewModel.toggleSelectMode(true); orbState.collapse() }
+                            OrbAction.StopSelecting -> { viewModel.toggleSelectMode(false); orbState.collapse() }
+                            OrbAction.Reload -> { viewModel.triggerWebReload(); orbState.collapse() }
+                            OrbAction.BackToPreview -> { viewModel.stateDelegate.setTargetAppVisible(true); orbState.collapse() }
+                        }
+                    },
+                    onSubmitPrompt = { text -> viewModel.sendPrompt(text); orbState.collapse() },
                 )
             }
 

@@ -79,6 +79,31 @@ internal class OrbState {
         dropPoint = bounds.clamp(position(bounds) + delta)
     }
 
+    /** Whether the orb's button panel is open. */
+    var expanded: Boolean by mutableStateOf(false)
+        private set
+
+    /** Whether the prompt input is showing in the panel. Only meaningful while [expanded]. */
+    var promptOpen: Boolean by mutableStateOf(false)
+        private set
+
+    /** Open the panel if closed, close it (and the prompt input) if open. */
+    fun toggle() {
+        if (expanded) collapse() else expanded = true
+    }
+
+    /** Close the panel and the prompt input. */
+    fun collapse() {
+        expanded = false
+        promptOpen = false
+    }
+
+    /** Show the prompt input in the (open) panel. */
+    fun openPrompt() {
+        expanded = true
+        promptOpen = true
+    }
+
     /** Forget the drop point: the orb goes back to its home corner. */
     fun returnHome() {
         dropPoint = null
@@ -87,8 +112,47 @@ internal class OrbState {
 
 /**
  * Room the Deploy Offer leaves above the bottom for the orb's home corner: the orb and a gap, or
- * nothing while the orb is hidden at full height, so the Offer is not squeezed for an orb that is not
- * drawn. (Where the orb is hidden only because it cannot fit, the reservation stays; the Offer has no
- * more room to give there either way.)
+ * nothing while the orb is hidden (at full height, or with no actions to offer), so the Offer is not
+ * squeezed for an orb that is not drawn. (Where the orb is hidden only because it cannot fit above the
+ * sheet, the reservation stays; the Offer has no more room to give there either way.)
  */
-internal fun orbReservation(atFullHeight: Boolean): Dp = if (atFullHeight) 0.dp else ORB_SIZE + 8.dp
+internal fun orbReservation(orbHidden: Boolean): Dp = if (orbHidden) 0.dp else ORB_SIZE + 8.dp
+
+/**
+ * Where to put the orb's panel (top-left, px) given the orb's top-left [orb].
+ *
+ * Right-aligned to the orb, clamped inside [marginPx] of the sides; above the orb if it fits below
+ * the top margin, else below it if that stays above [bottomLimit], else pinned to the top margin
+ * (overlapping the orb: nothing fits, and the panel wins).
+ *
+ * @param bottomLimit the lowest y the panel may reach: the layer's height less the sheet/keyboard.
+ */
+internal fun panelOrigin(
+    orb: Offset,
+    orbPx: Float,
+    panelW: Float,
+    panelH: Float,
+    areaW: Float,
+    bottomLimit: Float,
+    gapPx: Float,
+    marginPx: Float,
+): Offset {
+    val maxX = maxOf(marginPx, areaW - panelW - marginPx)
+    val x = (orb.x + orbPx - panelW).coerceIn(marginPx, maxX)
+    val above = orb.y - gapPx - panelH
+    val below = orb.y + orbPx + gapPx
+    val y = when {
+        above >= marginPx -> above
+        below + panelH <= bottomLimit -> below
+        else -> marginPx
+    }
+    return Offset(x, y)
+}
+
+/**
+ * The tallest the orb's panel may be: the layer's height less the sheet/keyboard clearance and a
+ * margin above and below, so a panel pinned to the top margin still ends above the sheet. Taller
+ * content scrolls.
+ */
+internal fun panelMaxHeight(areaH: Float, bottomClearancePx: Float, marginPx: Float): Float =
+    maxOf(0f, areaH - bottomClearancePx - 2 * marginPx)

@@ -156,7 +156,16 @@ Overlay transparent in Preview, opaque in Settings. Every change passes the `AGE
    but has no caller yet, since "returns home afterwards" needs an act to follow (step 5's Select
    drag). The Deploy Offer now sits above the orb's home corner. Not verified on a device: keyboard
    insets, layering over the sheet, drag feel. Motion is not through `ConveyGrammar` (step 2).
-5. Prompt button -> input; Select drag-to-corner.
+5. Orb contents, **partly done** (`OrbActions.kt`, `Orb.kt`): tapping the orb opens a panel of
+   contextual buttons, Hero first (`orbActions`): at rest on the preview, Prompt (hero), Select,
+   Reload; Prompt expands to a text input in the panel (IME Send or the panel's Send button submits via `sendPrompt`; the panel is capped above the sheet/keyboard and scrolls); with the
+   input open, Select; while selecting, Stop selecting (inferred, not in the table); off the preview,
+   Back to preview. No preview URL means no actions and no orb. **Not built:** Select drag-to-corner
+   (Select starts the existing tap-to-select; a rectangle needs the web bridge, which takes a point);
+   Places (undefined in this spec); the Region-selected, edit-review, missing-key and build rows;
+   Hard Reload long-press; Prompt attachments (the rail's Prompt popup keeps them). Buttons are
+   plain Material, not convey, and motion is not through `ConveyGrammar`. `returnHome()` still has no
+   caller. Not verified on a device: panel placement, keyboard behaviour, drag-vs-tap feel.
 6. Sheet rides the keyboard; chat takeover; orb drops Prompt.
 7. Inline approvals; Reversal for Undo edit.
 8. Rail collapse; remove `mode_toggle`.

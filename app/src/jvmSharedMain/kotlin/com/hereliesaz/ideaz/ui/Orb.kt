@@ -1,28 +1,58 @@
 package com.hereliesaz.ideaz.ui
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
-import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.hereliesaz.ideaz.ui.theme.railActiveColor
 import kotlin.math.roundToInt
 
 /** The orb's diameter. */
@@ -31,36 +61,50 @@ internal val ORB_SIZE = 56.dp
 /** The gap the orb keeps from the layer's edges. */
 internal val ORB_MARGIN = 16.dp
 
+/** The gap between the orb and its panel. */
+private val ORB_PANEL_GAP = 8.dp
+
+/** The widest the panel gets. */
+private val ORB_PANEL_MAX_WIDTH = 280.dp
+
+/** Every button is at least this tall: the touch-target minimum. */
+private val ORB_BUTTON_MIN_HEIGHT = 48.dp
+
 /**
- * The orb shell (orb redesign spec, step 4): a draggable circle over the running app that stays
- * above the console sheet and the keyboard. It has no buttons yet; Prompt, Select and the rest
- * arrive in later steps.
+ * The orb (orb redesign spec, steps 4-5): a draggable circle over the running app that stays above
+ * the console sheet and the keyboard. Tapping it opens a panel of [actions]; with none, it is not
+ * drawn.
  *
- * Floats in a layer that fills its parent and does not handle taps, so only the orb itself catches
- * touches. The bottom clearance is the larger of [sheetClearance] and the keyboard's height, not
- * their sum: the sheet does not ride the keyboard yet (step 6), so the two overlap on screen. The
+ * Floats in a layer that fills its parent and does not handle taps, so only the orb and its panel
+ * catch touches. The bottom clearance is the larger of [sheetClearance] and the keyboard's height,
+ * not their sum: the sheet does not ride the keyboard yet (step 6), so the two overlap on screen. The
  * keyboard height is measured from the screen bottom while this layer may sit above the system
  * navigation bar, which can only over-clear. It reads zero where the platform reports no keyboard
- * insets (desktop).
+ * insets (desktop). Positions are start-relative (`placeRelative`), so a right-to-left layout
+ * mirrors them, and drags are flipped to match ([toLayoutDelta]).
  *
  * Not drawn at full height or when it cannot fit above the sheet: see [OrbBounds.shown].
  *
- * @param state where the user dropped the orb.
+ * @param state where the user dropped the orb, and whether its panel is open.
  * @param sheetClearance how far up from the bottom edge the console sheet reaches.
  * @param atFullHeight whether the console sheet is at its tallest.
+ * @param actions the buttons to offer, Hero first; see [orbActions].
+ * @param onAction a button was tapped.
+ * @param onSubmitPrompt the prompt input was submitted with this non-blank text.
  */
 @Composable
 internal fun OrbShell(
     state: OrbState,
     sheetClearance: Dp,
     atFullHeight: Boolean,
+    actions: List<OrbAction>,
+    onAction: (OrbAction) -> Unit,
+    onSubmitPrompt: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val density = LocalDensity.current
     val rtl = rememberUpdatedState(LocalLayoutDirection.current == LayoutDirection.Rtl)
     val imePx = WindowInsets.ime.getBottom(density)
-    val orbColor = MaterialTheme.colorScheme.background
-    val rimColor = MaterialTheme.colorScheme.onBackground
 
     BoxWithConstraints(modifier.fillMaxSize()) {
         val bounds = with(density) {
@@ -72,25 +116,167 @@ internal fun OrbShell(
                 bottomClearancePx = maxOf(sheetClearance.toPx(), imePx.toFloat()),
             )
         }
+        if (actions.isEmpty() || !bounds.shown(atFullHeight)) return@BoxWithConstraints
         // The drag handler outlives a recomposition; it must see the bounds of the moment, not the
         // ones it was created with.
-        if (!bounds.shown(atFullHeight)) return@BoxWithConstraints
         val currentBounds = rememberUpdatedState(bounds)
         val position = state.position(bounds)
+        val gapPx = with(density) { ORB_PANEL_GAP.toPx() }
+        val panelMaxWidthPx = with(density) { ORB_PANEL_MAX_WIDTH.roundToPx() }
+        val orbPx = with(density) { ORB_SIZE.roundToPx() }
 
-        Box(
-            Modifier
-                .offset { IntOffset(position.x.roundToInt(), position.y.roundToInt()) }
-                .size(ORB_SIZE)
-                .clip(CircleShape)
-                .background(orbColor)
-                .border(2.dp, rimColor, CircleShape)
-                .pointerInput(state) {
-                    detectDragGestures { change, drag ->
-                        change.consume()
-                        state.dragBy(drag.toLayoutDelta(rtl.value), currentBounds.value)
-                    }
+        Layout(
+            content = {
+                // Always emits a node, empty when closed: the measure block below counts on two children.
+                OrbPanel(state, actions, onAction, onSubmitPrompt)
+                OrbFace(state, rtl, currentBounds)
+            },
+            modifier = Modifier.fillMaxSize(),
+        ) { measurables, layoutConstraints ->
+            val panel = measurables[0].measure(
+                Constraints(
+                    maxWidth = minOf(layoutConstraints.maxWidth, panelMaxWidthPx),
+                    maxHeight = panelMaxHeight(
+                        bounds.heightPx, bounds.bottomClearancePx, bounds.marginPx,
+                    ).toInt().coerceAtMost(layoutConstraints.maxHeight),
+                )
+            )
+            val face = measurables[1].measure(Constraints.fixed(orbPx, orbPx))
+            layout(layoutConstraints.maxWidth, layoutConstraints.maxHeight) {
+                val panelAt = panelOrigin(
+                    orb = position,
+                    orbPx = bounds.orbPx,
+                    panelW = panel.width.toFloat(),
+                    panelH = panel.height.toFloat(),
+                    areaW = bounds.widthPx,
+                    bottomLimit = bounds.heightPx - bounds.bottomClearancePx,
+                    gapPx = gapPx,
+                    marginPx = bounds.marginPx,
+                )
+                panel.placeRelative(panelAt.x.roundToInt(), panelAt.y.roundToInt())
+                face.placeRelative(position.x.roundToInt(), position.y.roundToInt())
+            }
+        }
+    }
+}
+
+/** The circle itself: two dots (the app's mark), draggable, and a tap toggles the panel. */
+@Composable
+private fun OrbFace(
+    state: OrbState,
+    rtl: androidx.compose.runtime.State<Boolean>,
+    currentBounds: androidx.compose.runtime.State<OrbBounds>,
+) {
+    val orbColor = MaterialTheme.colorScheme.background
+    val rimColor = MaterialTheme.colorScheme.onBackground
+    Box(
+        Modifier
+            .size(ORB_SIZE)
+            .clip(CircleShape)
+            .background(orbColor)
+            .border(2.dp, rimColor, CircleShape)
+            .pointerInput(state) {
+                detectDragGestures { change, drag ->
+                    change.consume()
+                    state.dragBy(drag.toLayoutDelta(rtl.value), currentBounds.value)
                 }
-        )
+            }
+            .clickable(
+                onClickLabel = if (state.expanded) "Close actions" else "Open actions",
+                role = Role.Button,
+                onClick = state::toggle,
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(Modifier.size(ORB_SIZE)) {
+            val r = size.minDimension * 0.08f
+            val dx = size.width * 0.14f
+            val c = Offset(size.width / 2, size.height / 2)
+            drawCircle(rimColor, r, Offset(c.x - dx, c.y))
+            drawCircle(rimColor, r, Offset(c.x + dx, c.y))
+        }
+    }
+}
+
+/** The panel: the prompt input when asked for, then one button per action. */
+@Composable
+private fun OrbPanel(
+    state: OrbState,
+    actions: List<OrbAction>,
+    onAction: (OrbAction) -> Unit,
+    onSubmitPrompt: (String) -> Unit,
+) {
+    Box {
+        if (!state.expanded) return@Box
+        Column(
+            Modifier
+                .background(MaterialTheme.colorScheme.background, RoundedCornerShape(16.dp))
+                .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(16.dp))
+                .verticalScroll(rememberScrollState())
+                .padding(12.dp),
+            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+        ) {
+            if (state.promptOpen) OrbPromptField(onSubmitPrompt)
+            actions.forEach { OrbButton(it, onClick = { onAction(it) }) }
+        }
+    }
+}
+
+@Composable
+private fun OrbPromptField(onSubmit: (String) -> Unit) {
+    var text by remember { mutableStateOf("") }
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+    // Enter is a newline in a multiline field, so a keyboard without an IME Send key (desktop, a
+    // hardware keyboard) needs the explicit button.
+    val submit = {
+        val trimmed = text.trim()
+        if (trimmed.isNotEmpty()) {
+            onSubmit(trimmed)
+            text = ""
+        }
+    }
+    OutlinedTextField(
+        value = text,
+        onValueChange = { text = it },
+        placeholder = { Text("Prompt") },
+        maxLines = 4,
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+        keyboardActions = KeyboardActions(onSend = { submit() }),
+        modifier = Modifier.width(240.dp).focusRequester(focus),
+    )
+    OutlinedButton(
+        onClick = submit,
+        enabled = text.isNotBlank(),
+        modifier = Modifier.heightIn(min = ORB_BUTTON_MIN_HEIGHT).width(240.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.onBackground),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onBackground),
+    ) { Text("Send") }
+}
+
+/** Hero: filled amber. Primary: white outline. Secondary: grey outline (spec, "Visual language"). */
+@Composable
+private fun OrbButton(action: OrbAction, onClick: () -> Unit) {
+    val modifier = Modifier.heightIn(min = ORB_BUTTON_MIN_HEIGHT).width(240.dp)
+    when (action.emphasis) {
+        OrbEmphasis.Hero -> Button(
+            onClick = onClick,
+            modifier = modifier,
+            colors = ButtonDefaults.buttonColors(containerColor = railActiveColor(), contentColor = Color.Black),
+        ) { Text(action.label) }
+
+        OrbEmphasis.Primary -> OutlinedButton(
+            onClick = onClick,
+            modifier = modifier,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.onBackground),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onBackground),
+        ) { Text(action.label) }
+
+        OrbEmphasis.Secondary -> OutlinedButton(
+            onClick = onClick,
+            modifier = modifier,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant),
+        ) { Text(action.label) }
     }
 }
