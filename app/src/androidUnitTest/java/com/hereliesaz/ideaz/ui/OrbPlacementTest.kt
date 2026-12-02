@@ -124,8 +124,8 @@ class OrbPlacementTest {
     }
 
     @Test
-    fun theOfferReservesRoomForTheOrbUnlessTheOrbIsHiddenAtFullHeight() {
-        assertEquals(64.dp, orbReservation(atFullHeight = false))
-        assertEquals(0.dp, orbReservation(atFullHeight = true))
+    fun theOfferReservesRoomForTheOrbUnlessTheOrbIsHidden() {
+        assertEquals(64.dp, orbReservation(orbHidden = false))
+        assertEquals(0.dp, orbReservation(orbHidden = true))
     }
 }
