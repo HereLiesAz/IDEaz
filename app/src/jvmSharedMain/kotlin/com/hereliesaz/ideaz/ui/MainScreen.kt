@@ -7,14 +7,9 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -35,10 +30,10 @@ import com.hereliesaz.ideaz.ui.theme.railActiveColor
 import com.hereliesaz.ideaz.ui.theme.railItemColor
 import com.hereliesaz.ideaz.ui.theme.railScrimColor
 import com.hereliesaz.aznavrail.AzHostActivityLayout
+import com.hereliesaz.ideaz.platform.Log
+import compose.conveyance.ConveySystem
 import com.hereliesaz.aznavrail.bottomsheet.rememberAzSheetController
 import com.hereliesaz.aznavrail.model.AzSheetDetent
-import com.hereliesaz.aznavrail.AzButton
-import com.hereliesaz.aznavrail.model.AzButtonShape
 import kotlinx.coroutines.launch
 
 const val Z_INDEX_WEB_VIEW = 0f
@@ -78,9 +73,17 @@ private fun MainScreenContent(viewModel: MainViewModel) {
     val platform = LocalPlatform.current
     val coroutineScope = rememberCoroutineScope()
 
-    val deployConfirmationVisible by viewModel.deployConfirmationVisible.collectAsState()
-    val deployResult by viewModel.deployResult.collectAsState()
-    val snackbarHostState = remember { SnackbarHostState() }
+    val deployUi by viewModel.deployUi.collectAsState()
+    val sheetDetent by sheetController.detentFlow.collectAsState()
+
+    // The first-deploy disclosure is what the tap consents to, so it must be readable: bring a
+    // tall console down to PEEK when it appears, rather than leave it above a sliver of room.
+    val disclosureShown = deployUi == DeployUi.Disclosure
+    LaunchedEffect(disclosureShown) {
+        if (disclosureShown && (sheetDetent == AzSheetDetent.HALF || sheetDetent == AzSheetDetent.FULL)) {
+            sheetController.snapTo(AzSheetDetent.PEEK)
+        }
+    }
 
     LaunchedEffect(Unit) {
         // "Open Settings" from a chat error message.
@@ -94,50 +97,16 @@ private fun MainScreenContent(viewModel: MainViewModel) {
         }
     }
 
-    LaunchedEffect(deployResult?.id) {
-        val result = deployResult ?: return@LaunchedEffect
-        val outcome = snackbarHostState.showSnackbar(
-            message = result.message,
-            actionLabel = if (result.url != null) "Open" else null,
-            withDismissAction = true,
-            duration = if (result.url != null) SnackbarDuration.Long else SnackbarDuration.Indefinite,
-        )
-        if (outcome == SnackbarResult.ActionPerformed && result.url != null) {
-            platform.urlOpener.open(result.url)
-        }
-        viewModel.consumeDeployResult(result.id)
-    }
-
-    if (deployConfirmationVisible) {
-        AlertDialog(
-            onDismissRequest = { viewModel.dismissDeployConfirmation() },
-            title = { Text("Deploy this project?") },
-            text = {
-                Text(
-                    "Deploy will create a private GitHub repository for this project if it has none, " +
-                        "push your changes to it, and publish the built site to a public web address. " +
-                        "It sends your GitHub token, the repository name and the commit to the IDEaz " +
-                        "build service. Only repositories owned by HereLiesAz can be published today; " +
-                        "for any other account the push still happens and publishing is refused."
-                )
-            },
-            confirmButton = {
-                AzButton(onClick = { viewModel.confirmDeploy() }, text = "Deploy", shape = AzButtonShape.RECTANGLE)
-            },
-            dismissButton = {
-                AzButton(onClick = { viewModel.dismissDeployConfirmation() }, text = "Cancel", shape = AzButtonShape.RECTANGLE)
-            },
-        )
-    }
-
     // Resolved here: the rail DSL scope below is not composable.
     val railItem = railItemColor()
     val railActive = railActiveColor()
     val railScrim = railScrimColor()
 
+    // convey's enforcement root. A hierarchy violation is logged, not thrown: the default handler
+    // throws on desktop and on debuggable Android builds, and an IDE must not crash on a design lint.
+    ConveySystem(onViolation = { message -> Log.w("Convey", message) }) {
     Scaffold(
         modifier = Modifier.fillMaxSize(),
-        snackbarHost = { SnackbarHost(snackbarHostState) },
         containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
     ) { innerPadding ->
@@ -258,6 +227,24 @@ private fun MainScreenContent(viewModel: MainViewModel) {
                 }
             }
 
+            // Deploy, offered: replaces the old confirmation dialog and result snackbar. Its own
+            // layer, declared after the selection overlay, so Select mode's tap-catcher cannot
+            // sit on top of it; the Box has no click handling, so it only catches taps on the Offer.
+            onscreen {
+                Box(Modifier.fillMaxSize()) {
+                    DeployOffer(
+                        ui = deployUi,
+                        onConfirm = { viewModel.confirmDeploy() },
+                        onRetry = { viewModel.requestDeploy() },
+                        onOpen = { platform.urlOpener.open(it) },
+                        onDismiss = { viewModel.dismissDeploy() },
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp + sheetClearance(sheetDetent, screenHeight)),
+                    )
+                }
+            }
+
             // Console bottom sheet uses the AzNavHostScope DSL form. Per
             // AZNAVRAIL_COMPLETE_GUIDE.md §10.2 it draws at zIndex(2f) above
             // the rail's onscreen layers, spans full screen width edge-to-edge,
@@ -275,5 +262,5 @@ private fun MainScreenContent(viewModel: MainViewModel) {
             }
         }
     }
+    }
 }
-
