@@ -19,7 +19,7 @@ The earlier overlay-window design (`IdeazOverlayService`, `TYPE_APPLICATION_OVER
 | Context | Buttons |
 |---|---|
 | Rest | Prompt (hero), Select, Reload, Places |
-| Prompt input open | Select |
+| Prompt input open | The row it would be, minus Prompt (the orb is the input) |
 | Selecting | Stop selecting |
 | Element selected | Prompt (hero), Reselect, Clear |
 | Sheet expanded (HALF) | Select, Places (Prompt dropped; the sheet has the chat input) |
@@ -28,7 +28,7 @@ The earlier overlay-window design (`IdeazOverlayService`, `TYPE_APPLICATION_OVER
 | Off the preview (Project, Git, Files, Settings) | Back to preview |
 | Places open | Project, Git, Files, Settings |
 
-*   **Prompt** expands to a text input in the panel. **Select**: a finger drag over the preview draws a rectangle and selects the element at its centre (the web bridge answers a point, not a rectangle); a tap selects the element under it. **Reload**: tap reloads, long-press hard-reloads.
+*   **Prompt**: tapping the orb expands it leftward into a chat input; the other buttons stack above it. The buttons have no panel behind them. Prompt is a chat icon, Select a dotted square, Reload a refresh arrow, Places three bars; the rest keep their labels. **Select**: a finger drag over the preview draws a rectangle and selects the element at its centre (the web bridge answers a point, not a rectangle); a tap selects the element under it. **Reload**: tap reloads, long-press hard-reloads.
 *   **Placement.** The orb stays where it is dropped, clamped above the sheet and the keyboard; it returns home after a Select. It is hidden at the sheet's FULL detent.
 *   **Not built:** "Build failed" and "Build current and unshipped" rows (no such build state exists), Prompt attachments in the orb (the rail's Prompt popup keeps them), convey rendering and `ConveyGrammar` motion for the orb. Not verified on a device: drag-vs-tap feel, panel placement, keyboard behaviour.
 

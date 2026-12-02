@@ -11,7 +11,10 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.heightIn
@@ -25,11 +28,17 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.Chat
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -44,7 +53,16 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
@@ -136,8 +154,11 @@ internal fun OrbShell(
         Layout(
             content = {
                 // Always emits a node, empty when closed: the measure block below counts on two children.
-                OrbPanel(state, actions, onAction, onSubmitPrompt)
-                OrbFace(state, rtl, currentBounds)
+                OrbPanel(state, actions, onAction)
+                OrbFace(state, rtl, currentBounds, onToggle = {
+                    // With Prompt on offer a tap goes straight to typing: the orb is the input.
+                    if (!state.expanded && OrbAction.Prompt in actions) onAction(OrbAction.Prompt) else state.toggle()
+                }, onSubmitPrompt = onSubmitPrompt)
             },
             modifier = Modifier.fillMaxSize(),
         ) { measurables, layoutConstraints ->
@@ -149,7 +170,11 @@ internal fun OrbShell(
                     ).toInt().coerceAtMost(layoutConstraints.maxHeight),
                 )
             )
-            val face = measurables[1].measure(Constraints.fixed(orbPx, orbPx))
+            // Closed it is the circle; with the prompt open it grows leftward into the input box.
+            val faceW = if (state.promptOpen) {
+                minOf(panelMaxWidthPx, layoutConstraints.maxWidth - 2 * bounds.marginPx.toInt()).coerceAtLeast(orbPx)
+            } else orbPx
+            val face = measurables[1].measure(Constraints.fixed(faceW, orbPx))
             layout(layoutConstraints.maxWidth, layoutConstraints.maxHeight) {
                 val panelAt = panelOrigin(
                     orb = position,
@@ -162,21 +187,32 @@ internal fun OrbShell(
                     marginPx = bounds.marginPx,
                 )
                 panel.placeRelative(panelAt.x.roundToInt(), panelAt.y.roundToInt())
-                face.placeRelative(position.x.roundToInt(), position.y.roundToInt())
+                val faceX = (position.x + bounds.orbPx - faceW).coerceAtLeast(bounds.marginPx)
+                face.placeRelative(faceX.roundToInt(), position.y.roundToInt())
             }
         }
     }
 }
 
-/** The circle itself: two dots (the app's mark), draggable, and a tap toggles the panel. */
+/**
+ * The orb itself: two dots (the app's mark), draggable; a tap opens the panel. With the prompt open it
+ * is a pill holding the text input, the dots (or Send, once there is text) at its end: the same spot
+ * the circle occupied.
+ */
 @Composable
 private fun OrbFace(
     state: OrbState,
     rtl: androidx.compose.runtime.State<Boolean>,
     currentBounds: androidx.compose.runtime.State<OrbBounds>,
+    onToggle: () -> Unit,
+    onSubmitPrompt: (String) -> Unit,
 ) {
     val orbColor = MaterialTheme.colorScheme.background
     val rimColor = MaterialTheme.colorScheme.onBackground
+    if (state.promptOpen) {
+        OrbPromptPill(orbColor, rimColor, onClose = state::collapse, onSubmit = onSubmitPrompt)
+        return
+    }
     Box(
         Modifier
             .size(ORB_SIZE)
@@ -192,28 +228,80 @@ private fun OrbFace(
             .clickable(
                 onClickLabel = if (state.expanded) "Close actions" else "Open actions",
                 role = Role.Button,
-                onClick = state::toggle,
+                onClick = onToggle,
             ),
         contentAlignment = Alignment.Center,
+    ) { OrbDots(rimColor) }
+}
+
+@Composable
+private fun OrbDots(color: Color) {
+    Canvas(Modifier.size(ORB_SIZE)) {
+        val r = size.minDimension * 0.08f
+        val dx = size.width * 0.14f
+        val c = Offset(size.width / 2, size.height / 2)
+        drawCircle(color, r, Offset(c.x - dx, c.y))
+        drawCircle(color, r, Offset(c.x + dx, c.y))
+    }
+}
+
+/** The orb opened into a chat input. Enter sends where the keyboard has a Send key; the end button also sends. */
+@Composable
+private fun OrbPromptPill(orbColor: Color, rimColor: Color, onClose: () -> Unit, onSubmit: (String) -> Unit) {
+    var text by remember { mutableStateOf("") }
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+    val submit = {
+        val trimmed = text.trim()
+        if (trimmed.isNotEmpty()) {
+            onSubmit(trimmed)
+            text = ""
+        }
+    }
+    Row(
+        Modifier
+            .fillMaxSize()
+            .clip(CircleShape)
+            .background(orbColor)
+            .border(2.dp, rimColor, CircleShape),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Canvas(Modifier.size(ORB_SIZE)) {
-            val r = size.minDimension * 0.08f
-            val dx = size.width * 0.14f
-            val c = Offset(size.width / 2, size.height / 2)
-            drawCircle(rimColor, r, Offset(c.x - dx, c.y))
-            drawCircle(rimColor, r, Offset(c.x + dx, c.y))
+        Box(Modifier.weight(1f).padding(start = 20.dp), contentAlignment = Alignment.CenterStart) {
+            if (text.isEmpty()) Text("Prompt", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            BasicTextField(
+                value = text,
+                onValueChange = { text = it },
+                maxLines = 1,
+                textStyle = TextStyle(color = rimColor, fontSize = MaterialTheme.typography.bodyLarge.fontSize),
+                cursorBrush = SolidColor(rimColor),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                keyboardActions = KeyboardActions(onSend = { submit() }),
+                modifier = Modifier.fillMaxWidth().focusRequester(focus),
+            )
+        }
+        Box(
+            Modifier
+                .size(ORB_SIZE)
+                .clip(CircleShape)
+                .clickable(
+                    onClickLabel = if (text.isBlank()) "Close prompt" else "Send",
+                    role = Role.Button,
+                    onClick = { if (text.isBlank()) onClose() else submit() },
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (text.isBlank()) OrbDots(rimColor)
+            else Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Send", tint = rimColor)
         }
     }
 }
 
-/** The panel: the prompt input when asked for, then one button per action. */
+/**
+ * The buttons, stacked upward from the orb with nothing behind them: each is its own shape, drawn
+ * over the app. They line up with the orb's end edge.
+ */
 @Composable
-private fun OrbPanel(
-    state: OrbState,
-    actions: List<OrbAction>,
-    onAction: (OrbAction) -> Unit,
-    onSubmitPrompt: (String) -> Unit,
-) {
+private fun OrbPanel(state: OrbState, actions: List<OrbAction>, onAction: (OrbAction) -> Unit) {
     Box {
         if (!state.expanded) return@Box
         // The panel is content that came to the user (they did not navigate): the grammar's "reveal".
@@ -227,13 +315,11 @@ private fun OrbPanel(
                     alpha = reveal.value.coerceIn(0f, 1f)
                     translationY = (1f - reveal.value) * riseDp
                 }
-                .background(MaterialTheme.colorScheme.background, RoundedCornerShape(16.dp))
-                .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(16.dp))
                 .verticalScroll(rememberScrollState())
-                .padding(12.dp),
-            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+                .padding(end = (ORB_SIZE - ORB_BUTTON_MIN_HEIGHT) / 2),
+            horizontalAlignment = Alignment.End,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            if (state.promptOpen) OrbPromptField(onSubmitPrompt)
             actions.forEach { action ->
                 val long = action.longPress
                 OrbButton(action, onClick = { onAction(action) }, onLongClick = long?.let { { onAction(it) } })
@@ -242,53 +328,64 @@ private fun OrbPanel(
     }
 }
 
+/** How an action is drawn when it has an icon: a vector, or the dotted square Select uses. */
+private sealed interface OrbGlyph {
+    data class Vector(val image: ImageVector) : OrbGlyph
+    data object DottedSquare : OrbGlyph
+}
+
+private fun OrbAction.glyph(): OrbGlyph? = when (this) {
+    OrbAction.Prompt -> OrbGlyph.Vector(Icons.Filled.Chat)
+    OrbAction.Select -> OrbGlyph.DottedSquare
+    OrbAction.Reload -> OrbGlyph.Vector(Icons.Filled.Refresh)
+    OrbAction.Places -> OrbGlyph.Vector(Icons.Filled.Menu)
+    else -> null
+}
+
 @Composable
-private fun OrbPromptField(onSubmit: (String) -> Unit) {
-    var text by remember { mutableStateOf("") }
-    val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { focus.requestFocus() }
-    // Enter is a newline in a multiline field, so a keyboard without an IME Send key (desktop, a
-    // hardware keyboard) needs the explicit button.
-    val submit = {
-        val trimmed = text.trim()
-        if (trimmed.isNotEmpty()) {
-            onSubmit(trimmed)
-            text = ""
-        }
+private fun DottedSquare(color: Color) {
+    Canvas(Modifier.size(22.dp)) {
+        val stroke = 2.dp.toPx()
+        drawRoundRect(
+            color = color,
+            topLeft = Offset(stroke / 2, stroke / 2),
+            size = Size(size.width - stroke, size.height - stroke),
+            cornerRadius = CornerRadius(3.dp.toPx()),
+            style = Stroke(width = stroke, pathEffect = PathEffect.dashPathEffect(floatArrayOf(stroke, stroke * 1.6f))),
+        )
     }
-    OutlinedTextField(
-        value = text,
-        onValueChange = { text = it },
-        placeholder = { Text("Prompt") },
-        maxLines = 4,
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-        keyboardActions = KeyboardActions(onSend = { submit() }),
-        modifier = Modifier.width(240.dp).focusRequester(focus),
-    )
-    OutlinedButton(
-        onClick = submit,
-        enabled = text.isNotBlank(),
-        modifier = Modifier.heightIn(min = ORB_BUTTON_MIN_HEIGHT).width(240.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.onBackground),
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onBackground),
-    ) { Text("Send") }
 }
 
 /**
  * Hero: filled amber. Primary: white outline. Secondary: grey outline (spec, "Visual language").
- * A button with a [OrbAction.longPress] is drawn by hand: a Material button consumes the press, so
- * it cannot also tell a long press.
+ * Every button is filled with the background colour, since nothing sits behind it. An action with an
+ * icon is a circle; the rest keep their label. The circle is drawn by hand, because a Material button
+ * consumes the press and so cannot also tell the long press Reload needs.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun OrbButton(action: OrbAction, onClick: () -> Unit, onLongClick: (() -> Unit)? = null) {
-    if (onLongClick != null) {
-        val shape = RoundedCornerShape(50)
+    val scheme = MaterialTheme.colorScheme
+    val glyph = action.glyph()
+    if (glyph != null) {
+        val fill = if (action.emphasis == OrbEmphasis.Hero) railActiveColor() else scheme.background
+        val ink = when (action.emphasis) {
+            OrbEmphasis.Hero -> Color.Black
+            OrbEmphasis.Primary -> scheme.onBackground
+            OrbEmphasis.Secondary -> scheme.onSurfaceVariant
+        }
+        val rim = when (action.emphasis) {
+            OrbEmphasis.Hero -> railActiveColor()
+            OrbEmphasis.Primary -> scheme.onBackground
+            OrbEmphasis.Secondary -> scheme.outline
+        }
         Box(
             Modifier
-                .heightIn(min = ORB_BUTTON_MIN_HEIGHT).width(240.dp)
-                .clip(shape)
-                .border(1.dp, MaterialTheme.colorScheme.outline, shape)
+                .size(ORB_BUTTON_MIN_HEIGHT)
+                .clip(CircleShape)
+                .background(fill)
+                .border(1.dp, rim, CircleShape)
+                .semantics { contentDescription = action.label }
                 .combinedClickable(
                     onClickLabel = action.label,
                     onLongClickLabel = action.longPress?.label,
@@ -297,7 +394,12 @@ private fun OrbButton(action: OrbAction, onClick: () -> Unit, onLongClick: (() -
                     onLongClick = onLongClick,
                 ),
             contentAlignment = Alignment.Center,
-        ) { Text(action.label, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        ) {
+            when (glyph) {
+                is OrbGlyph.Vector -> Icon(glyph.image, contentDescription = null, tint = ink)
+                OrbGlyph.DottedSquare -> DottedSquare(ink)
+            }
+        }
         return
     }
     val modifier = Modifier.heightIn(min = ORB_BUTTON_MIN_HEIGHT).width(240.dp)
@@ -311,15 +413,15 @@ private fun OrbButton(action: OrbAction, onClick: () -> Unit, onLongClick: (() -
         OrbEmphasis.Primary -> OutlinedButton(
             onClick = onClick,
             modifier = modifier,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.onBackground),
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onBackground),
+            border = BorderStroke(1.dp, scheme.onBackground),
+            colors = ButtonDefaults.outlinedButtonColors(containerColor = scheme.background, contentColor = scheme.onBackground),
         ) { Text(action.label) }
 
         OrbEmphasis.Secondary -> OutlinedButton(
             onClick = onClick,
             modifier = modifier,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant),
+            border = BorderStroke(1.dp, scheme.outline),
+            colors = ButtonDefaults.outlinedButtonColors(containerColor = scheme.background, contentColor = scheme.onSurfaceVariant),
         ) { Text(action.label) }
     }
 }
