@@ -4,7 +4,6 @@ composeMultiplatform = "1.12.2"
 cmpLifecycle = "2.11.0"
 cmpNavigation = "2.10.0"
 agp = "9.5.3"
-aznavrail = "12.5"
 # convey and Conveyance resolve from JitPack by commit SHA, not a release tag: 583f9ec7 is convey
 # master after PR #36 (publishable jitpack.yml; Azrienoch font stored as real blobs, not LFS
 # pointers). The previous pin, d355f7fa, packaged the font as a 132-byte LFS pointer stub.
@@ -69,8 +68,6 @@ androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = 
 androidx-preference-ktx = { group = "androidx.preference", name = "preference-ktx", version.ref = "preferenceKtx" }
 androidx-lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycleRuntimeKtx" }
 androidx-navigation-compose = { module = "androidx.navigation:navigation-compose", version.ref = "navigationCompose" }
-aznavrail = { module = "com.github.HereLiesAz.AzNavRail:aznavrail", version.ref = "aznavrail" }
-aznavrail-cmp = { module = "com.github.HereLiesAz.AzNavRail:aznavrail-cmp", version.ref = "aznavrail" }
 convey = { module = "com.github.HereLiesAz.convey:convey", version.ref = "convey" }
 conveyance-core = { module = "com.github.HereLiesAz.Conveyance:conveyance-core", version.ref = "conveyance" }
 cmp-lifecycle-viewmodel = { module = "org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "cmpLifecycle" }

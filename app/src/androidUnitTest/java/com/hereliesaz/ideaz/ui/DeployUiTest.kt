@@ -2,7 +2,6 @@ package com.hereliesaz.ideaz.ui
 
 import com.hereliesaz.conveyance.ActState
 import androidx.compose.ui.unit.dp
-import com.hereliesaz.aznavrail.model.AzSheetDetent
 import com.hereliesaz.conveyance.Refusal
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -65,9 +64,8 @@ class DeployUiTest {
 
     @Test
     fun theOfferClearsTheSheetAtEveryDetent() {
-        assertEquals(28.dp, sheetClearance(AzSheetDetent.HIDDEN, 800.dp))
-        assertEquals(56.dp, sheetClearance(AzSheetDetent.PEEK, 800.dp))
-        assertEquals(400.dp, sheetClearance(AzSheetDetent.HALF, 800.dp))
-        assertEquals(720.dp, sheetClearance(AzSheetDetent.FULL, 800.dp))
+        assertEquals(76.dp, sheetClearance(IdeSheetDetent.COLLAPSED, 800.dp))
+        assertEquals(400.dp, sheetClearance(IdeSheetDetent.HALF, 800.dp))
+        assertEquals(720.dp, sheetClearance(IdeSheetDetent.FULL, 800.dp))
     }
 }

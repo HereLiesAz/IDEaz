@@ -109,10 +109,10 @@ class OrbActionsTest {
     }
 
     @Test
-    fun placesListsTheFourDestinationsAndNoHero() {
+    fun placesListsTheFourDestinationsThenDeployAndNoHero() {
         val offered = orbActions(ctx(placesOpen = true))
         assertEquals(
-            listOf(OrbAction.PlaceProject, OrbAction.PlaceGit, OrbAction.PlaceFiles, OrbAction.PlaceSettings),
+            listOf(OrbAction.PlaceProject, OrbAction.PlaceGit, OrbAction.PlaceFiles, OrbAction.PlaceSettings, OrbAction.Deploy),
             offered,
         )
         assertEquals(0, offered.count { it.emphasis == OrbEmphasis.Hero })
@@ -227,5 +227,14 @@ class OrbActionsTest {
         // 2000 - 200 - 2 * 20 = 1760; a clearance bigger than the layer leaves nothing, not a negative.
         assertEquals(1760f, panelMaxHeight(2000f, 200f, 20f))
         assertEquals(0f, panelMaxHeight(300f, 400f, 20f))
+    }
+
+    @Test
+    fun promptWithFilesIsReachedByLongPressAndNeverListed() {
+        val contexts = listOf(ctx(), ctx(promptOpen = true), ctx(placesOpen = true), ctx(elementSelected = true), ctx(sheetExpanded = true))
+        for (c in contexts) {
+            assertFalse(OrbAction.PromptWithFiles in orbActions(c))
+            assertFalse(OrbAction.Deploy in orbActions(c) && !c.placesOpen)
+        }
     }
 }

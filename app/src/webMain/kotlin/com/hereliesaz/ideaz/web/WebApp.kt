@@ -43,14 +43,9 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.navigation.compose.currentBackStackEntryAsState
-import androidx.navigation.compose.rememberNavController
-import com.hereliesaz.aznavrail.AzButton
-import com.hereliesaz.aznavrail.AzHostActivityLayout
-import com.hereliesaz.aznavrail.AzTextBox
-import com.hereliesaz.aznavrail.model.AzButtonShape
-import com.hereliesaz.aznavrail.model.AzDockingSide
-import com.hereliesaz.aznavrail.model.AzHeaderIconShape
+import com.hereliesaz.ideaz.ui.IdeButton
+import com.hereliesaz.ideaz.ui.IdeTextBox
+import com.hereliesaz.ideaz.ui.IdeButtonShape
 import kotlinx.coroutines.launch
 
 // Monochrome, per docs/UI_UX.md; the one accent is the rail's active item,
@@ -80,39 +75,26 @@ private const val SETTINGS = "settings"
 fun WebApp(state: WebIdeState) {
     MaterialTheme(colorScheme = WebColors) {
         Surface(Modifier.fillMaxSize(), color = Black) {
-            val nav = rememberNavController()
-            val entry by nav.currentBackStackEntryAsState()
             var route by remember { mutableStateOf(if (state.project == null) PROJECT else FILES) }
             LaunchedEffect(Unit) { state.refreshProjects() }
 
-            fun go(r: String) { route = r }
-            fun shape(r: String) = if (r == route) AzButtonShape.RECTANGLE else AzButtonShape.NONE
-
-            AzHostActivityLayout(
-                navController = nav,
-                modifier = Modifier.fillMaxSize(),
-                currentDestination = entry?.destination?.route ?: route,
-                isLandscape = null,
-            ) {
-                azConfig(packButtons = true, dockingSide = AzDockingSide.LEFT, railItemWidth = 72.dp)
-                azTheme(
-                    defaultShape = AzButtonShape.NONE,
-                    headerIconShape = AzHeaderIconShape.NONE,
-                    activeColor = RailActive,
-                )
-                azRailItem(id = PROJECT, text = "Project", color = White, shape = shape(PROJECT), onClick = { go(PROJECT) })
-                azRailItem(id = CHAT, text = "Chat", color = White, shape = shape(CHAT), onClick = { go(CHAT) })
-                azRailItem(id = FILES, text = "Files", color = White, shape = shape(FILES), onClick = { go(FILES) })
-                azRailItem(id = SETTINGS, text = "Settings", color = White, shape = shape(SETTINGS), onClick = { go(SETTINGS) })
-
-                onscreen {
-                    Box(Modifier.fillMaxSize().background(Black)) {
-                        when (route) {
-                            PROJECT -> ProjectScreen(state, onOpened = { go(FILES) })
-                            CHAT -> ChatScreen(state)
-                            FILES -> FilesScreen(state)
-                            else -> SettingsScreen(state)
-                        }
+            Column(Modifier.fillMaxSize()) {
+                // Four places, a row of buttons: the current one is outlined.
+                Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    listOf(PROJECT to "Project", CHAT to "Chat", FILES to "Files", SETTINGS to "Settings").forEach { (id, label) ->
+                        IdeButton(
+                            onClick = { route = id },
+                            text = label,
+                            shape = if (id == route) IdeButtonShape.RECTANGLE else IdeButtonShape.NONE,
+                        )
+                    }
+                }
+                Box(Modifier.weight(1f).fillMaxWidth().background(Black)) {
+                    when (route) {
+                        PROJECT -> ProjectScreen(state, onOpened = { route = FILES })
+                        CHAT -> ChatScreen(state)
+                        FILES -> FilesScreen(state)
+                        else -> SettingsScreen(state)
                     }
                 }
             }
@@ -139,9 +121,9 @@ private fun ProjectScreen(state: WebIdeState, onOpened: () -> Unit) {
         Heading("Create a project")
         Text("A no-build web starter (index.html, style.css, main.js) is written to browser storage (${state.fs.backend}).", color = LightGrey)
         Spacer(Modifier.height(8.dp))
-        AzTextBox(value = name, onValueChange = { name = it }, hint = "Project name", onSubmit = { }, modifier = Modifier.fillMaxWidth())
+        IdeTextBox(value = name, onValueChange = { name = it }, hint = "Project name", onSubmit = { }, modifier = Modifier.fillMaxWidth())
         Spacer(Modifier.height(8.dp))
-        AzButton(onClick = { scope.launch { if (state.createProject(name)) { name = ""; onOpened() } } }, text = "Create")
+        IdeButton(onClick = { scope.launch { if (state.createProject(name)) { name = ""; onOpened() } } }, text = "Create")
         StatusLine(state)
         Spacer(Modifier.height(24.dp))
         Heading("Projects")
@@ -184,8 +166,8 @@ private fun FilesScreen(state: WebIdeState) {
                     )
                 }
             }
-            AzTextBox(value = newName, onValueChange = { newName = it }, hint = "new-file.js", onSubmit = { }, modifier = Modifier.fillMaxWidth())
-            AzButton(onClick = { scope.launch { state.newFile(newName); newName = "" } }, text = "New file")
+            IdeTextBox(value = newName, onValueChange = { newName = it }, hint = "new-file.js", onSubmit = { }, modifier = Modifier.fillMaxWidth())
+            IdeButton(onClick = { scope.launch { state.newFile(newName); newName = "" } }, text = "New file")
         }
         Column(Modifier.weight(1f)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -193,8 +175,8 @@ private fun FilesScreen(state: WebIdeState) {
                     state.openFile?.let { state.relative(it) + if (state.dirty) " •" else "" } ?: "No file open",
                     fontFamily = FontFamily.Monospace, modifier = Modifier.weight(1f).padding(top = 12.dp),
                 )
-                AzButton(onClick = { scope.launch { state.save() } }, text = "Save")
-                AzButton(onClick = { scope.launch { state.deleteOpenFile() } }, text = "Delete")
+                IdeButton(onClick = { scope.launch { state.save() } }, text = "Save")
+                IdeButton(onClick = { scope.launch { state.deleteOpenFile() } }, text = "Delete")
             }
             StatusLine(state)
             BasicTextField(
@@ -249,8 +231,8 @@ private fun ChatScreen(state: WebIdeState) {
             if (state.chatBusy) item { Text("Waiting for ${state.model.label}…", color = LightGrey) }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            AzTextBox(value = input, onValueChange = { input = it }, hint = "Ask about this project", onSubmit = { }, modifier = Modifier.weight(1f))
-            AzButton(onClick = { val t = input; input = ""; scope.launch { state.send(t) } }, text = "Send")
+            IdeTextBox(value = input, onValueChange = { input = it }, hint = "Ask about this project", onSubmit = { }, modifier = Modifier.weight(1f))
+            IdeButton(onClick = { val t = input; input = ""; scope.launch { state.send(t) } }, text = "Send")
         }
     }
 }
@@ -266,8 +248,8 @@ private fun SettingsScreen(state: WebIdeState) {
                 "Empty: only hosts that allow browser requests are used.",
             color = LightGrey,
         )
-        AzTextBox(value = relay, onValueChange = { relay = it }, hint = "https://ideaz-relay.<you>.workers.dev", onSubmit = { }, modifier = Modifier.fillMaxWidth())
-        AzButton(onClick = { state.setRelay(relay); state.status = "Relay ${if (relay.isBlank()) "cleared" else "saved"}." }, text = "Save relay")
+        IdeTextBox(value = relay, onValueChange = { relay = it }, hint = "https://ideaz-relay.<you>.workers.dev", onSubmit = { }, modifier = Modifier.fillMaxWidth())
+        IdeButton(onClick = { state.setRelay(relay); state.status = "Relay ${if (relay.isBlank()) "cleared" else "saved"}." }, text = "Save relay")
         var token by remember { mutableStateOf("") }
         var tokenSaved by remember { mutableStateOf(false) }
         LaunchedEffect(Unit) { tokenSaved = !state.apiKey(WebIdeState.RELAY_TOKEN).isNullOrEmpty() }
@@ -277,8 +259,8 @@ private fun SettingsScreen(state: WebIdeState) {
             color = LightGrey, modifier = Modifier.padding(top = 12.dp),
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            AzTextBox(value = token, onValueChange = { token = it }, hint = "relay token", secret = true, onSubmit = { }, modifier = Modifier.weight(1f))
-            AzButton(onClick = { scope.launch { state.setApiKey(WebIdeState.RELAY_TOKEN, token); tokenSaved = token.isNotBlank(); token = "" } }, text = "Save")
+            IdeTextBox(value = token, onValueChange = { token = it }, hint = "relay token", secret = true, onSubmit = { }, modifier = Modifier.weight(1f))
+            IdeButton(onClick = { scope.launch { state.setApiKey(WebIdeState.RELAY_TOKEN, token); tokenSaved = token.isNotBlank(); token = "" } }, text = "Save")
         }
         StatusLine(state)
         Spacer(Modifier.height(24.dp))
@@ -307,8 +289,8 @@ private fun SettingsScreen(state: WebIdeState) {
             LaunchedEffect(keyName) { saved = !state.apiKey(keyName).isNullOrEmpty() }
             Text(keyName + if (saved) " (saved)" else "", fontFamily = FontFamily.Monospace, modifier = Modifier.padding(top = 12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                AzTextBox(value = value, onValueChange = { value = it }, hint = "key", secret = true, onSubmit = { }, modifier = Modifier.weight(1f))
-                AzButton(onClick = { scope.launch { state.setApiKey(keyName, value); saved = value.isNotBlank(); value = "" } }, text = "Save")
+                IdeTextBox(value = value, onValueChange = { value = it }, hint = "key", secret = true, onSubmit = { }, modifier = Modifier.weight(1f))
+                IdeButton(onClick = { scope.launch { state.setApiKey(keyName, value); saved = value.isNotBlank(); value = "" } }, text = "Save")
             }
         }
     }

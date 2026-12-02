@@ -23,7 +23,7 @@ internal enum class OrbAction(val label: String, val emphasis: OrbEmphasis) {
     /** Hard reload (cache-bypassing). Reached by long-pressing [Reload], never listed itself. */
     HardReload("Hard reload", OrbEmphasis.Secondary),
 
-    /** Opens the destinations list ([PlaceProject], [PlaceFiles], [PlaceSettings]). */
+    /** Opens the destinations list ([PlaceProject], [PlaceGit], [PlaceFiles], [PlaceSettings], [Deploy]). */
     Places("Places", OrbEmphasis.Secondary),
 
     /** Destination: the Project screen. */
@@ -37,6 +37,12 @@ internal enum class OrbAction(val label: String, val emphasis: OrbEmphasis) {
 
     /** Destination: Settings. */
     PlaceSettings("Settings", OrbEmphasis.Primary),
+
+    /** Starts a deploy (the Offer). Listed with the destinations: it is where the rail's Deploy went. */
+    Deploy("Deploy", OrbEmphasis.Primary),
+
+    /** The prompt input with attachments. Reached by long-pressing the orb, never listed itself. */
+    PromptWithFiles("Prompt with files", OrbEmphasis.Hero),
 
     /** Approves the pending edit and reloads. */
     ApproveReload("Approve & reload", OrbEmphasis.Hero),
@@ -100,7 +106,7 @@ internal fun orbActions(context: OrbContext): List<OrbAction> = when {
     !context.hasPreview -> emptyList()
     !context.previewShown -> listOf(OrbAction.BackToPreview)
     context.selecting -> listOf(OrbAction.StopSelecting)
-    context.placesOpen -> listOf(OrbAction.PlaceProject, OrbAction.PlaceGit, OrbAction.PlaceFiles, OrbAction.PlaceSettings)
+    context.placesOpen -> listOf(OrbAction.PlaceProject, OrbAction.PlaceGit, OrbAction.PlaceFiles, OrbAction.PlaceSettings, OrbAction.Deploy)
     context.reviewPending ->
         if (context.canReject) listOf(OrbAction.ApproveReload, OrbAction.Reject) else listOf(OrbAction.ApproveReload)
     context.missingKey -> listOf(OrbAction.GoToKey)

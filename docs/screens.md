@@ -3,8 +3,8 @@
 ## 1. Main Host Screen (`MainScreen.kt`)
 *   **Role:** Container for the IDE management UI and the embedded target host.
 *   **Components:**
-    *   `IdeNavRail`: Navigation rail items are **Project, Git, Files, Settings**, plus an IDEaz host with Prompt, Build and Deploy (no "Libs" — no dependency-manager screen exists in this release).
-    *   `IdeBottomSheet`: Console / chat / AI log. Arriving at the FULL detent lands on Chat; the chat input rides the keyboard (`imePadding`); a pending edit review shows above the log on every tab.
+    *   No navigation rail. Places (**Project, Git, Files, Settings**) and **Deploy** are the orb's Places row.
+    *   `IdeBottomSheet` (on `IdeSheetHost`): Console / chat / AI log. Arriving at the FULL detent lands on Chat; the chat input rides the keyboard; a pending edit review shows under the "Needs you" chip.
     *   `OrbShell`: the draggable orb and its contextual panel (see `docs/UI_UX.md`).
     *   `WebProjectHost`: Hosts the PWA target in a WebView (the daily-driver loop).
     *   Phase-2 Android-target host placeholder (the real overlay-based path arrives in Phase 2).

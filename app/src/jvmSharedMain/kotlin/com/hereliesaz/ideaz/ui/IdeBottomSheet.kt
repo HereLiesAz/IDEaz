@@ -35,8 +35,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.hereliesaz.aznavrail.bottomsheet.AzSheetController
-import com.hereliesaz.aznavrail.model.AzSheetDetent
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.shape.RoundedCornerShape
+import com.hereliesaz.ideaz.ui.delegates.EditReviewStatus
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -44,17 +47,22 @@ import kotlinx.coroutines.withContext
 /** The tallest the inline review card gets on a log tab before it scrolls. */
 private val REVIEW_MAX_HEIGHT = 280.dp
 
-/** Index of Chat in the sheet's tab row. */
-private const val CHAT_TAB = 5
+/** Index of "Needs you" in the filter chips: what is waiting on the person, and only that. */
+private const val NEEDS_TAB = 5
 
+/** Index of Chat in the filter chips. */
+private const val CHAT_TAB = 6
+
+/**
+ * The console sheet, to the redesign: collapsed it is the latest line and what needs the person;
+ * open it is filter chips, the log with its approval card inline, and the prompt input last.
+ */
 @Composable
-fun IdeBottomSheet(
-    controller: AzSheetController,
+fun BoxScope.IdeBottomSheet(
+    controller: IdeSheetController,
     viewModel: MainViewModel,
     screenHeight: Dp,
 ) {
-    val detent by controller.detentFlow.collectAsState()
-
     // Collect specific log streams directly to avoid filtering on every recomposition.
     val logMessages by viewModel.filteredLog.collectAsState(initial = emptyList()) // "All"
     val gitLog by viewModel.stateDelegate.gitLog.collectAsState()
@@ -65,13 +73,16 @@ fun IdeBottomSheet(
     val chatFailure by viewModel.stateDelegate.chatFailure.collectAsState()
     val editReview by viewModel.stateDelegate.editReview.collectAsState()
     val isChatLoading by viewModel.stateDelegate.isChatLoading.collectAsState()
+    val detent by controller.detentFlow.collectAsState()
 
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
-    val tabs = listOf("All", "Build", "Git", "AI", "System", "Chat")
-    // The sheet grows until chat takes the screen: arriving at FULL lands on Chat. The tabs stay
+    // Only what this sheet can show counts: an edit awaiting review. The Deploy Offer has its own layer.
+    val needsYou = if (editReview?.status == EditReviewStatus.PENDING) 1 else 0
+    val tabs = listOf("All", "Build", "Git", "AI", "System", if (needsYou > 0) "Needs you $needsYou" else "Needs you", "Chat")
+    // The sheet grows until chat takes the screen: arriving at FULL lands on Chat. The chips stay
     // switchable, so the log is one tap away.
-    LaunchedEffect(detent == AzSheetDetent.FULL) {
-        if (detent == AzSheetDetent.FULL) selectedTab = CHAT_TAB
+    LaunchedEffect(detent == IdeSheetDetent.FULL) {
+        if (detent == IdeSheetDetent.FULL) selectedTab = CHAT_TAB
     }
 
     val baseMessages = when (selectedTab) {
@@ -94,20 +105,14 @@ fun IdeBottomSheet(
     val customColorScheme = if (isDark) DarkColorScheme else LightColorScheme
 
     MaterialTheme(colorScheme = customColorScheme) {
-        // surface, not background: AzNavRail paints the sheet (and its handle strip) in surface.
-        // Painting the body in the page background made a collapsed sheet read as a floating
-        // handle over an empty gap.
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(MaterialTheme.colorScheme.surface)
-        ) {
-            when (detent) {
-                // HIDDEN still shows the latest single line in its touch-target
-                // strip; PEEK shows the most recent handful.
-                AzSheetDetent.HIDDEN -> LogTicker(baseMessages, maxLines = 1)
-                AzSheetDetent.PEEK -> LogTicker(baseMessages, maxLines = 5)
-                AzSheetDetent.HALF, AzSheetDetent.FULL -> ExpandedContent(
+        IdeSheetHost(controller = controller, screenHeight = screenHeight) { current ->
+            when (current) {
+                IdeSheetDetent.COLLAPSED -> CollapsedStatus(
+                    latest = logMessages.lastOrNull(),
+                    needsYou = needsYou,
+                    onOpen = { selectedTab = if (needsYou > 0) NEEDS_TAB else selectedTab; controller.snapTo(IdeSheetDetent.HALF) },
+                )
+                IdeSheetDetent.HALF, IdeSheetDetent.FULL -> ExpandedContent(
                     selectedTab = selectedTab,
                     onSelectTab = { selectedTab = it },
                     tabs = tabs,
@@ -126,32 +131,42 @@ fun IdeBottomSheet(
 }
 
 /**
- * Bottom-anchored ticker showing the most recent [maxLines] log lines. Used for
- * the collapsed sheet detents: 1 line at HIDDEN, a few at PEEK. Fills the strip
- * and clips older lines if the detent is shorter than [maxLines].
+ * The collapsed sheet: the latest line, and a chip saying how many things wait on the person.
+ * Tapping either opens the sheet (to what waits, if anything does).
  */
 @Composable
-private fun LogTicker(messages: List<String>, maxLines: Int) {
-    // An empty ticker says so, rather than leaving a blank panel that looks like a layout gap.
-    val recent = messages.takeLast(maxLines).ifEmpty { listOf("No activity yet. Swipe up for logs and chat.") }
-    Column(
+private fun CollapsedStatus(latest: String?, needsYou: Int, onOpen: () -> Unit) {
+    Row(
         modifier = Modifier
-            .fillMaxSize()
-            // Each line is clipped to one visual line; the live region lets a screen reader
-            // announce the newest status text in full as it arrives.
+            .fillMaxWidth()
+            .clickable(onClickLabel = "Open console", onClick = onOpen)
+            // The live region lets a screen reader announce the newest status text as it arrives.
             .semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite }
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.Bottom
+            .padding(horizontal = 20.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        recent.forEach { line ->
-            Text(
-                text = line,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.fillMaxWidth()
-            )
+        Text(
+            text = latest ?: "No activity yet.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        if (needsYou > 0) {
+            Surface(
+                shape = RoundedCornerShape(50),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface),
+            ) {
+                Text(
+                    "$needsYou need you",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                )
+            }
         }
     }
 }
@@ -232,26 +247,20 @@ private fun ExpandedContent(
     // imePadding: the keyboard's top edge is the sheet's effective bottom, so the chat input (the last
     // row) rides it rather than sitting under it.
     Column(modifier = Modifier.fillMaxSize().imePadding()) {
-        SecondaryTabRow(
-            selectedTabIndex = selectedTab,
-            containerColor = MaterialTheme.colorScheme.surface,
-            contentColor = MaterialTheme.colorScheme.onSurface,
-            divider = {},
-            indicator = {
-                TabRowDefaults.SecondaryIndicator(
-                    modifier = Modifier.tabIndicatorOffset(
-                        selectedTabIndex = selectedTab,
-                        matchContentSize = false
-                    ),
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-            }
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             tabs.forEachIndexed { index, title ->
-                Tab(
+                FilterChip(
                     selected = selectedTab == index,
                     onClick = { onSelectTab(index) },
-                    text = { Text(title, color = MaterialTheme.colorScheme.onSurface) }
+                    label = { Text(title) },
+                    shape = RoundedCornerShape(50),
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = MaterialTheme.colorScheme.onSurface,
+                        selectedLabelColor = MaterialTheme.colorScheme.surface,
+                    ),
                 )
             }
         }
@@ -265,6 +274,26 @@ private fun ExpandedContent(
                 viewModel = viewModel,
                 modifier = Modifier.weight(1f)
             )
+            Spacer(modifier = Modifier.height(bottomBufferHeight))
+            return@Column
+        }
+
+        if (selectedTab == NEEDS_TAB) {
+            if (editReview != null && editReview.status == EditReviewStatus.PENDING) {
+                Box(
+                    Modifier.fillMaxWidth().weight(1f)
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp, vertical = 4.dp)
+                ) { EditReviewCard(editReview, viewModel) }
+            } else {
+                Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                    Text(
+                        "Nothing needs you.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
+                    )
+                }
+            }
             Spacer(modifier = Modifier.height(bottomBufferHeight))
             return@Column
         }
@@ -425,7 +454,7 @@ private fun ExpandedContent(
         ContextlessChatInput(
             modifier = Modifier.fillMaxWidth(),
             viewModel = viewModel,
-            // This input renders under every tab, not just Chat (index 5) -
+            // This input renders under every tab, not just Chat (the Chat chip) -
             // but replies only ever render there (see the `selectedTab == 5`
             // branch above). Sending from, say, the Build tab previously left
             // the reply invisible: the user saw their prompt box do nothing
@@ -433,7 +462,7 @@ private fun ExpandedContent(
             // view controls a completely different tab's content. Switch to
             // Chat automatically so the reply the user just asked for is
             // actually where they're looking.
-            onMessageSent = { if (selectedTab != 5) onSelectTab(5) },
+            onMessageSent = { if (selectedTab != CHAT_TAB) onSelectTab(CHAT_TAB) },
         )
 
         Spacer(modifier = Modifier.height(bottomBufferHeight))

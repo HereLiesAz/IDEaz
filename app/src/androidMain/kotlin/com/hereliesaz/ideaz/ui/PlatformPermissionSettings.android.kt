@@ -38,8 +38,6 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import com.hereliesaz.aznavrail.AzButton
-import com.hereliesaz.aznavrail.model.AzButtonShape
 import com.hereliesaz.ideaz.BuildConfig
 import com.hereliesaz.ideaz.ai.bridge.ExternalAiWindowHost
 import com.hereliesaz.ideaz.ai.bridge.ExternalAiWindowMode
@@ -121,17 +119,17 @@ actual fun PlatformPermissionSettings() {
                 )
             },
             confirmButton = {
-                AzButton(
+                IdeButton(
                     onClick = {
                         showAccessibilityConsent = false
                         accessibilitySettingsLauncher.launch(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
                     },
                     text = "Continue",
-                    shape = AzButtonShape.RECTANGLE,
+                    shape = IdeButtonShape.RECTANGLE,
                 )
             },
             dismissButton = {
-                AzButton(onClick = { showAccessibilityConsent = false }, text = "Cancel", shape = AzButtonShape.NONE)
+                IdeButton(onClick = { showAccessibilityConsent = false }, text = "Cancel", shape = IdeButtonShape.NONE)
             }
         )
     }
@@ -153,7 +151,7 @@ actual fun PlatformPermissionSettings() {
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(modifier = Modifier.height(8.dp))
-            AzButton(
+            IdeButton(
                 onClick = {
                     appInfoLauncher.launch(
                         Intent(
@@ -163,7 +161,7 @@ actual fun PlatformPermissionSettings() {
                     )
                 },
                 text = "Open App Info",
-                shape = AzButtonShape.RECTANGLE,
+                shape = IdeButtonShape.RECTANGLE,
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(modifier = Modifier.height(16.dp))

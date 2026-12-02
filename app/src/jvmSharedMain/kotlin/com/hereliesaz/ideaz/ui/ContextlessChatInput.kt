@@ -15,7 +15,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.hereliesaz.aznavrail.AzTextBox
 import com.hereliesaz.ideaz.ui.delegates.EditReviewStatus
 import kotlinx.coroutines.launch
 
@@ -40,7 +39,7 @@ fun ContextlessChatInput(
         editReview?.status == EditReviewStatus.PROCESSING
 
     Column(modifier = modifier.fillMaxWidth()) {
-        AzTextBox(
+        IdeTextBox(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(8.dp),
@@ -53,8 +52,8 @@ fun ContextlessChatInput(
             hint = if (isBlocked) "Resolve the pending review above to continue..." else "Ask about this project...",
             enabled = !isBlocked,
             onSubmit = { text ->
-                if (isBlocked) return@AzTextBox
-                if (text.isBlank() && attachments.isEmpty) return@AzTextBox
+                if (isBlocked) return@IdeTextBox
+                if (text.isBlank() && attachments.isEmpty) return@IdeTextBox
                 scope.launch {
                     val appName = viewModel.settingsViewModel.getAppName()
                     val projectDir = if (appName != null) {

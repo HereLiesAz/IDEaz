@@ -121,7 +121,6 @@ kotlin {
             implementation(compose.ui)
             implementation(compose.materialIconsExtended)
             implementation(compose.components.resources)
-            implementation(libs.aznavrail.cmp)
             implementation(libs.cmp.lifecycle.viewmodel)
             implementation(libs.cmp.lifecycle.runtime)
             implementation(libs.cmp.navigation.compose)

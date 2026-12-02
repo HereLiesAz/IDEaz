@@ -37,7 +37,7 @@ the plugin may not add its own; `build.gradle.kts` turns that off).
 | Piece | Where | Notes |
 |---|---|---|
 | Entry point | `webMain/.../web/Main.kt` | `ComposeViewport` |
-| UI | `webMain/.../web/WebApp.kt`, `WebIdeState.kt` | AzNavRail rail: Project, Chat, Files, Settings. Monochrome per `UI_UX.md` |
+| UI | `webMain/.../web/WebApp.kt`, `WebIdeState.kt` | Top button row: Project, Chat, Files, Settings. Monochrome per `UI_UX.md` |
 | Project files | `ProjectFileSystem` (commonMain) → `BrowserProjectFileSystem` → `resources/ideaz-fs.js` | OPFS (`navigator.storage.getDirectory()`, under `ideaz-projects/`); IndexedDB (`ideaz-files`) when OPFS or `createWritable()` is missing |
 | Settings | `KeyValueStore` → `LocalStorageKeyValueStore` | `localStorage`, keys prefixed `ideaz.`; never secrets |
 | API keys | `CredentialStore` → `WebCryptoCredentialStore` → `resources/ideaz-platform.js` | see below |
@@ -117,8 +117,5 @@ from the preview must go through the same function when one is added.
 * Storage is per-origin and per-browser-profile, and the browser may evict it
   under storage pressure unless `navigator.storage.persist()` is granted (not
   requested yet).
-* AzNavRail's wasm build fetches `banner.png` images for other HereLiesAz apps
-  from `raw.githubusercontent.com` on load (most 404). That is third-party
-  network traffic from the library, not from IDEaz code.
 * Keyless models are anonymous and rate-limited (LLM7 returned 429 during
   testing; OVHcloud allows 2 requests/minute/IP).
