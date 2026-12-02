@@ -111,3 +111,12 @@ internal fun orbActions(context: OrbContext): List<OrbAction> = when {
     context.sheetExpanded -> listOf(OrbAction.Select, OrbAction.Places)
     else -> listOf(OrbAction.Prompt, OrbAction.Select, OrbAction.Reload, OrbAction.Places)
 }
+
+/**
+ * The AI assignment the orb's Prompt will use: with an element selected it is the Overlay Chat
+ * assignment (`submitContextualPrompt`, which carries the element), else the Prompt Popup one
+ * (`sendPrompt`). The missing-key check must ask about the same one.
+ */
+internal fun orbPromptAssignment(elementSelected: Boolean): String =
+    if (elementSelected) SettingsViewModel.KEY_AI_ASSIGNMENT_OVERLAY
+    else SettingsViewModel.KEY_AI_ASSIGNMENT_CONTEXTLESS

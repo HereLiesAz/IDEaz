@@ -164,6 +164,23 @@ class OrbActionsTest {
     }
 
     @Test
+    fun aDragInAnyDirectionYieldsAnUprightRectangle() {
+        // Dragged up and left from (110,60) to (10,20): left 10, top 20, right 110, bottom 60.
+        val r = selectionRect(Offset(110f, 60f), Offset(10f, 20f))
+        assertEquals(10f, r.left); assertEquals(20f, r.top)
+        assertEquals(110f, r.right); assertEquals(60f, r.bottom)
+        assertEquals(100f, r.width); assertEquals(40f, r.height)
+        // Down-left: (110,20) to (10,60) gives the same rectangle.
+        assertEquals(r, selectionRect(Offset(110f, 20f), Offset(10f, 60f)))
+    }
+
+    @Test
+    fun theMissingKeyCheckAsksAboutTheAssignmentPromptWillUse() {
+        assertEquals("ai_assignment_overlay", orbPromptAssignment(elementSelected = true))
+        assertEquals("ai_assignment_contextless", orbPromptAssignment(elementSelected = false))
+    }
+
+    @Test
     fun theOrbStateOpensAndClosesItsPanel() {
         val state = OrbState()
         assertFalse(state.expanded)

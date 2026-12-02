@@ -79,7 +79,10 @@ private fun MainScreenContent(viewModel: MainViewModel) {
     val orbState = remember { OrbState() }
     val editReview by viewModel.stateDelegate.editReview.collectAsState()
     // Settings is where a key is entered, and the preview coming back is when it may have been.
-    val missingKey = remember(isIdeVisible, orbState.expanded) { viewModel.checkRequiredKeys().isNotEmpty() }
+    // Of the assignment the orb's Prompt would actually call, not the project-flow Default.
+    val missingKey = remember(isIdeVisible, orbState.expanded, isContextualChatVisible) {
+        viewModel.checkRequiredKeys(orbPromptAssignment(isContextualChatVisible)).isNotEmpty()
+    }
     val orbOffer = orbActions(
         OrbContext(
             hasPreview = currentWebUrl != null,
@@ -313,7 +316,11 @@ private fun MainScreenContent(viewModel: MainViewModel) {
                             OrbAction.Clear -> { viewModel.clearSelection(); orbState.collapse() }
                         }
                     },
-                    onSubmitPrompt = { text -> viewModel.sendPrompt(text); orbState.collapse() },
+                    onSubmitPrompt = { text ->
+                        // With an element selected the prompt must carry it (selector, HTML, source).
+                        if (isContextualChatVisible) viewModel.submitContextualPrompt(text) else viewModel.sendPrompt(text)
+                        orbState.collapse()
+                    },
                 )
             }
 

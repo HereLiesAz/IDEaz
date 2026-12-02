@@ -24,7 +24,11 @@ import androidx.compose.ui.input.pointer.pointerInput
  * The web bridge identifies the element at a point, not in a rectangle ([PlatformHooks.requestInspect]),
  * so a dragged region is answered by its centre. A tap is a region of zero size, so it is its own centre.
  */
-internal fun selectionPoint(start: Offset, end: Offset): Offset = Rect(start, end).center
+internal fun selectionPoint(start: Offset, end: Offset): Offset = selectionRect(start, end).center
+
+/** The rectangle spanned by two corners in any order: left <= right, top <= bottom, so it can be drawn. */
+internal fun selectionRect(a: Offset, b: Offset): Rect =
+    Rect(minOf(a.x, b.x), minOf(a.y, b.y), maxOf(a.x, b.x), maxOf(a.y, b.y))
 
 /**
  * A transparent layer over the preview while select mode is on. A tap selects the element under it; a
@@ -69,7 +73,7 @@ fun SelectionOverlay(
         val b = to
         if (a != null && b != null) {
             Canvas(Modifier.fillMaxSize()) {
-                val r = Rect(a, b)
+                val r = selectionRect(a, b)
                 drawRect(Color.White, r.topLeft, Size(r.width, r.height), style = Stroke(width = 2f))
             }
         }

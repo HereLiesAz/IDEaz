@@ -6,6 +6,8 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -38,6 +40,9 @@ import com.hereliesaz.aznavrail.model.AzSheetDetent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
+/** The tallest the inline review card gets on a log tab before it scrolls. */
+private val REVIEW_MAX_HEIGHT = 280.dp
 
 /** Index of Chat in the sheet's tab row. */
 private const val CHAT_TAB = 5
@@ -266,7 +271,12 @@ private fun ExpandedContent(
 
         // An edit awaiting a decision is a row in the log, not only in Chat: approvals are inline.
         editReview?.let { state ->
-            Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+            // Bounded and scrollable: a long diff must not push Approve/Reject and the log off the sheet.
+            Box(
+                Modifier.fillMaxWidth().heightIn(max = REVIEW_MAX_HEIGHT)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 4.dp)
+            ) {
                 EditReviewCard(state, viewModel)
             }
         }
