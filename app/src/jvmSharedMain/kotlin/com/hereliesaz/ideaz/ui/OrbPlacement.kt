@@ -76,7 +76,20 @@ internal class OrbState {
 
     /** Move the orb by a drag's [delta] within [bounds]. */
     fun dragBy(delta: Offset, bounds: OrbBounds) {
+        faded = false
         dropPoint = bounds.clamp(position(bounds) + delta)
+    }
+
+    /**
+     * Whether the orb is see-through because the user is working in the app beneath it. A faded orb
+     * ignores taps; dragging it, or opening its panel by other means, makes it solid again.
+     */
+    var faded: Boolean by mutableStateOf(false)
+        private set
+
+    /** The user touched the app under the orb: fade the orb, unless its panel is open. */
+    fun appTouched() {
+        if (!expanded) faded = true
     }
 
     /** Whether the orb's button panel is open. */
@@ -93,13 +106,14 @@ internal class OrbState {
 
     /** Show the destinations list in the (open) panel. */
     fun openPlaces() {
+        faded = false
         expanded = true
         placesOpen = true
     }
 
     /** Open the panel if closed, close it (and the prompt input) if open. */
     fun toggle() {
-        if (expanded) collapse() else expanded = true
+        if (expanded) collapse() else { faded = false; expanded = true }
     }
 
     /** Close the panel and the prompt input. */
@@ -111,6 +125,7 @@ internal class OrbState {
 
     /** Show the prompt input in the (open) panel. */
     fun openPrompt() {
+        faded = false
         expanded = true
         promptOpen = true
     }
