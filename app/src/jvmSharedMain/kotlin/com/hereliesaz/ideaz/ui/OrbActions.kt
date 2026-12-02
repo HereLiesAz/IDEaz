@@ -96,8 +96,8 @@ internal data class OrbContext(
  * The orb's buttons for [context], Hero first. Never empty: with no preview the orb offers only Places.
  *
  * Rows of the spec's context table, in precedence order: off the preview ("In Projects / Source /
- * Keys"), selecting (inferred), the destinations list, edit awaiting review, missing key, prompt
- * input open, region selected, sheet expanded, and Rest. A selected element stands for the spec's "region": the web
+ * Keys"), selecting (inferred), the destinations list, edit awaiting review, missing key, region
+ * selected, sheet expanded, and Rest; an open prompt input only drops Prompt from whichever of the last three applies. A selected element stands for the spec's "region": the web
  * bridge identifies an element, not a rectangle. Not built: "Build failed" and "Build current and
  * unshipped" (no such build state exists to key on), and full-screen chat's orb (the orb is hidden at FULL).
  */
@@ -115,7 +115,11 @@ internal fun orbActions(context: OrbContext): List<OrbAction> = when {
         if (context.canReject) listOf(OrbAction.ApproveReload, OrbAction.Reject) else listOf(OrbAction.ApproveReload)
     // Places stays reachable: an optional AI provider's missing key must not lock navigation.
     context.missingKey -> listOf(OrbAction.GoToKey, OrbAction.Places)
-    context.promptOpen -> listOf(OrbAction.Select)
+    // The orb itself is the prompt input while it is open, so Prompt is not offered beside it.
+    else -> orbRestActions(context).filter { !(context.promptOpen && it == OrbAction.Prompt) }
+}
+
+private fun orbRestActions(context: OrbContext): List<OrbAction> = when {
     context.elementSelected ->
         if (context.sheetExpanded) listOf(OrbAction.Reselect, OrbAction.Clear)
         else listOf(OrbAction.Prompt, OrbAction.Reselect, OrbAction.Clear)

@@ -34,8 +34,11 @@ class OrbActionsTest {
     }
 
     @Test
-    fun withTheKeyboardInputOpenItOffersOnlySelect() {
-        assertEquals(listOf(OrbAction.Select), orbActions(ctx(promptOpen = true)))
+    fun withTheInputOpenTheOrbIsThePromptSoItOffersTheRestWithoutPrompt() {
+        assertEquals(
+            listOf(OrbAction.Select, OrbAction.Reload, OrbAction.Places),
+            orbActions(ctx(promptOpen = true)),
+        )
     }
 
     @Test
@@ -108,8 +111,11 @@ class OrbActionsTest {
             listOf(OrbAction.Prompt, OrbAction.Reselect, OrbAction.Clear),
             orbActions(ctx(elementSelected = true)),
         )
-        // With the input already open it is the prompt-open row (Select), as the spec's table has it.
-        assertEquals(listOf(OrbAction.Select), orbActions(ctx(elementSelected = true, promptOpen = true)))
+        // With the input open the orb is the prompt, so only Prompt leaves the row.
+        assertEquals(
+            listOf(OrbAction.Reselect, OrbAction.Clear),
+            orbActions(ctx(elementSelected = true, promptOpen = true)),
+        )
     }
 
     @Test
