@@ -158,7 +158,7 @@ Overlay transparent in Preview, opaque in Settings. Every change passes the `AGE
    insets, layering over the sheet, drag feel. Motion is not through `ConveyGrammar` (step 2).
 5. Orb contents, **partly done** (`OrbActions.kt`, `Orb.kt`): tapping the orb opens a panel of
    contextual buttons, Hero first (`orbActions`): at rest on the preview, Prompt (hero), Select,
-   Reload; Prompt expands to a text input in the panel (IME Send submits via `sendPrompt`); with the
+   Reload; Prompt expands to a text input in the panel (IME Send or the panel's Send button submits via `sendPrompt`; the panel is capped above the sheet/keyboard and scrolls); with the
    input open, Select; while selecting, Stop selecting (inferred, not in the table); off the preview,
    Back to preview. No preview URL means no actions and no orb. **Not built:** Select drag-to-corner
    (Select starts the existing tap-to-select; a rectangle needs the web bridge, which takes a point);

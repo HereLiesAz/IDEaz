@@ -104,4 +104,11 @@ class OrbActionsTest {
         // above = 500 - 10 - 1500 < 20; below = 610 + 1500 > 1800; x = 500 + 100 - 300 = 300.
         assertEquals(Offset(300f, 20f), origin(Offset(500f, 500f), panelH = 1500f))
     }
+
+    @Test
+    fun thePanelMayNotReachTheSheetOrTheMargins() {
+        // 2000 - 200 - 2 * 20 = 1760; a clearance bigger than the layer leaves nothing, not a negative.
+        assertEquals(1760f, panelMaxHeight(2000f, 200f, 20f))
+        assertEquals(0f, panelMaxHeight(300f, 400f, 20f))
+    }
 }

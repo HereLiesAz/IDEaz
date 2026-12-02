@@ -148,3 +148,11 @@ internal fun panelOrigin(
     }
     return Offset(x, y)
 }
+
+/**
+ * The tallest the orb's panel may be: the layer's height less the sheet/keyboard clearance and a
+ * margin above and below, so a panel pinned to the top margin still ends above the sheet. Taller
+ * content scrolls.
+ */
+internal fun panelMaxHeight(areaH: Float, bottomClearancePx: Float, marginPx: Float): Float =
+    maxOf(0f, areaH - bottomClearancePx - 2 * marginPx)

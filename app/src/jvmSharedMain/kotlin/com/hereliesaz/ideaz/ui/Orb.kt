@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -134,7 +136,9 @@ internal fun OrbShell(
             val panel = measurables[0].measure(
                 Constraints(
                     maxWidth = minOf(layoutConstraints.maxWidth, panelMaxWidthPx),
-                    maxHeight = layoutConstraints.maxHeight,
+                    maxHeight = panelMaxHeight(
+                        bounds.heightPx, bounds.bottomClearancePx, bounds.marginPx,
+                    ).toInt().coerceAtMost(layoutConstraints.maxHeight),
                 )
             )
             val face = measurables[1].measure(Constraints.fixed(orbPx, orbPx))
@@ -208,6 +212,7 @@ private fun OrbPanel(
             Modifier
                 .background(MaterialTheme.colorScheme.background, RoundedCornerShape(16.dp))
                 .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(16.dp))
+                .verticalScroll(rememberScrollState())
                 .padding(12.dp),
             verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
         ) {
@@ -222,21 +227,31 @@ private fun OrbPromptField(onSubmit: (String) -> Unit) {
     var text by remember { mutableStateOf("") }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
+    // Enter is a newline in a multiline field, so a keyboard without an IME Send key (desktop, a
+    // hardware keyboard) needs the explicit button.
+    val submit = {
+        val trimmed = text.trim()
+        if (trimmed.isNotEmpty()) {
+            onSubmit(trimmed)
+            text = ""
+        }
+    }
     OutlinedTextField(
         value = text,
         onValueChange = { text = it },
         placeholder = { Text("Prompt") },
         maxLines = 4,
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-        keyboardActions = KeyboardActions(onSend = {
-            val trimmed = text.trim()
-            if (trimmed.isNotEmpty()) {
-                onSubmit(trimmed)
-                text = ""
-            }
-        }),
+        keyboardActions = KeyboardActions(onSend = { submit() }),
         modifier = Modifier.width(240.dp).focusRequester(focus),
     )
+    OutlinedButton(
+        onClick = submit,
+        enabled = text.isNotBlank(),
+        modifier = Modifier.heightIn(min = ORB_BUTTON_MIN_HEIGHT).width(240.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.onBackground),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onBackground),
+    ) { Text("Send") }
 }
 
 /** Hero: filled amber. Primary: white outline. Secondary: grey outline (spec, "Visual language"). */
