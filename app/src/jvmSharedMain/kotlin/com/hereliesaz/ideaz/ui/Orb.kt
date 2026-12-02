@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -102,17 +101,14 @@ private val ORB_BUTTON_MIN_HEIGHT = 48.dp
  * drawn.
  *
  * Floats in a layer that fills its parent and does not handle taps, so only the orb and its panel
- * catch touches. The bottom clearance is the larger of [sheetClearance] and the keyboard's height,
- * not their sum: the sheet does not ride the keyboard yet (step 6), so the two overlap on screen. The
- * keyboard height is measured from the screen bottom while this layer may sit above the system
- * navigation bar, which can only over-clear. It reads zero where the platform reports no keyboard
- * insets (desktop). Positions are start-relative (`placeRelative`), so a right-to-left layout
- * mirrors them, and drags are flipped to match ([toLayoutDelta]).
+ * catch touches. [sheetClearance] already includes the keyboard: the sheet's bottom edge rides it, so
+ * the orb clears the sheet and the keyboard together. Positions are start-relative (`placeRelative`),
+ * so a right-to-left layout mirrors them, and drags are flipped to match ([toLayoutDelta]).
  *
  * Not drawn at full height or when it cannot fit above the sheet: see [OrbBounds.shown].
  *
  * @param state where the user dropped the orb, and whether its panel is open.
- * @param sheetClearance how far up from the bottom edge the console sheet reaches.
+ * @param sheetClearance how far up from the bottom edge the console sheet reaches, with the keyboard and system bar under it.
  * @param atFullHeight whether the console sheet is at its tallest.
  * @param actions the buttons to offer, Hero first; see [orbActions].
  * @param onAction a button was tapped.
@@ -130,7 +126,6 @@ internal fun OrbShell(
 ) {
     val density = LocalDensity.current
     val rtl = rememberUpdatedState(LocalLayoutDirection.current == LayoutDirection.Rtl)
-    val imePx = WindowInsets.ime.getBottom(density)
 
     BoxWithConstraints(modifier.fillMaxSize()) {
         val bounds = with(density) {
@@ -139,7 +134,7 @@ internal fun OrbShell(
                 heightPx = constraints.maxHeight.toFloat(),
                 orbPx = ORB_SIZE.toPx(),
                 marginPx = ORB_MARGIN.toPx(),
-                bottomClearancePx = maxOf(sheetClearance.toPx(), imePx.toFloat()),
+                bottomClearancePx = sheetClearance.toPx(),
             )
         }
         if (actions.isEmpty() || !bounds.shown(atFullHeight)) return@BoxWithConstraints
@@ -155,10 +150,18 @@ internal fun OrbShell(
             content = {
                 // Always emits a node, empty when closed: the measure block below counts on two children.
                 OrbPanel(state, actions, onAction)
-                OrbFace(state, rtl, currentBounds, onToggle = {
-                    // With Prompt on offer a tap goes straight to typing: the orb is the input.
-                    if (!state.expanded && OrbAction.Prompt in actions) onAction(OrbAction.Prompt) else state.toggle()
-                }, onSubmitPrompt = onSubmitPrompt)
+                OrbFace(
+                    state, rtl, currentBounds,
+                    onToggle = {
+                        // With Prompt on offer a tap goes straight to typing: the orb is the input.
+                        if (!state.expanded && OrbAction.Prompt in actions) onAction(OrbAction.Prompt) else state.toggle()
+                    },
+                    // A long press opens Prompt with files (attachments) when Prompt is on offer.
+                    onLongPress = if (OrbAction.Prompt in actions) {
+                        { onAction(OrbAction.PromptWithFiles) }
+                    } else null,
+                    onSubmitPrompt = onSubmitPrompt,
+                )
             },
             modifier = Modifier.fillMaxSize(),
         ) { measurables, layoutConstraints ->
@@ -195,16 +198,18 @@ internal fun OrbShell(
 }
 
 /**
- * The orb itself: two dots (the app's mark), draggable; a tap opens the panel. With the prompt open it
+ * The orb itself: two dots (the app's mark), draggable; a tap opens the panel (or the input), a long press opens Prompt with files. With the prompt open it
  * is a pill holding the text input, the dots (or Send, once there is text) at its end: the same spot
  * the circle occupied.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun OrbFace(
     state: OrbState,
     rtl: androidx.compose.runtime.State<Boolean>,
     currentBounds: androidx.compose.runtime.State<OrbBounds>,
     onToggle: () -> Unit,
+    onLongPress: (() -> Unit)?,
     onSubmitPrompt: (String) -> Unit,
 ) {
     val orbColor = MaterialTheme.colorScheme.background
@@ -225,10 +230,12 @@ private fun OrbFace(
                     state.dragBy(drag.toLayoutDelta(rtl.value), currentBounds.value)
                 }
             }
-            .clickable(
+            .combinedClickable(
                 onClickLabel = if (state.expanded) "Close actions" else "Open actions",
+                onLongClickLabel = if (onLongPress != null) OrbAction.PromptWithFiles.label else null,
                 role = Role.Button,
                 onClick = onToggle,
+                onLongClick = onLongPress,
             ),
         contentAlignment = Alignment.Center,
     ) { OrbDots(rimColor) }

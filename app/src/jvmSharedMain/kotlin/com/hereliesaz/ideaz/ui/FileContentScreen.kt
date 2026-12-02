@@ -6,8 +6,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.hereliesaz.aznavrail.AzButton
-import com.hereliesaz.aznavrail.model.AzButtonShape
 import java.io.File
 
 /**
@@ -74,9 +72,9 @@ fun FileContentScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(file.name, style = MaterialTheme.typography.headlineMedium)
-            AzButton(
+            IdeButton(
                 onClick = { file.writeText(fileContent) },
-                shape = AzButtonShape.NONE,
+                shape = IdeButtonShape.NONE,
                 text = "Save")
             }
 

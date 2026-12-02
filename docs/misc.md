@@ -33,8 +33,6 @@ only artifact IDEaz builds is IDEaz.
 *   **BouncyCastle** (`bcprov`/`bcpkix-jdk18on`) — `GithubSecretBox`'s
     libsodium-compatible sealed box, and JGit's security-bumped transitives.
 *   **Sora Editor** (`io.github.Rosemoe.sora-editor`) — the code editor.
-*   **AzNavRail** (`com.github.HereLiesAz.AzNavRail`) — navigation rail and bottom
-    sheet, in both the Android and CMP flavors.
 *   **Haze** (`dev.chrisbanes.haze`) — background blur.
 *   **slf4j-android** — routes JGit's logging to Logcat.
 

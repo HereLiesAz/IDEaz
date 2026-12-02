@@ -46,9 +46,6 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
-import com.hereliesaz.aznavrail.AzButton
-import com.hereliesaz.aznavrail.AzTextBox
-import com.hereliesaz.aznavrail.model.AzButtonShape
 import com.hereliesaz.ideaz.ai.aive.AivePairingCode
 import com.hereliesaz.ideaz.ai.aive.AiveRelayClient
 import java.io.File
@@ -147,7 +144,7 @@ fun SettingsScreen(
             title = { Text("Reset signing config?") },
             text = { Text("This permanently deletes the imported release keystore file and both signing passwords from this device. This cannot be undone - you'll need to re-import the keystore to sign a release build again.") },
             confirmButton = {
-                AzButton(
+                IdeButton(
                     onClick = {
                         showKeystoreResetConfirm = false
                         settingsViewModel.clearSigningConfig()
@@ -158,11 +155,11 @@ fun SettingsScreen(
                         platform.notifier.show("Reset to default debug keystore")
                     },
                     text = "Reset",
-                    shape = AzButtonShape.RECTANGLE,
+                    shape = IdeButtonShape.RECTANGLE,
                 )
             },
             dismissButton = {
-                AzButton(onClick = { showKeystoreResetConfirm = false }, text = "Cancel", shape = AzButtonShape.NONE)
+                IdeButton(onClick = { showKeystoreResetConfirm = false }, text = "Cancel", shape = IdeButtonShape.NONE)
             }
         )
     }
@@ -173,7 +170,7 @@ fun SettingsScreen(
             title = { Text("Import projects?") },
             text = { Text("Any project in the archive that shares a name with one already on this device will be overwritten. This cannot be undone.") },
             confirmButton = {
-                AzButton(
+                IdeButton(
                     onClick = {
                         showImportProjectsConfirm = false
                         val uri = importProjectsUri
@@ -185,11 +182,11 @@ fun SettingsScreen(
                         }
                     },
                     text = "Import",
-                    shape = AzButtonShape.RECTANGLE,
+                    shape = IdeButtonShape.RECTANGLE,
                 )
             },
             dismissButton = {
-                AzButton(onClick = { showImportProjectsConfirm = false }, text = "Cancel", shape = AzButtonShape.NONE)
+                IdeButton(onClick = { showImportProjectsConfirm = false }, text = "Cancel", shape = IdeButtonShape.NONE)
             }
         )
     }
@@ -251,17 +248,17 @@ fun SettingsScreen(
             Spacer(modifier = Modifier.height(16.dp))
 
             Row(modifier = Modifier.fillMaxWidth()) {
-                AzButton(
+                IdeButton(
                     onClick = { exportSettingsLauncher.launch("ideaz_settings.enc") },
                     text = "Save Settings",
-                    shape = AzButtonShape.RECTANGLE,
+                    shape = IdeButtonShape.RECTANGLE,
                     modifier = Modifier.weight(1f).padding(end = 8.dp)
                 )
 
-                AzButton(
+                IdeButton(
                     onClick = { importSettingsLauncher.launch(arrayOf("application/octet-stream")) },
                     text = "Load Settings",
-                    shape = AzButtonShape.RECTANGLE,
+                    shape = IdeButtonShape.RECTANGLE,
                     modifier = Modifier.weight(1f).padding(start = 8.dp)
                 )
             }
@@ -280,17 +277,17 @@ fun SettingsScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(modifier = Modifier.height(8.dp))
-            AzButton(
+            IdeButton(
                 onClick = { exportProjectsLauncher.launch("ideaz-projects.zip") },
                 text = "Export Projects",
-                shape = AzButtonShape.RECTANGLE,
+                shape = IdeButtonShape.RECTANGLE,
                 modifier = Modifier.fillMaxWidth(),
             )
             Spacer(modifier = Modifier.height(8.dp))
-            AzButton(
+            IdeButton(
                 onClick = { importProjectsLauncher.launch(arrayOf("application/zip")) },
                 text = "Import Projects",
-                shape = AzButtonShape.RECTANGLE,
+                shape = IdeButtonShape.RECTANGLE,
                 modifier = Modifier.fillMaxWidth(),
             )
 
@@ -302,15 +299,15 @@ fun SettingsScreen(
             Text("Current Keystore: ${File(keystorePath).name}", color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(modifier = Modifier.height(8.dp))
 
-            AzButton(
+            IdeButton(
                 onClick = { keystorePickerLauncher.launch("*/*") },
                 text = "Select Custom Keystore",
-                shape = AzButtonShape.RECTANGLE,
+                shape = IdeButtonShape.RECTANGLE,
                 modifier = Modifier.fillMaxWidth()
             )
 
             Spacer(modifier = Modifier.height(8.dp))
-            AzTextBox(
+            IdeTextBox(
                 value = keystorePass,
                 onValueChange = { keystorePass = it },
                 hint = "Keystore Password",
@@ -318,14 +315,14 @@ fun SettingsScreen(
                 onSubmit = { settingsViewModel.saveSigningCredentials(keystorePass, keyAlias, keyPass) }
             )
             Spacer(modifier = Modifier.height(8.dp))
-            AzTextBox(
+            IdeTextBox(
                 value = keyAlias,
                 onValueChange = { keyAlias = it },
                 hint = "Key Alias",
                 onSubmit = { settingsViewModel.saveSigningCredentials(keystorePass, keyAlias, keyPass) }
             )
             Spacer(modifier = Modifier.height(8.dp))
-            AzTextBox(
+            IdeTextBox(
                 value = keyPass,
                 onValueChange = { keyPass = it },
                 hint = "Key Password",
@@ -334,13 +331,14 @@ fun SettingsScreen(
                     val saved = settingsViewModel.saveSigningCredentials(keystorePass, keyAlias, keyPass)
                     platform.notifier.show(if (saved) "Signing config saved" else withCredentialError("Signing config save failed", settingsViewModel.lastCredentialError))
                 },
-                submitButtonContent = { Text("Save") }
+                submitButtonContent = { Text("Save") },
+                canSubmit = { true }
             )
             Spacer(modifier = Modifier.height(8.dp))
-            AzButton(
+            IdeButton(
                 onClick = { showKeystoreResetConfirm = true },
                 text = "Reset to Default",
-                shape = AzButtonShape.NONE,
+                shape = IdeButtonShape.NONE,
                 modifier = Modifier.align(Alignment.End)
             )
 
@@ -604,7 +602,7 @@ private fun AivePairingSection(settingsViewModel: SettingsViewModel) {
         Text(it, color = MaterialTheme.colorScheme.onBackground, style = MaterialTheme.typography.bodySmall)
     }
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        AzTextBox(
+        IdeTextBox(
             modifier = Modifier.weight(1f),
             value = code,
             onValueChange = { code = it },
@@ -621,18 +619,19 @@ private fun AivePairingSection(settingsViewModel: SettingsViewModel) {
                 }
             },
             submitButtonContent = { Text("Save") },
+            canSubmit = { true },
         )
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
-        AzButton(
+        IdeButton(
             onClick = {
                 val pasted = platform.clipboard.getText()?.trim()
                 if (pasted.isNullOrEmpty()) status = "The clipboard is empty." else code = pasted
             },
             text = "Paste",
-            shape = AzButtonShape.NONE,
+            shape = IdeButtonShape.NONE,
         )
-        AzButton(
+        IdeButton(
             onClick = {
                 if (!testing) {
                     val parsed = try {
@@ -661,9 +660,9 @@ private fun AivePairingSection(settingsViewModel: SettingsViewModel) {
                 }
             },
             text = "Test connection",
-            shape = AzButtonShape.NONE,
+            shape = IdeButtonShape.NONE,
         )
-        AzButton(
+        IdeButton(
             onClick = {
                 val error = settingsViewModel.saveAivePairingCode("")
                 saved = ""
@@ -671,7 +670,7 @@ private fun AivePairingSection(settingsViewModel: SettingsViewModel) {
                 status = error ?: "Pairing removed."
             },
             text = "Remove",
-            shape = AzButtonShape.NONE,
+            shape = IdeButtonShape.NONE,
         )
     }
 }
@@ -688,7 +687,7 @@ private fun FreeProviderKeyRow(
     Spacer(modifier = Modifier.height(8.dp))
     Text(label, color = MaterialTheme.colorScheme.onBackground, style = MaterialTheme.typography.labelSmall)
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        AzTextBox(
+        IdeTextBox(
             modifier = Modifier.weight(1f),
             value = key,
             onValueChange = { key = it },
@@ -696,15 +695,16 @@ private fun FreeProviderKeyRow(
             secret = true,
             onSubmit = { onSave(key) },
             submitButtonContent = { Text("Save") },
+            canSubmit = { true },
         )
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
-        AzButton(
+        IdeButton(
             onClick = {
                 platform.urlOpener.open(signupUrl)
             },
             text = "Get Key",
-            shape = AzButtonShape.NONE,
+            shape = IdeButtonShape.NONE,
         )
     }
 }
@@ -738,7 +738,7 @@ private fun StoreModelsSection(settingsViewModel: SettingsViewModel, onOpenAzpha
         )
         if (llm.acceptsKey) {
             var key by remember(llm.providerId) { mutableStateOf(settingsViewModel.getApiKey(llm.providerId).orEmpty()) }
-            AzTextBox(
+            IdeTextBox(
                 modifier = Modifier.fillMaxWidth(),
                 value = key,
                 onValueChange = { key = it },
@@ -749,10 +749,11 @@ private fun StoreModelsSection(settingsViewModel: SettingsViewModel, onOpenAzpha
                     platform.notifier.show(if (saved) "${llm.name} key saved" else withCredentialError("${llm.name} key could not be saved", settingsViewModel.lastCredentialError), long = !saved)
                 },
                 submitButtonContent = { Text("Save") },
+                canSubmit = { true },
             )
         }
     }
-    AzButton(onClick = onOpenAzphaltStore, text = "Azphalt store", shape = AzButtonShape.NONE)
+    IdeButton(onClick = onOpenAzphaltStore, text = "Azphalt store", shape = IdeButtonShape.NONE)
 }
 
 /** One credential: label, what it is for, the field, and its "Get Key" link on its own line. */
@@ -776,20 +777,21 @@ private fun ApiKeyRow(
         style = MaterialTheme.typography.bodySmall,
     )
     Spacer(modifier = Modifier.height(4.dp))
-    AzTextBox(
+    IdeTextBox(
         modifier = Modifier.fillMaxWidth(),
         value = value,
         onValueChange = onValueChange,
         hint = hint,
         secret = secret,
         onSubmit = { onSave() },
-        submitButtonContent = { Text("Save") }
+        submitButtonContent = { Text("Save") },
+        canSubmit = { true }
     )
     if (getKeyUrl != null) {
-        AzButton(
+        IdeButton(
             onClick = { platform.urlOpener.open(getKeyUrl) },
             text = "Get Key",
-            shape = AzButtonShape.NONE,
+            shape = IdeButtonShape.NONE,
         )
     }
 }
@@ -999,7 +1001,7 @@ fun PasswordDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
-            AzTextBox(
+            IdeTextBox(
                 value = password,
                 onValueChange = {
                     password = it
@@ -1012,10 +1014,10 @@ fun PasswordDialog(
             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         },
         confirmButton = {
-            AzButton(onClick = submit, text = confirmText)
+            IdeButton(onClick = submit, text = confirmText)
         },
         dismissButton = {
-            AzButton(onClick = onDismiss, text = "Cancel", shape = AzButtonShape.NONE)
+            IdeButton(onClick = onDismiss, text = "Cancel", shape = IdeButtonShape.NONE)
         }
     )
 }

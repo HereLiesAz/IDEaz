@@ -14,9 +14,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import com.hereliesaz.aznavrail.AzButton
-import com.hereliesaz.aznavrail.AzTextBox
-import com.hereliesaz.aznavrail.model.AzButtonShape
+import com.hereliesaz.ideaz.ui.IdeButton
+import com.hereliesaz.ideaz.ui.IdeTextBox
+import com.hereliesaz.ideaz.ui.IdeButtonShape
 import com.hereliesaz.ideaz.ui.MainViewModel
 import com.hereliesaz.ideaz.ui.SettingsViewModel
 
@@ -66,7 +66,7 @@ fun ProjectSetupTab(
             Text(headerText, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onBackground)
             Spacer(Modifier.height(16.dp))
 
-            AzTextBox(
+            IdeTextBox(
                 value = appName,
                 onValueChange = { appName = it },
                 hint = "App Name",
@@ -85,7 +85,7 @@ fun ProjectSetupTab(
             }
             Spacer(Modifier.height(8.dp))
 
-            AzTextBox(
+            IdeTextBox(
                 value = githubUser,
                 onValueChange = { githubUser = it },
                 hint = "GitHub User (optional until you publish)",
@@ -95,7 +95,7 @@ fun ProjectSetupTab(
             )
             Spacer(Modifier.height(8.dp))
 
-            AzTextBox(
+            IdeTextBox(
                 value = branchName,
                 onValueChange = { branchName = it },
                 hint = "Branch",
@@ -108,7 +108,7 @@ fun ProjectSetupTab(
             // --- CREATE MODE SPECIFIC FIELDS ---
             if (isCreateMode) {
                 Spacer(Modifier.height(8.dp))
-                AzTextBox(
+                IdeTextBox(
                     value = repoDescription,
                     onValueChange = { repoDescription = it },
                     hint = "Description (used if you publish to GitHub)",
@@ -119,7 +119,7 @@ fun ProjectSetupTab(
 
                 // Optional: creating a project is local and needs no AI. A non-blank prompt
                 // is sent to the AI right after scaffolding.
-                AzTextBox(
+                IdeTextBox(
                     value = initialPrompt,
                     onValueChange = { initialPrompt = it },
                     hint = "Initial Prompt (optional)",
@@ -141,7 +141,7 @@ fun ProjectSetupTab(
             Spacer(Modifier.height(24.dp))
 
             if (isCreateMode) {
-                AzButton(
+                IdeButton(
                     onClick = {
                         // No GitHub token check. Creating a project is local and
                         // offline; the token is asked for by Deploy, which is what
@@ -158,13 +158,13 @@ fun ProjectSetupTab(
                         }
                     },
                     text = "Create project",
-                    shape = AzButtonShape.RECTANGLE,
+                    shape = IdeButtonShape.RECTANGLE,
                     modifier = Modifier.fillMaxWidth(),
                     enabled = isReadyToCreate,
                     isLoading = isBusy
                 )
             } else {
-                AzButton(
+                IdeButton(
                     onClick = {
                         if (onCheckRequirements()) {
                             // initialPrompt is dispatched only after scaffolding
@@ -177,7 +177,7 @@ fun ProjectSetupTab(
                         }
                     },
                     text = "Generate Project Docs (AI)",
-                    shape = AzButtonShape.RECTANGLE,
+                    shape = IdeButtonShape.RECTANGLE,
                     modifier = Modifier.fillMaxWidth(),
                     enabled = !isBusy
                 )
@@ -190,7 +190,7 @@ fun ProjectSetupTab(
 
                 Spacer(Modifier.height(8.dp))
 
-                AzButton(
+                IdeButton(
                     onClick = {
                         if (onCheckRequirements()) {
                             viewModel.saveAndInitialize(
@@ -199,7 +199,7 @@ fun ProjectSetupTab(
                         }
                     },
                     text = "Open project",
-                    shape = AzButtonShape.RECTANGLE,
+                    shape = IdeButtonShape.RECTANGLE,
                     modifier = Modifier.fillMaxWidth(),
                     enabled = !isBusy,
                     isLoading = isBusy,

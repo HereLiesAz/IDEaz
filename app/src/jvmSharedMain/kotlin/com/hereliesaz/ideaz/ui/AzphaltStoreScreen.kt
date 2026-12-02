@@ -36,9 +36,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.hereliesaz.aznavrail.AzButton
-import com.hereliesaz.aznavrail.AzTextBox
-import com.hereliesaz.aznavrail.model.AzButtonShape
 import com.hereliesaz.ideaz.azphalt.AzphaltPackageSummary
 import com.hereliesaz.ideaz.azphalt.AzphaltPreparedLlmInstall
 import com.hereliesaz.ideaz.azphalt.AzphaltStore
@@ -101,7 +98,7 @@ fun AzphaltStoreScreen(settingsViewModel: SettingsViewModel) {
                 Text("It stops being an AI provider, its saved key is deleted, and any AI assignment using it falls back to the default.")
             },
             confirmButton = {
-                AzButton(
+                IdeButton(
                     onClick = {
                         confirmRemove = null
                         service.removeLlm(llm.packageId)
@@ -109,11 +106,11 @@ fun AzphaltStoreScreen(settingsViewModel: SettingsViewModel) {
                         notice = "Removed ${llm.name}"
                     },
                     text = "Remove",
-                    shape = AzButtonShape.NONE,
+                    shape = IdeButtonShape.NONE,
                 )
             },
             dismissButton = {
-                AzButton(onClick = { confirmRemove = null }, text = "Cancel", shape = AzButtonShape.NONE)
+                IdeButton(onClick = { confirmRemove = null }, text = "Cancel", shape = IdeButtonShape.NONE)
             },
         )
     }
@@ -136,7 +133,7 @@ fun AzphaltStoreScreen(settingsViewModel: SettingsViewModel) {
                     "Installing one adds it as an AI provider; it is never used automatically as a fallback.",
             )
             Spacer(Modifier.height(12.dp))
-            AzTextBox(
+            IdeTextBox(
                 modifier = Modifier.fillMaxWidth(),
                 value = query,
                 onValueChange = { query = it },
@@ -197,10 +194,10 @@ fun AzphaltStoreScreen(settingsViewModel: SettingsViewModel) {
                 Muted("${llm.defaultModel} at ${llm.baseUrl}")
                 Muted(llm.promptHandling)
                 llm.revokedReason?.let { Muted("Switched off: the store revoked this version ($it). Remove it or install a newer one.") }
-                AzButton(
+                IdeButton(
                     onClick = { confirmRemove = llm },
                     text = "Remove",
-                    shape = AzButtonShape.NONE,
+                    shape = IdeButtonShape.NONE,
                     enabled = busy == null,
                 )
             }
@@ -248,14 +245,14 @@ private fun StoreLlmResult(
     )
     item.description?.takeIf(String::isNotBlank)?.let { Muted(it) }
     item.llm?.dataHandling?.let { Muted(describePromptHandling(it.operator, it.prompts, it.modelPinned)) }
-    AzButton(
+    IdeButton(
         onClick = onInspect,
         text = when {
             installed == null -> "Inspect & install"
             installed.version == item.latest -> "Reinstall"
             else -> "Update to ${item.latest}"
         },
-        shape = AzButtonShape.NONE,
+        shape = IdeButtonShape.NONE,
         enabled = enabled,
     )
 }
@@ -305,7 +302,7 @@ private fun PreparedLlmPanel(
     )
     prepared.configurationInputs.forEach { input ->
         Spacer(Modifier.height(8.dp))
-        AzTextBox(
+        IdeTextBox(
             modifier = Modifier.fillMaxWidth(),
             value = inputValues[input.id].orEmpty(),
             onValueChange = { inputValues[input.id] = it },
@@ -339,14 +336,14 @@ private fun PreparedLlmPanel(
         Muted("Fill in the required fields above.")
     }
     Row {
-        AzButton(
+        IdeButton(
             onClick = { onInstall(inputValues.toMap(), allowUntrusted, allowPublisherChange) },
             text = "Install",
-            shape = AzButtonShape.NONE,
+            shape = IdeButtonShape.NONE,
             enabled = enabled && trustReady && publisherReady && inputsReady,
         )
         Spacer(Modifier.width(8.dp))
-        AzButton(onClick = onCancel, text = "Cancel", shape = AzButtonShape.NONE)
+        IdeButton(onClick = onCancel, text = "Cancel", shape = IdeButtonShape.NONE)
     }
 }
 

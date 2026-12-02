@@ -58,30 +58,32 @@ A versatile bottom sheet that provides visibility into the background processes.
 *   **Dark/Light Mode:** User-toggleable or System follow.
 
 ## Common UI Patterns
-*   **`AzButton`:** Standard button.
-*   **`AzTextBox`:** Standard input field.
+*   **`IdeButton`:** Standard button (`ui/IdeControls.kt`).
+*   **`IdeTextBox`:** Standard input field (`ui/IdeControls.kt`).
 
 ## Accessibility
 *   **Content Descriptions:** All icons and images must have content descriptions.
 *   **Touch Targets:** The target is a minimum 48dp, and every `IconButton` gets it for free from Material 3's default sizing. It is not enforced everywhere, though: several plain `Text` rows use `clickable`/`combinedClickable` with no minimum-size modifier, so their actual tap area is just the text bounds plus whatever padding was added — well under 48dp. Known offenders: `GitScreen.kt`'s `BranchNodeView` branch-name row (no padding at all around the clickable text), `FileExplorerScreen.kt`'s file/folder list rows (`vertical = 8.dp` padding on a `bodyMedium`/default-style row, roughly 36dp tall), and `IdeBottomSheet.kt`'s `LogRow` (`vertical = 2.dp` padding on `bodySmall` text, closer to 20dp tall). Group related elements (e.g. Label + Switch) into a single toggleable row.
 *   **Semantics:** Use `heading()` semantics for section titles.
 
-## Layout Rule: AzNavRail Owns Top-Level Layout
+## Layout Rule: The Orb and the Sheet Own Overlay Layout
 
-AzNavRail is the sole top-level layout authority. Inside `onscreen { }` / `background { }` slots, do **not** add padding to clear the rail title, the rail strip, or the system bars — AzNavRail handles all of that.
+There is no navigation rail. Navigation is the orb's Places row (Project, Git, Files, Settings, Deploy); the console is `IdeBottomSheet`, hosted by `IdeSheetHost` (`jvmSharedMain/.../ui/IdeSheet.kt`).
 
-The window is edge-to-edge with system bars hidden (immersive; edge swipe reveals them transiently) — set in `MainActivity`. Nothing should pad for nav/status bars.
+The window is edge-to-edge with system bars hidden (immersive; edge swipe reveals them transiently) — set in `MainActivity`. The sheet's bottom edge rides `max(IME, navigation bars)` (`rememberBottomInset()`); the orb and the Deploy offer clear `sheetClearance(detent, screenHeight) + inset`, so nothing overlaps the sheet or the keyboard. Screens do not pad for bars.
 
 A `fillMaxSize()` (or `fillMaxHeight()` / `fillMaxWidth()`) container is justified only when:
 
 1.  **It draws** — a background, scrim, border, or other visible paint.
 2.  **It hit-tests** — a gesture detector that actually consumes pointer events (`pointerInput`, `combinedClickable`, etc.).
-3.  **It is the direct child of an AzNavRail slot** — `onscreen { }`, `background { }`, or `azBottomSheet { }` — and needs to fill that slot.
+3.  **It is the direct child of a screen slot** and needs to fill it.
 4.  **It owns alignment** — `Box(contentAlignment = ...)` or similar where the size is required for the alignment to be meaningful.
 
-Anything else is redundant. Do not introduce a global "rail title clearance" constant — if a screen's content collides with the rail title, that is an AzNavRail bug to file upstream, not a per-screen spacer to add.
+Anything else is redundant.
 
-Bottom sheets mount via the `azBottomSheet` DSL on `AzNavHostScope`, never wrapped in `onscreen { }` — that gives the sheet the documented `zIndex(2f)` placement and the touch-targetable HIDDEN-detent strip at the screen bottom edge. See `docs/AZNAVRAIL_COMPLETE_GUIDE.md` §10.2.
+### Bottom sheet
+
+Detents: COLLAPSED (76dp: handle, latest log line, outlined "N need you" chip), HALF (0.5 of screen), FULL (0.9). Expanded: filter chips (All / Build / Git / AI / System / Needs you N / Chat), a "Filter…" field with a copy icon, the log with the pending-edit approval card, and the prompt input as the last row. FULL lands on Chat. Tapping the collapsed chip opens HALF on "Needs you".
 
 ## Production Interaction Contract
 

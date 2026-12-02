@@ -54,7 +54,6 @@ The `docs/` folder contains the documentation for this project. These files are 
 *   **`docs/UI_UX.md`**: Visual design and interaction patterns.
 *   **`docs/architecture.md`**: High-level system architecture.
 *   **`docs/auth.md`**: Authentication mechanisms.
-*   **`docs/AZNAVRAIL_COMPLETE_GUIDE.md`**: Guide to the AzNavRail UI library.
 *   **`docs/blueprint.md`**: Core vision and roadmap (historical/phased — see its own staleness note).
 *   **`docs/build_pipeline.md`**: Remote-build pipeline (GitHub Actions).
 *   **`docs/conduct.md`**: Code of conduct for agents.

@@ -27,14 +27,8 @@ import androidx.compose.ui.zIndex
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import com.hereliesaz.ideaz.ui.delegates.EditReviewStatus
-import com.hereliesaz.ideaz.ui.theme.railActiveColor
-import com.hereliesaz.ideaz.ui.theme.railItemColor
-import com.hereliesaz.ideaz.ui.theme.railScrimColor
-import com.hereliesaz.aznavrail.AzHostActivityLayout
 import com.hereliesaz.ideaz.platform.Log
 import compose.conveyance.ConveySystem
-import com.hereliesaz.aznavrail.bottomsheet.rememberAzSheetController
-import com.hereliesaz.aznavrail.model.AzSheetDetent
 import kotlinx.coroutines.launch
 
 const val Z_INDEX_WEB_VIEW = 0f
@@ -56,7 +50,7 @@ private fun MainScreenContent(viewModel: MainViewModel) {
 
     val currentDestination by navController.currentBackStackEntryAsState()
 
-    val sheetController = rememberAzSheetController(initial = AzSheetDetent.PEEK)
+    val sheetController = rememberIdeSheetController()
 
     val isIdeVisible by viewModel.isTargetAppVisible.collectAsState()
     val currentWebUrl by viewModel.currentWebUrl.collectAsState()
@@ -68,7 +62,6 @@ private fun MainScreenContent(viewModel: MainViewModel) {
     val isSelectMode by viewModel.isSelectMode.collectAsState()
 
     var isPromptPopupVisible by remember { mutableStateOf(false) }
-    var showHelp by remember { mutableStateOf(false) }
 
     val settingsViewModel = viewModel.settingsViewModel
     val platform = LocalPlatform.current
@@ -94,7 +87,7 @@ private fun MainScreenContent(viewModel: MainViewModel) {
             canReject = editReview?.approval?.review?.rollbackAllowed ?: true,
             elementSelected = isContextualChatVisible,
             missingKey = missingKey,
-            sheetExpanded = sheetDetent == AzSheetDetent.HALF,
+            sheetExpanded = sheetDetent == IdeSheetDetent.HALF,
         )
     )
     // The rail's own navigation: leave the preview, drop any selection, then go.
@@ -114,8 +107,8 @@ private fun MainScreenContent(viewModel: MainViewModel) {
     // tall console down to PEEK when it appears, rather than leave it above a sliver of room.
     val disclosureShown = deployUi == DeployUi.Disclosure
     LaunchedEffect(disclosureShown) {
-        if (disclosureShown && (sheetDetent == AzSheetDetent.HALF || sheetDetent == AzSheetDetent.FULL)) {
-            sheetController.snapTo(AzSheetDetent.PEEK)
+        if (disclosureShown && (sheetDetent == IdeSheetDetent.HALF || sheetDetent == IdeSheetDetent.FULL)) {
+            sheetController.snapTo(IdeSheetDetent.COLLAPSED)
         }
     }
 
@@ -131,10 +124,7 @@ private fun MainScreenContent(viewModel: MainViewModel) {
         }
     }
 
-    // Resolved here: the rail DSL scope below is not composable.
-    val railItem = railItemColor()
-    val railActive = railActiveColor()
-    val railScrim = railScrimColor()
+    val bottomInset = rememberBottomInset()
 
     // convey's enforcement root. A hierarchy violation is logged, not thrown: the default handler
     // throws on desktop and on debuggable Android builds, and an IDE must not crash on a design lint.
@@ -144,41 +134,13 @@ private fun MainScreenContent(viewModel: MainViewModel) {
         containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
     ) { innerPadding ->
-        AzHostActivityLayout(
-            navController = navController,
+        Box(
             modifier = Modifier
                 .padding(innerPadding)
-                .fillMaxSize(),
-            currentDestination = currentDestination?.destination?.route,
-            isLandscape = isLandscape()
+                .fillMaxSize()
         ) {
-            ideNavRail(
-                viewModel = viewModel,
-                onShowPromptPopup = {
-                    isPromptPopupVisible = true
-                },
-                handleActionClick = { it() },
-                sheetController = sheetController,
-                activeRoute = currentDestination?.destination?.route,
-                itemColor = railItem,
-                activeColor = railActive,
-                scrimColor = railScrim,
-                showHelp = showHelp,
-                onDismissHelp = { showHelp = false },
-                onNavigateToMainApp = { route ->
-                    viewModel.clearSelection()
-                    viewModel.stateDelegate.setTargetAppVisible(false)
-                    navController.navigate(route) {
-                        launchSingleTop = true
-                        restoreState = true
-                    }
-                }
-            )
-
-            // The Box stacks three siblings (content layer, contextual-chat
-            // overlay, prompt popup) — it draws nothing itself but is the only
-            // way to layer composables inside an onscreen { } slot.
-            onscreen {
+            // Content, the contextual-chat overlay and the prompt popup stack in one Box.
+            Box(Modifier.fillMaxSize()) {
                 Box(modifier = Modifier.fillMaxSize()) {
                     // LAYER 1: Content
                     if (isIdeVisible) {
@@ -242,10 +204,10 @@ private fun MainScreenContent(viewModel: MainViewModel) {
                 }
             }
 
-            // Selection overlay lives in its own onscreen layer so AzNavRail's
-            // safe-zone padding applies natively — the rail strip and system
-            // bars stay reachable while drag-to-select is active.
-            onscreen {
+            // Selection overlay lives in its own layer, inside the Scaffold's
+            // inner padding, so the system bars stay reachable while
+            // drag-to-select is active.
+            Box(Modifier.fillMaxSize()) {
                 if (isSelectMode) {
                     // A tap is the whole gesture. The old drag-to-select produced a
                     // rect that was immediately collapsed to its centre point anyway,
@@ -262,7 +224,7 @@ private fun MainScreenContent(viewModel: MainViewModel) {
             // Deploy, offered: replaces the old confirmation dialog and result snackbar. Its own
             // layer, declared after the selection overlay, so Select mode's tap-catcher cannot
             // sit on top of it; the Box has no click handling, so it only catches taps on the Offer.
-            onscreen {
+            Box(Modifier.fillMaxSize()) {
                 Box(Modifier.fillMaxSize()) {
                     DeployOffer(
                         ui = deployUi,
@@ -273,22 +235,24 @@ private fun MainScreenContent(viewModel: MainViewModel) {
                         modifier = Modifier
                             .align(Alignment.BottomEnd)
                             // Above the orb's home corner (unless the orb is hidden), so the orb does not cover the buttons.
-                            .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp + orbReservation(orbHidden = sheetDetent == AzSheetDetent.FULL || orbOffer.isEmpty()) + sheetClearance(sheetDetent, screenHeight)),
+                            .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp + orbReservation(orbHidden = sheetDetent == IdeSheetDetent.FULL || orbOffer.isEmpty()) + sheetClearance(sheetDetent, screenHeight) + bottomInset),
                     )
                 }
             }
 
             // The orb (spec steps 4-5): last onscreen layer so it draws above the selection overlay and
             // the Deploy Offer; the layer handles no taps, so only the orb itself catches touches.
-            onscreen {
+            Box(Modifier.fillMaxSize()) {
                 OrbShell(
                     state = orbState,
-                    sheetClearance = sheetClearance(sheetDetent, screenHeight),
-                    atFullHeight = sheetDetent == AzSheetDetent.FULL,
+                    sheetClearance = sheetClearance(sheetDetent, screenHeight) + bottomInset,
+                    atFullHeight = sheetDetent == IdeSheetDetent.FULL,
                     actions = orbOffer,
                     onAction = { action ->
                         when (action) {
                             OrbAction.Prompt -> orbState.openPrompt()
+                            OrbAction.PromptWithFiles -> { isPromptPopupVisible = true; orbState.collapse() }
+                            OrbAction.Deploy -> { viewModel.requestDeploy(); orbState.collapse() }
                             OrbAction.Select -> { viewModel.toggleSelectMode(true); orbState.collapse() }
                             OrbAction.StopSelecting -> { viewModel.toggleSelectMode(false); orbState.collapse() }
                             OrbAction.Reload -> { viewModel.triggerWebReload(); orbState.collapse() }
@@ -324,21 +288,12 @@ private fun MainScreenContent(viewModel: MainViewModel) {
                 )
             }
 
-            // Console bottom sheet uses the AzNavHostScope DSL form. Per
-            // AZNAVRAIL_COMPLETE_GUIDE.md §10.2 it draws at zIndex(2f) above
-            // the rail's onscreen layers, spans full screen width edge-to-edge,
-            // and extends to the bottom of the screen so the HIDDEN-detent
-            // strip remains touch-targetable from the system-nav-bar area.
-            // AzNavRail's expanded menu still composes above the sheet,
-            // preserving: system nav > AzNavRail menu > bottom sheet >
-            // onscreen layers.
-            azBottomSheet(controller = sheetController) {
-                IdeBottomSheet(
-                    controller = sheetController,
-                    viewModel = viewModel,
-                    screenHeight = screenHeight,
-                )
-            }
+            // The console sheet: last, so it draws over the content. Its bottom edge rides the keyboard.
+            IdeBottomSheet(
+                controller = sheetController,
+                viewModel = viewModel,
+                screenHeight = screenHeight,
+            )
         }
     }
     }

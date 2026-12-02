@@ -11,9 +11,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.hereliesaz.aznavrail.AzButton
-import com.hereliesaz.aznavrail.AzTextBox
-import com.hereliesaz.aznavrail.model.AzButtonShape
 import com.hereliesaz.ideaz.utils.ProjectConfigManager
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -48,7 +45,7 @@ fun GitScreen(
                 Column {
                     Text("Save a message for this stash (optional).")
                     Spacer(modifier = Modifier.height(8.dp))
-                    AzTextBox(
+                    IdeTextBox(
                         value = stashMessage,
                         onValueChange = { stashMessage = it },
                         hint = "Stash message",
@@ -57,14 +54,14 @@ fun GitScreen(
                 }
             },
             confirmButton = {
-                AzButton(
+                IdeButton(
                     onClick = {
                         viewModel.gitStash(stashMessage.ifBlank { null })
                         stashMessage = ""
                         showStashDialog = false
                     },
                     text = "Stash",
-                    shape = AzButtonShape.RECTANGLE
+                    shape = IdeButtonShape.RECTANGLE
                 )
             },
             dismissButton = {
@@ -86,14 +83,14 @@ fun GitScreen(
                 )
             },
             confirmButton = {
-                AzButton(
+                IdeButton(
                     onClick = {
                         viewModel.switchBranch(targetBranch)
                         selectedBranch = targetBranch
                         pendingBranchSwitch = null
                     },
                     text = "Switch anyway",
-                    shape = AzButtonShape.RECTANGLE
+                    shape = IdeButtonShape.RECTANGLE
                 )
             },
             dismissButton = {
@@ -126,13 +123,13 @@ fun GitScreen(
                 }
             },
             confirmButton = {
-                AzButton(
+                IdeButton(
                     onClick = {
                         showRegenerateConfirm = false
                         viewModel.forceUpdateInitFiles()
                     },
                     text = "Regenerate & push",
-                    shape = AzButtonShape.RECTANGLE
+                    shape = IdeButtonShape.RECTANGLE
                 )
             },
             dismissButton = {
@@ -146,7 +143,7 @@ fun GitScreen(
         // happened indirectly through deploy/build with timestamp-only messages.
         Text("Commit", style = MaterialTheme.typography.headlineSmall)
         Spacer(modifier = Modifier.height(8.dp))
-        AzTextBox(
+        IdeTextBox(
             value = commitMessage,
             onValueChange = { commitMessage = it },
             hint = "Commit message",
@@ -164,23 +161,23 @@ fun GitScreen(
 
         // Git Commands
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            AzButton(onClick = { viewModel.gitFetch() }, text = "Fetch", shape = AzButtonShape.RECTANGLE)
-            AzButton(onClick = { viewModel.gitPull() }, text = "Pull", shape = AzButtonShape.RECTANGLE)
-            AzButton(onClick = { viewModel.gitPush() }, text = "Push", shape = AzButtonShape.RECTANGLE)
+            IdeButton(onClick = { viewModel.gitFetch() }, text = "Fetch", shape = IdeButtonShape.RECTANGLE)
+            IdeButton(onClick = { viewModel.gitPull() }, text = "Pull", shape = IdeButtonShape.RECTANGLE)
+            IdeButton(onClick = { viewModel.gitPush() }, text = "Push", shape = IdeButtonShape.RECTANGLE)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-            AzButton(onClick = { showStashDialog = true }, text = "Stash", shape = AzButtonShape.RECTANGLE)
-            AzButton(onClick = { viewModel.gitUnstash() }, text = "Unstash", shape = AzButtonShape.RECTANGLE)
+            IdeButton(onClick = { showStashDialog = true }, text = "Stash", shape = IdeButtonShape.RECTANGLE)
+            IdeButton(onClick = { viewModel.gitUnstash() }, text = "Unstash", shape = IdeButtonShape.RECTANGLE)
         }
 
         Spacer(modifier = Modifier.height(16.dp))
 
         // Regenerate the GitHub Actions workflow, setup.sh, and AGENTS_SETUP.md.
         // Previously labeled "Push Inits" which gave no clue what it does.
-        AzButton(
+        IdeButton(
             onClick = { showRegenerateConfirm = true },
             text = "Regenerate CI Files",
-            shape = AzButtonShape.RECTANGLE
+            shape = IdeButtonShape.RECTANGLE
         )
         Text(
             text = "Rebuilds workflow YAML, setup.sh, and AGENTS_SETUP.md, then commits and pushes.",

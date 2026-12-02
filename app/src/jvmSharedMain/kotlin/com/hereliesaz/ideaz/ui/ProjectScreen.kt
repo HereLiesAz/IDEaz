@@ -22,8 +22,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
-import com.hereliesaz.aznavrail.AzButton
-import com.hereliesaz.aznavrail.model.AzButtonShape
 import kotlinx.coroutines.launch
 import com.hereliesaz.ideaz.ui.project.ProjectCloneTab
 import com.hereliesaz.ideaz.ui.project.ProjectLoadTab
@@ -115,12 +113,12 @@ fun ProjectScreen(
             onDismissRequest = { showRequirementDialog = false },
             title = { Text(requirementTitle) },
             text = { Text(requirementMessage) },
-            confirmButton = { AzButton(onClick = requirementAction, text = requirementBtnText, shape = AzButtonShape.RECTANGLE) },
+            confirmButton = { IdeButton(onClick = requirementAction, text = requirementBtnText, shape = IdeButtonShape.RECTANGLE) },
             dismissButton = {
                 if (requirementAltText.isNotEmpty()) {
-                    AzButton(onClick = requirementAltAction, text = requirementAltText, shape = AzButtonShape.RECTANGLE)
+                    IdeButton(onClick = requirementAltAction, text = requirementAltText, shape = IdeButtonShape.RECTANGLE)
                 } else {
-                    AzButton(onClick = { showRequirementDialog = false }, text = "Cancel", shape = AzButtonShape.RECTANGLE)
+                    IdeButton(onClick = { showRequirementDialog = false }, text = "Cancel", shape = IdeButtonShape.RECTANGLE)
                 }
             }
         )
@@ -138,7 +136,7 @@ fun ProjectScreen(
             // screen behind it until the request timed out on its own.
             // Dismissing only hides the dialog; the operation keeps running
             // and still updates its own state when it finishes.
-            dismissButton = { AzButton(onClick = { viewModel.dismissLoadingDialog() }, text = "Dismiss", shape = AzButtonShape.RECTANGLE) }
+            dismissButton = { IdeButton(onClick = { viewModel.dismissLoadingDialog() }, text = "Dismiss", shape = IdeButtonShape.RECTANGLE) }
         )
     }
 
@@ -190,18 +188,18 @@ fun ProjectScreen(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        AzButton(
+                        IdeButton(
                             modifier = Modifier.weight(1f),
                             onClick = { isCreateMode = true; mode = ProjectMode.Create },
                             text = "New project",
-                            shape = AzButtonShape.RECTANGLE,
+                            shape = IdeButtonShape.RECTANGLE,
                             enabled = loadingProgress == null,
                         )
-                        AzButton(
+                        IdeButton(
                             modifier = Modifier.weight(1f),
                             onClick = { mode = ProjectMode.Clone },
                             text = "Clone",
-                            shape = AzButtonShape.RECTANGLE,
+                            shape = IdeButtonShape.RECTANGLE,
                             enabled = loadingProgress == null,
                         )
                     }

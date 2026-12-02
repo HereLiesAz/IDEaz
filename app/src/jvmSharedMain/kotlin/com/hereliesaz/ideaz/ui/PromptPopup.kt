@@ -15,7 +15,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
-import com.hereliesaz.aznavrail.AzTextBox
 import kotlinx.coroutines.launch
 
 @Composable
@@ -38,10 +37,11 @@ fun PromptPopup(
             Column(modifier = Modifier.padding(16.dp)) {
                 Text("Enter your prompt")
                 Spacer(modifier = Modifier.height(8.dp))
-                AzTextBox(
+                IdeTextBox(
                     hint = "Your prompt...",
+                    canSubmit = { it.isNotBlank() || !attachments.isEmpty },
                     onSubmit = { text ->
-                        if (text.isBlank() && attachments.isEmpty) return@AzTextBox
+                        if (text.isBlank() && attachments.isEmpty) return@IdeTextBox
                         scope.launch {
                             val appName = viewModel.settingsViewModel.getAppName()
                             val projectDir = if (appName != null) {

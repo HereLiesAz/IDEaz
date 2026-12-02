@@ -192,7 +192,7 @@ JVM targets depend on.
     protocol and `AiveAdapter` (the Binder client stays in androidMain).
 *   `azphalt/AzphaltStore.kt` — process-wide installed-LLM and pin stores over the
     app `KeyValueStore`; initialised at start-up on both targets.
-*   `ui/MainScreen.kt`, `ui/IdeNavHost.kt`, `ui/IdeNavRail.kt`, `ui/IdeBottomSheet.kt`
+*   `ui/MainScreen.kt`, `ui/IdeNavHost.kt`, `ui/IdeSheet.kt`, `ui/IdeBottomSheet.kt`, `ui/IdeControls.kt`
     — shell, navigation, log ticker.
 *   `ui/ContextualChatOverlay.kt`, `ui/SelectionOverlay.kt`, `ui/AiChatTab.kt`,
     `ui/PromptPopup.kt`, `ui/ContextlessChatInput.kt` — chat surfaces.
@@ -260,7 +260,7 @@ See [`web.md`](web.md).
 
 *   `platform/Platform.web.kt` — browser `actual`.
 *   `web/Main.kt` — `ComposeViewport` entry point.
-*   `web/WebApp.kt`, `web/WebIdeState.kt` — the minimal browser IDE: AzNavRail
+*   `web/WebApp.kt`, `web/WebIdeState.kt` — the minimal browser IDE: button-row
     (Project / Chat / Files / Settings), create-project form, file list,
     `BasicTextField` editor, preview pane, chat, relay and key settings.
 *   `web/WebChatClient.kt` — Ktor (`Js` engine) OpenAI-compatible chat.

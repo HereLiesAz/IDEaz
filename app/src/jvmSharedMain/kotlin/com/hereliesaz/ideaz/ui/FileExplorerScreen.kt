@@ -21,9 +21,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
-import com.hereliesaz.aznavrail.AzButton
-import com.hereliesaz.aznavrail.AzTextBox
-import com.hereliesaz.aznavrail.model.AzButtonShape
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -90,14 +87,14 @@ fun FileExplorerScreen(
                 text = { Text("Rename or delete this ${if (dialog.target.isDirectory) "folder" else "file"}.") },
                 confirmButton = {
                     Row {
-                        AzButton(
+                        IdeButton(
                             onClick = {
                                 dialogInput = dialog.target.name
                                 errorMessage = null
                                 activeDialog = FileExplorerDialog.Rename(dialog.target)
                             },
                             text = "Rename",
-                            shape = AzButtonShape.RECTANGLE
+                            shape = IdeButtonShape.RECTANGLE
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         TextButton(
@@ -118,7 +115,7 @@ fun FileExplorerScreen(
                 title = { Text(if (isFolder) "New folder" else "New file") },
                 text = {
                     Column {
-                        AzTextBox(
+                        IdeTextBox(
                             value = dialogInput,
                             onValueChange = { dialogInput = it },
                             hint = if (isFolder) "Folder name" else "File name",
@@ -131,22 +128,22 @@ fun FileExplorerScreen(
                     }
                 },
                 confirmButton = {
-                    AzButton(
+                    IdeButton(
                         onClick = {
                             val name = dialogInput.trim()
                             val parent = currentPath
                             if (name.isBlank() || parent == null) {
                                 errorMessage = "Name cannot be blank."
-                                return@AzButton
+                                return@IdeButton
                             }
                             if (name.contains('/') || name.contains('\\')) {
                                 errorMessage = "Use a single name; navigate into folders to add nested items."
-                                return@AzButton
+                                return@IdeButton
                             }
                             val target = File(parent, name)
                             if (target.exists()) {
                                 errorMessage = "'$name' already exists."
-                                return@AzButton
+                                return@IdeButton
                             }
                             scope.launch {
                                 val ok = withContext(Dispatchers.IO) {
@@ -165,7 +162,7 @@ fun FileExplorerScreen(
                             }
                         },
                         text = "Create",
-                        shape = AzButtonShape.RECTANGLE
+                        shape = IdeButtonShape.RECTANGLE
                     )
                 },
                 dismissButton = {
@@ -183,7 +180,7 @@ fun FileExplorerScreen(
                 title = { Text("Rename ${dialog.target.name}") },
                 text = {
                     Column {
-                        AzTextBox(
+                        IdeTextBox(
                             value = dialogInput,
                             onValueChange = { dialogInput = it },
                             hint = "New name",
@@ -196,23 +193,23 @@ fun FileExplorerScreen(
                     }
                 },
                 confirmButton = {
-                    AzButton(
+                    IdeButton(
                         onClick = {
                             val newName = dialogInput.trim()
                             if (newName.isBlank() || newName == dialog.target.name) {
                                 activeDialog = null
                                 dialogInput = ""
                                 errorMessage = null
-                                return@AzButton
+                                return@IdeButton
                             }
                             if (newName.contains('/') || newName.contains('\\')) {
                                 errorMessage = "Use a single name."
-                                return@AzButton
+                                return@IdeButton
                             }
                             val newFile = File(dialog.target.parentFile, newName)
                             if (newFile.exists()) {
                                 errorMessage = "'$newName' already exists."
-                                return@AzButton
+                                return@IdeButton
                             }
                             scope.launch {
                                 val ok = withContext(Dispatchers.IO) {
@@ -229,7 +226,7 @@ fun FileExplorerScreen(
                             }
                         },
                         text = "Rename",
-                        shape = AzButtonShape.RECTANGLE
+                        shape = IdeButtonShape.RECTANGLE
                     )
                 },
                 dismissButton = {

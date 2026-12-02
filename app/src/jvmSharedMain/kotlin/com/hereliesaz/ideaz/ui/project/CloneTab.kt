@@ -18,9 +18,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import com.hereliesaz.aznavrail.AzButton
-import com.hereliesaz.aznavrail.AzTextBox
-import com.hereliesaz.aznavrail.model.AzButtonShape
+import com.hereliesaz.ideaz.ui.IdeButton
+import com.hereliesaz.ideaz.ui.IdeTextBox
+import com.hereliesaz.ideaz.ui.IdeButtonShape
 import com.hereliesaz.ideaz.api.GitHubRepoResponse
 import com.hereliesaz.ideaz.ui.MainViewModel
 import com.hereliesaz.ideaz.ui.SettingsViewModel
@@ -49,7 +49,7 @@ fun ProjectCloneTab(
     LazyColumn(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         item {
             // Row 1: Fork URL with Link Icon
-            AzTextBox(
+            IdeTextBox(
                 value = cloneUrl,
                 onValueChange = { cloneUrl = it },
                 hint = "https://github.com/user/repo (to fork)",
@@ -66,11 +66,11 @@ fun ProjectCloneTab(
 
             // Row 2: Create New Button + Refresh Icon
             Row(verticalAlignment = Alignment.CenterVertically) {
-                AzButton(
+                IdeButton(
                     modifier = Modifier.weight(1f),
                     onClick = onCreateNewSelected,
                     text = "Create New Repository",
-                    shape = AzButtonShape.RECTANGLE,
+                    shape = IdeButtonShape.RECTANGLE,
                     enabled = !isBusy
                 )
                 Spacer(Modifier.width(8.dp))
@@ -146,17 +146,17 @@ fun ProjectCloneTab(
                         )
                         if (fetchFailed) {
                             Spacer(Modifier.height(16.dp))
-                            AzButton(
+                            IdeButton(
                                 onClick = { viewModel.fetchGitHubRepos() },
                                 text = "Retry",
-                                shape = AzButtonShape.RECTANGLE
+                                shape = IdeButtonShape.RECTANGLE
                             )
                         } else if (!hasToken) {
                             Spacer(Modifier.height(16.dp))
-                            AzButton(
+                            IdeButton(
                                 onClick = onNavigateToSettings,
                                 text = "Go to Settings",
-                                shape = AzButtonShape.RECTANGLE
+                                shape = IdeButtonShape.RECTANGLE
                             )
                         }
                     }

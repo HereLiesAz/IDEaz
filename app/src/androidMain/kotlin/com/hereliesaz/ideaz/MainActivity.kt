@@ -19,10 +19,10 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // Draw under the system bars, then hide them: the IDE owns the whole
-        // display. AzNavRail's bottom sheet assumes an edge-to-edge window and
-        // extends to the screen bottom itself; without this it floated above a
-        // dead strip where the nav bar used to be. Bars reappear transiently on
-        // an edge swipe.
+        // display. The bottom sheet and the orb assume an edge-to-edge window
+        // (they add the nav-bar/IME inset themselves); without this they floated
+        // above a dead strip where the nav bar used to be. Bars reappear
+        // transiently on an edge swipe.
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         hideSystemBars()

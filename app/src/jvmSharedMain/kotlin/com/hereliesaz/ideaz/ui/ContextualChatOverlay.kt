@@ -23,8 +23,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
-import com.hereliesaz.aznavrail.AzButton
-import com.hereliesaz.aznavrail.AzTextBox
 import com.hereliesaz.ideaz.ui.delegates.EditReviewStatus
 
 /**
@@ -81,7 +79,7 @@ fun ContextualChatOverlay(
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.primary,
             )
-            AzButton(onClick = onClose, text = "Close")
+            IdeButton(onClick = onClose, text = "Close")
         }
 
         sourceLabel(element)?.let {
@@ -142,11 +140,11 @@ fun ContextualChatOverlay(
                     modifier = Modifier.fillMaxWidth().wrapContentHeight(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    AzButton(
+                    IdeButton(
                         onClick = { viewModel.approveEdit(review.checkpoint.checkpointId) },
                         text = if (processing) "Working…" else "Approve & reload",
                     )
-                    AzButton(
+                    IdeButton(
                         onClick = { viewModel.rejectEdit(review.checkpoint.checkpointId) },
                         text = "Reject",
                     )
@@ -165,7 +163,7 @@ fun ContextualChatOverlay(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    AzTextBox(
+                    IdeTextBox(
                         modifier = Modifier.weight(1f),
                         hint = "What should this element do?",
                         onSubmit = { text ->

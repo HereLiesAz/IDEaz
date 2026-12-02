@@ -36,17 +36,7 @@ fun successColor(): Color = if (isDarkSurface()) SuccessOnDark else SuccessOnLig
 @ReadOnlyComposable
 fun selectionColor(): Color = if (isDarkSurface()) SelectionOnDark else SelectionOnLight
 
-/** Base colour of nav rail items: readable on the current theme's background. */
-@Composable
-@ReadOnlyComposable
-fun railItemColor(): Color = MaterialTheme.colorScheme.onBackground
-
-/** The nav rail's active-item accent (amber), darkened on a light theme for contrast. */
+/** The active-item accent (amber; the orb's Hero fill), darkened on a light theme for contrast. */
 @Composable
 @ReadOnlyComposable
 fun railActiveColor(): Color = if (isDarkSurface()) RailActiveOnDark else RailActiveOnLight
-
-/** Translucent backdrop behind the nav rail's menus and help overlay. */
-@Composable
-@ReadOnlyComposable
-fun railScrimColor(): Color = MaterialTheme.colorScheme.background.copy(alpha = 0.5f)

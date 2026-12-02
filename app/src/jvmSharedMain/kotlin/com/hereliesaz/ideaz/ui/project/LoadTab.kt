@@ -19,8 +19,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.hereliesaz.aznavrail.AzButton
-import com.hereliesaz.aznavrail.model.AzButtonShape
+import com.hereliesaz.ideaz.ui.IdeButton
+import com.hereliesaz.ideaz.ui.IdeButtonShape
 import com.hereliesaz.ideaz.ui.MainViewModel
 import com.hereliesaz.ideaz.ui.SettingsViewModel
 import kotlinx.coroutines.Dispatchers
@@ -48,7 +48,7 @@ fun ProjectLoadTab(
             title = { Text("Delete project?") },
             text = { Text("Are you sure you want to delete '${projectToDelete}'? Changes are committed and pushed to GitHub first; if anything cannot be pushed, you will be asked again. This action cannot be undone.") },
             confirmButton = {
-                AzButton(
+                IdeButton(
                     onClick = {
                         // syncAndDeleteProject, not deleteProject: commits and
                         // pushes any pending work before removing the local
@@ -60,11 +60,11 @@ fun ProjectLoadTab(
                         showDeleteDialog = false
                     },
                     text = "Delete",
-                    shape = AzButtonShape.RECTANGLE,
+                    shape = IdeButtonShape.RECTANGLE,
                 )
             },
             dismissButton = {
-                AzButton(onClick = { showDeleteDialog = false }, text = "Cancel", shape = AzButtonShape.NONE)
+                IdeButton(onClick = { showDeleteDialog = false }, text = "Cancel", shape = IdeButtonShape.NONE)
             }
         )
     }
@@ -75,17 +75,17 @@ fun ProjectLoadTab(
             title = { Text("Delete work that is not on GitHub?") },
             text = { Text("'$name' was not deleted: $reason Deleting it now permanently loses that work.") },
             confirmButton = {
-                AzButton(
+                IdeButton(
                     onClick = {
                         viewModel.syncAndDeleteProject(name, force = true)
                         unsafeDelete = null
                     },
                     text = "Delete anyway",
-                    shape = AzButtonShape.RECTANGLE,
+                    shape = IdeButtonShape.RECTANGLE,
                 )
             },
             dismissButton = {
-                AzButton(onClick = { unsafeDelete = null }, text = "Keep project", shape = AzButtonShape.NONE)
+                IdeButton(onClick = { unsafeDelete = null }, text = "Keep project", shape = IdeButtonShape.NONE)
             }
         )
     }
@@ -175,12 +175,12 @@ fun ProjectLoadTab(
         item {
             Spacer(modifier = Modifier.height(16.dp))
 
-            AzButton(
+            IdeButton(
                 onClick = {
                     externalProjectLauncher.launch(null)
                 },
                 text = "Add External Project",
-                shape = AzButtonShape.RECTANGLE,
+                shape = IdeButtonShape.RECTANGLE,
                 modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)
             )
         }

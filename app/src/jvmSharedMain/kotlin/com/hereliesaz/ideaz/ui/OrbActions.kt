@@ -23,7 +23,7 @@ internal enum class OrbAction(val label: String, val emphasis: OrbEmphasis) {
     /** Hard reload (cache-bypassing). Reached by long-pressing [Reload], never listed itself. */
     HardReload("Hard reload", OrbEmphasis.Secondary),
 
-    /** Opens the destinations list ([PlaceProject], [PlaceFiles], [PlaceSettings]). */
+    /** Opens the destinations list ([PlaceProject], [PlaceGit], [PlaceFiles], [PlaceSettings], [Deploy]). */
     Places("Places", OrbEmphasis.Secondary),
 
     /** Destination: the Project screen. */
@@ -37,6 +37,12 @@ internal enum class OrbAction(val label: String, val emphasis: OrbEmphasis) {
 
     /** Destination: Settings. */
     PlaceSettings("Settings", OrbEmphasis.Primary),
+
+    /** Starts a deploy (the Offer). Listed with the destinations: it is where the rail's Deploy went. */
+    Deploy("Deploy", OrbEmphasis.Primary),
+
+    /** The prompt input with attachments. Reached by long-pressing the orb, never listed itself. */
+    PromptWithFiles("Prompt with files", OrbEmphasis.Hero),
 
     /** Approves the pending edit and reloads. */
     ApproveReload("Approve & reload", OrbEmphasis.Hero),
@@ -87,8 +93,7 @@ internal data class OrbContext(
 )
 
 /**
- * The orb's buttons for [context], Hero first, or none: an empty list means the orb has nothing
- * pertinent to offer and is not drawn.
+ * The orb's buttons for [context], Hero first. Never empty: with no preview the orb offers only Places.
  *
  * Rows of the spec's context table, in precedence order: off the preview ("In Projects / Source /
  * Keys"), selecting (inferred), the destinations list, edit awaiting review, missing key, region
@@ -97,13 +102,19 @@ internal data class OrbContext(
  * unshipped" (no such build state exists to key on), and full-screen chat's orb (the orb is hidden at FULL).
  */
 internal fun orbActions(context: OrbContext): List<OrbAction> = when {
-    !context.hasPreview -> emptyList()
+    // No preview to act on, but the destinations stay reachable (the rail's job): a project with no
+    // index.html must still reach Files, Git and Settings to be inspected or repaired.
+    !context.hasPreview ->
+        if (context.placesOpen) {
+            listOf(OrbAction.PlaceProject, OrbAction.PlaceGit, OrbAction.PlaceFiles, OrbAction.PlaceSettings, OrbAction.Deploy)
+        } else listOf(OrbAction.Places)
     !context.previewShown -> listOf(OrbAction.BackToPreview)
     context.selecting -> listOf(OrbAction.StopSelecting)
-    context.placesOpen -> listOf(OrbAction.PlaceProject, OrbAction.PlaceGit, OrbAction.PlaceFiles, OrbAction.PlaceSettings)
+    context.placesOpen -> listOf(OrbAction.PlaceProject, OrbAction.PlaceGit, OrbAction.PlaceFiles, OrbAction.PlaceSettings, OrbAction.Deploy)
     context.reviewPending ->
         if (context.canReject) listOf(OrbAction.ApproveReload, OrbAction.Reject) else listOf(OrbAction.ApproveReload)
-    context.missingKey -> listOf(OrbAction.GoToKey)
+    // Places stays reachable: an optional AI provider's missing key must not lock navigation.
+    context.missingKey -> listOf(OrbAction.GoToKey, OrbAction.Places)
     // The orb itself is the prompt input while it is open, so Prompt is not offered beside it.
     else -> orbRestActions(context).filter { !(context.promptOpen && it == OrbAction.Prompt) }
 }

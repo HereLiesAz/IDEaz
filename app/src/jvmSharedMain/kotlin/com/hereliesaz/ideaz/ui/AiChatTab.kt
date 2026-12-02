@@ -15,8 +15,6 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
-import com.hereliesaz.aznavrail.AzButton
-import com.hereliesaz.aznavrail.model.AzButtonShape
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.hereliesaz.ideaz.ai.ChatMessage
@@ -88,10 +86,10 @@ fun AiChatTab(
                             Text(message, style = MaterialTheme.typography.bodySmall)
                             if (mentionsSettings(message)) {
                                 Spacer(Modifier.height(8.dp))
-                                AzButton(
+                                IdeButton(
                                     onClick = { viewModel.requestOpenSettings() },
                                     text = "Open Settings",
-                                    shape = AzButtonShape.RECTANGLE,
+                                    shape = IdeButtonShape.RECTANGLE,
                                 )
                             }
                         }
@@ -215,37 +213,37 @@ internal fun EditReviewCard(state: EditReviewState, viewModel: MainViewModel) {
             }
             if (state.restoreConflict && state.status != EditReviewStatus.PROCESSING) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AzButton(
+                    IdeButton(
                         onClick = { viewModel.forceRestoreEdit(checkpointId) },
                         text = "Restore anyway",
-                        shape = AzButtonShape.RECTANGLE,
+                        shape = IdeButtonShape.RECTANGLE,
                     )
-                    AzButton(
+                    IdeButton(
                         onClick = { viewModel.keepCurrentFiles(checkpointId) },
                         text = "Keep current files",
-                        shape = AzButtonShape.RECTANGLE,
+                        shape = IdeButtonShape.RECTANGLE,
                     )
                 }
             } else when (state.status) {
                 EditReviewStatus.PENDING -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AzButton(
+                    IdeButton(
                         onClick = { viewModel.approveEdit(checkpointId) },
                         text = if (review.validationErrors.isEmpty()) "Approve & reload" else "Recheck files",
-                        shape = AzButtonShape.RECTANGLE,
+                        shape = IdeButtonShape.RECTANGLE,
                     )
                     if (review.rollbackAllowed) {
-                        AzButton(
+                        IdeButton(
                             onClick = { viewModel.rejectEdit(checkpointId) },
                             text = "Reject",
-                            shape = AzButtonShape.RECTANGLE,
+                            shape = IdeButtonShape.RECTANGLE,
                         )
                     }
                 }
                 EditReviewStatus.APPROVED -> if (review.rollbackAllowed) {
-                    AzButton(
+                    IdeButton(
                         onClick = { viewModel.undoEdit(checkpointId) },
                         text = "Undo edit",
-                        shape = AzButtonShape.RECTANGLE,
+                        shape = IdeButtonShape.RECTANGLE,
                     )
                 }
                 EditReviewStatus.PROCESSING -> Unit
@@ -312,7 +310,7 @@ private fun ChatBubble(msg: ChatMessage, fallbackProviderDisplayName: String, on
             }
             if (msg.isError && mentionsSettings(msg.content)) {
                 Spacer(Modifier.height(4.dp))
-                AzButton(onClick = onOpenSettings, text = "Open Settings", shape = AzButtonShape.RECTANGLE)
+                IdeButton(onClick = onOpenSettings, text = "Open Settings", shape = IdeButtonShape.RECTANGLE)
             }
         }
     }
