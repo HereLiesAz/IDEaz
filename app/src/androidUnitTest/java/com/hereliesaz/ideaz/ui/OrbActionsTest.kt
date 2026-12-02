@@ -54,9 +54,13 @@ class OrbActionsTest {
     }
 
     @Test
-    fun withNoPreviewThereIsNothingToOfferSoTheOrbIsNotDrawn() {
-        assertTrue(orbActions(ctx(hasPreview = false)).isEmpty())
-        assertTrue(orbActions(ctx(hasPreview = false, previewShown = false)).isEmpty())
+    fun withNoPreviewTheOrbOffersOnlyPlacesSoFilesAndGitStayReachable() {
+        assertEquals(listOf(OrbAction.Places), orbActions(ctx(hasPreview = false)))
+        assertEquals(listOf(OrbAction.Places), orbActions(ctx(hasPreview = false, previewShown = false)))
+        assertEquals(
+            listOf(OrbAction.PlaceProject, OrbAction.PlaceGit, OrbAction.PlaceFiles, OrbAction.PlaceSettings, OrbAction.Deploy),
+            orbActions(ctx(hasPreview = false, placesOpen = true)),
+        )
     }
 
     @Test

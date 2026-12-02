@@ -93,8 +93,7 @@ internal data class OrbContext(
 )
 
 /**
- * The orb's buttons for [context], Hero first, or none: an empty list means the orb has nothing
- * pertinent to offer and is not drawn.
+ * The orb's buttons for [context], Hero first. Never empty: with no preview the orb offers only Places.
  *
  * Rows of the spec's context table, in precedence order: off the preview ("In Projects / Source /
  * Keys"), selecting (inferred), the destinations list, edit awaiting review, missing key, prompt
@@ -103,7 +102,12 @@ internal data class OrbContext(
  * unshipped" (no such build state exists to key on), and full-screen chat's orb (the orb is hidden at FULL).
  */
 internal fun orbActions(context: OrbContext): List<OrbAction> = when {
-    !context.hasPreview -> emptyList()
+    // No preview to act on, but the destinations stay reachable (the rail's job): a project with no
+    // index.html must still reach Files, Git and Settings to be inspected or repaired.
+    !context.hasPreview ->
+        if (context.placesOpen) {
+            listOf(OrbAction.PlaceProject, OrbAction.PlaceGit, OrbAction.PlaceFiles, OrbAction.PlaceSettings, OrbAction.Deploy)
+        } else listOf(OrbAction.Places)
     !context.previewShown -> listOf(OrbAction.BackToPreview)
     context.selecting -> listOf(OrbAction.StopSelecting)
     context.placesOpen -> listOf(OrbAction.PlaceProject, OrbAction.PlaceGit, OrbAction.PlaceFiles, OrbAction.PlaceSettings, OrbAction.Deploy)

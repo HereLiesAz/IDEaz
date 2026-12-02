@@ -244,9 +244,9 @@ private fun ExpandedContent(
 
     val bottomBufferHeight = screenHeight * 0.075f
 
-    // imePadding: the keyboard's top edge is the sheet's effective bottom, so the chat input (the last
-    // row) rides it rather than sitting under it.
-    Column(modifier = Modifier.fillMaxSize().imePadding()) {
+    // No imePadding here: IdeSheetHost already raises the sheet by the keyboard and pads its content by
+    // the same inset, so the keyboard is accounted for exactly once.
+    Column(modifier = Modifier.fillMaxSize()) {
         Row(
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),

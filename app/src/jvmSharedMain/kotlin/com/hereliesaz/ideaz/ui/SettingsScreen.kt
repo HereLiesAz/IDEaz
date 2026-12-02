@@ -331,7 +331,8 @@ fun SettingsScreen(
                     val saved = settingsViewModel.saveSigningCredentials(keystorePass, keyAlias, keyPass)
                     platform.notifier.show(if (saved) "Signing config saved" else withCredentialError("Signing config save failed", settingsViewModel.lastCredentialError))
                 },
-                submitButtonContent = { Text("Save") }
+                submitButtonContent = { Text("Save") },
+                allowBlank = true
             )
             Spacer(modifier = Modifier.height(8.dp))
             IdeButton(
@@ -618,6 +619,7 @@ private fun AivePairingSection(settingsViewModel: SettingsViewModel) {
                 }
             },
             submitButtonContent = { Text("Save") },
+            allowBlank = true,
         )
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -693,6 +695,7 @@ private fun FreeProviderKeyRow(
             secret = true,
             onSubmit = { onSave(key) },
             submitButtonContent = { Text("Save") },
+            allowBlank = true,
         )
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -746,6 +749,7 @@ private fun StoreModelsSection(settingsViewModel: SettingsViewModel, onOpenAzpha
                     platform.notifier.show(if (saved) "${llm.name} key saved" else withCredentialError("${llm.name} key could not be saved", settingsViewModel.lastCredentialError), long = !saved)
                 },
                 submitButtonContent = { Text("Save") },
+                allowBlank = true,
             )
         }
     }
@@ -780,7 +784,8 @@ private fun ApiKeyRow(
         hint = hint,
         secret = secret,
         onSubmit = { onSave() },
-        submitButtonContent = { Text("Save") }
+        submitButtonContent = { Text("Save") },
+        allowBlank = true
     )
     if (getKeyUrl != null) {
         IdeButton(

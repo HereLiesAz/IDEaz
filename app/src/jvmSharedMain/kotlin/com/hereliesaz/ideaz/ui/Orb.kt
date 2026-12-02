@@ -131,7 +131,12 @@ internal fun OrbShell(
             content = {
                 // Always emits a node, empty when closed: the measure block below counts on two children.
                 OrbPanel(state, actions, onAction, onSubmitPrompt)
-                OrbFace(state, rtl, currentBounds)
+                OrbFace(
+                    state, rtl, currentBounds,
+                    onLongPress = if (OrbAction.Prompt in actions) {
+                        { onAction(OrbAction.PromptWithFiles) }
+                    } else null,
+                )
             },
             modifier = Modifier.fillMaxSize(),
         ) { measurables, layoutConstraints ->
@@ -162,13 +167,14 @@ internal fun OrbShell(
     }
 }
 
-/** The circle itself: two dots (the app's mark), draggable, and a tap toggles the panel. */
+/** The circle itself: two dots (the app's mark), draggable; a tap toggles the panel, a long press (when Prompt is on offer) opens Prompt with files. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun OrbFace(
     state: OrbState,
     rtl: androidx.compose.runtime.State<Boolean>,
     currentBounds: androidx.compose.runtime.State<OrbBounds>,
+    onLongPress: (() -> Unit)?,
 ) {
     val orbColor = MaterialTheme.colorScheme.background
     val rimColor = MaterialTheme.colorScheme.onBackground
@@ -184,10 +190,12 @@ private fun OrbFace(
                     state.dragBy(drag.toLayoutDelta(rtl.value), currentBounds.value)
                 }
             }
-            .clickable(
+            .combinedClickable(
                 onClickLabel = if (state.expanded) "Close actions" else "Open actions",
+                onLongClickLabel = if (onLongPress != null) OrbAction.PromptWithFiles.label else null,
                 role = Role.Button,
                 onClick = state::toggle,
+                onLongClick = onLongPress,
             ),
         contentAlignment = Alignment.Center,
     ) {

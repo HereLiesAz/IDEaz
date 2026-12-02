@@ -81,6 +81,7 @@ fun IdeButton(
  *
  * Given a [value] it is controlled: the caller owns the text, and [onSubmit] only reports it. Without
  * one the field keeps its own text and clears it after a submit, which is what a chat input wants.
+ * A blank value is not submitted unless [allowBlank] (a credential field, where blank means "remove").
  * Submitting is the keyboard's Send key or the [submitButtonContent] button, when there is one.
  *
  * @param secret hides the text (a password or key).
@@ -98,13 +99,17 @@ fun IdeTextBox(
     leadingIcon: (@Composable () -> Unit)? = null,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     submitButtonContent: (@Composable () -> Unit)? = null,
+    allowBlank: Boolean = false,
 ) {
     var own by remember { mutableStateOf("") }
     val text = value ?: own
     val change = { next: String -> if (value == null) own = next else onValueChange?.invoke(next); Unit }
+    val canSubmit = allowBlank || text.isNotBlank()
     val submit = {
-        onSubmit(text)
-        if (value == null) own = ""
+        if (canSubmit) {
+            onSubmit(text)
+            if (value == null) own = ""
+        }
     }
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         OutlinedTextField(
@@ -122,7 +127,7 @@ fun IdeTextBox(
             modifier = Modifier.weight(1f),
         )
         if (submitButtonContent != null) {
-            TextButton(onClick = submit, enabled = enabled && text.isNotBlank()) { submitButtonContent() }
+            TextButton(onClick = submit, enabled = enabled && canSubmit) { submitButtonContent() }
         }
     }
 }
