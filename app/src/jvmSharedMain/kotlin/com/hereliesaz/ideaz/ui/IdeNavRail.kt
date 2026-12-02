@@ -12,13 +12,10 @@ import com.hereliesaz.aznavrail.model.AzSheetDetent
 private val ideHelpList: Map<String, String> = mapOf(
     "project_settings" to "Open the project's settings and switches.",
     "git" to "Git status, history, and remote actions.",
-    "main" to "IDEaz actions: prompt, build, deploy, mode.",
+    "main" to "IDEaz actions: prompt, build, deploy. Reload, hard reload and select live on the orb.",
     "prompt" to "Open the prompt input to instruct the AI.",
     "build" to "Trigger a build and open the console.",
-    "reload" to "Soft-reload the PWA preview.",
-    "hard_reload" to "Cache-bypassing reload of the PWA preview.",
     "deploy" to "Push the current PWA to its remote host.",
-    "mode_toggle" to "Switch between Interact and Select on the live preview.",
     "file_explorer" to "Browse and open files in the project.",
     "settings" to "App-wide settings: theme, API keys, providers.",
     "help" to "This overlay. Tap any card to expand its full description.",
@@ -28,8 +25,6 @@ fun AzNavHostScope.ideNavRail(
     viewModel: MainViewModel,
     onShowPromptPopup: () -> Unit,
     handleActionClick: (() -> Unit) -> Unit,
-    isIdeVisible: Boolean,
-    onToggleMode: () -> Unit,
     sheetController: AzSheetController,
     showHelp: Boolean = false,
     onDismissHelp: () -> Unit = {},
@@ -68,8 +63,8 @@ fun AzNavHostScope.ideNavRail(
     azTheme(
         // Borderless: no item carries an outline. AzNavRail never draws the
         // border ring for a borderless shape, active or not, so an item that
-        // *should* show an outline while active (the mode_toggle "Select"
-        // item below) has to switch its own `shape` per-item instead.
+        // should show an outline while active (Project, Settings) switches its
+        // own `shape` per-item instead (see shapeFor).
         defaultShape = AzButtonShape.NONE,
         headerIconShape = AzHeaderIconShape.NONE,
         // The app palette is monochrome, so the active rail item is otherwise
@@ -132,29 +127,6 @@ fun AzNavHostScope.ideNavRail(
     )
 
     azRailSubItem(
-        id = "reload",
-        hostId = "main",
-        text = "Reload",
-        color = railItemColor,
-        onClick = {
-            handleActionClick {
-                viewModel.triggerWebReload()
-            }
-        }
-    )
-    azRailSubItem(
-        id = "hard_reload",
-        hostId = "main",
-        text = "Hard Reload",
-        color = railItemColor,
-        onClick = {
-            handleActionClick {
-                viewModel.triggerWebHardReload()
-            }
-        }
-    )
-
-    azRailSubItem(
         id = "deploy",
         hostId = "main",
         text = "Deploy",
@@ -162,24 +134,6 @@ fun AzNavHostScope.ideNavRail(
         onClick = {
             handleActionClick {
                 viewModel.requestDeploy()
-            }
-        }
-    )
-
-    azRailSubToggle(
-        id = "mode_toggle",
-        hostId = "main",
-        isChecked = isIdeVisible,
-        toggleOnText = "Interact",
-        toggleOffText = "Select",
-        color = railItemColor,
-        // Borderless while "Interact" (the default mode); switches to a
-        // bordered shape only while toggled to "Select" (isIdeVisible ==
-        // false), so the outline appears exactly when Select mode is active.
-        shape = if (isIdeVisible) AzButtonShape.NONE else AzButtonShape.RECTANGLE,
-        onClick = {
-            handleActionClick {
-                onToggleMode()
             }
         }
     )

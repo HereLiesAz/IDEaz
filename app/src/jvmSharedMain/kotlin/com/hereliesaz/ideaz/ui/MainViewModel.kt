@@ -1392,15 +1392,13 @@ class MainViewModel(
      * The Jules API key is only required if the user has explicitly assigned
      * Jules to one of the AI task slots (Phase 2 territory).
      */
-    fun checkRequiredKeys(): List<String> {
+    fun checkRequiredKeys(assignment: String = SettingsViewModel.KEY_AI_ASSIGNMENT_DEFAULT): List<String> {
         val missing = mutableListOf<String>()
         // A GitHub token is deliberately NOT required here. You can scaffold a
         // project, edit it with the AI, and see it running with no GitHub account
         // at all; the token is only needed to publish (see deployWebProject).
 
-        val defaultModel = AiModels.findById(
-            settingsViewModel.getAiAssignment(SettingsViewModel.KEY_AI_ASSIGNMENT_DEFAULT)
-        )
+        val defaultModel = AiModels.findById(settingsViewModel.getAiAssignment(assignment))
         if (defaultModel != null &&
             defaultModel.requiredKey.isNotEmpty() &&
             settingsViewModel.getApiKey(defaultModel.requiredKey).isNullOrBlank()

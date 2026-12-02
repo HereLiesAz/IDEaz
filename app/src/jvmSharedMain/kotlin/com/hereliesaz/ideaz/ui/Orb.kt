@@ -4,7 +4,10 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -38,6 +41,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
@@ -53,6 +57,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.hereliesaz.ideaz.ui.theme.railActiveColor
+import compose.conveyance.LocalConveyGrammar
 import kotlin.math.roundToInt
 
 /** The orb's diameter. */
@@ -63,6 +68,9 @@ internal val ORB_MARGIN = 16.dp
 
 /** The gap between the orb and its panel. */
 private val ORB_PANEL_GAP = 8.dp
+
+/** How far below its resting place the panel starts when it opens. */
+private val ORB_PANEL_RISE = 12.dp
 
 /** The widest the panel gets. */
 private val ORB_PANEL_MAX_WIDTH = 280.dp
@@ -208,8 +216,17 @@ private fun OrbPanel(
 ) {
     Box {
         if (!state.expanded) return@Box
+        // The panel is content that came to the user (they did not navigate): the grammar's "reveal".
+        val reveal = remember { Animatable(0f) }
+        val grammar = LocalConveyGrammar.current
+        val riseDp = with(LocalDensity.current) { ORB_PANEL_RISE.toPx() }
+        LaunchedEffect(Unit) { reveal.animateTo(1f, grammar["reveal"]) }
         Column(
             Modifier
+                .graphicsLayer {
+                    alpha = reveal.value.coerceIn(0f, 1f)
+                    translationY = (1f - reveal.value) * riseDp
+                }
                 .background(MaterialTheme.colorScheme.background, RoundedCornerShape(16.dp))
                 .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(16.dp))
                 .verticalScroll(rememberScrollState())
@@ -217,7 +234,10 @@ private fun OrbPanel(
             verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
         ) {
             if (state.promptOpen) OrbPromptField(onSubmitPrompt)
-            actions.forEach { OrbButton(it, onClick = { onAction(it) }) }
+            actions.forEach { action ->
+                val long = action.longPress
+                OrbButton(action, onClick = { onAction(action) }, onLongClick = long?.let { { onAction(it) } })
+            }
         }
     }
 }
@@ -254,9 +274,32 @@ private fun OrbPromptField(onSubmit: (String) -> Unit) {
     ) { Text("Send") }
 }
 
-/** Hero: filled amber. Primary: white outline. Secondary: grey outline (spec, "Visual language"). */
+/**
+ * Hero: filled amber. Primary: white outline. Secondary: grey outline (spec, "Visual language").
+ * A button with a [OrbAction.longPress] is drawn by hand: a Material button consumes the press, so
+ * it cannot also tell a long press.
+ */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun OrbButton(action: OrbAction, onClick: () -> Unit) {
+private fun OrbButton(action: OrbAction, onClick: () -> Unit, onLongClick: (() -> Unit)? = null) {
+    if (onLongClick != null) {
+        val shape = RoundedCornerShape(50)
+        Box(
+            Modifier
+                .heightIn(min = ORB_BUTTON_MIN_HEIGHT).width(240.dp)
+                .clip(shape)
+                .border(1.dp, MaterialTheme.colorScheme.outline, shape)
+                .combinedClickable(
+                    onClickLabel = action.label,
+                    onLongClickLabel = action.longPress?.label,
+                    role = Role.Button,
+                    onClick = onClick,
+                    onLongClick = onLongClick,
+                ),
+            contentAlignment = Alignment.Center,
+        ) { Text(action.label, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        return
+    }
     val modifier = Modifier.heightIn(min = ORB_BUTTON_MIN_HEIGHT).width(240.dp)
     when (action.emphasis) {
         OrbEmphasis.Hero -> Button(

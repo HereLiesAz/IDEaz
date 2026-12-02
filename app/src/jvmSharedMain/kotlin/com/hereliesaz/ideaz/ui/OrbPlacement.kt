@@ -87,6 +87,16 @@ internal class OrbState {
     var promptOpen: Boolean by mutableStateOf(false)
         private set
 
+    /** Whether the destinations list is showing in the panel. Only meaningful while [expanded]. */
+    var placesOpen: Boolean by mutableStateOf(false)
+        private set
+
+    /** Show the destinations list in the (open) panel. */
+    fun openPlaces() {
+        expanded = true
+        placesOpen = true
+    }
+
     /** Open the panel if closed, close it (and the prompt input) if open. */
     fun toggle() {
         if (expanded) collapse() else expanded = true
@@ -96,6 +106,7 @@ internal class OrbState {
     fun collapse() {
         expanded = false
         promptOpen = false
+        placesOpen = false
     }
 
     /** Show the prompt input in the (open) panel. */

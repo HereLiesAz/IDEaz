@@ -14,12 +14,21 @@ class OrbActionsTest {
         previewShown: Boolean = true,
         selecting: Boolean = false,
         promptOpen: Boolean = false,
-    ) = OrbContext(hasPreview, previewShown, selecting, promptOpen)
+        placesOpen: Boolean = false,
+        reviewPending: Boolean = false,
+        canReject: Boolean = true,
+        elementSelected: Boolean = false,
+        missingKey: Boolean = false,
+        sheetExpanded: Boolean = false,
+    ) = OrbContext(
+        hasPreview, previewShown, selecting, promptOpen,
+        placesOpen, reviewPending, canReject, elementSelected, missingKey, sheetExpanded,
+    )
 
     @Test
     fun atRestOnThePreviewTheOrbOffersPromptSelectReload() {
         assertEquals(
-            listOf(OrbAction.Prompt, OrbAction.Select, OrbAction.Reload),
+            listOf(OrbAction.Prompt, OrbAction.Select, OrbAction.Reload, OrbAction.Places),
             orbActions(ctx()),
         )
     }
@@ -54,6 +63,9 @@ class OrbActionsTest {
     fun theHeroComesFirstAndThereIsNeverMoreThanOne() {
         val contexts = listOf(
             ctx(), ctx(promptOpen = true), ctx(selecting = true), ctx(previewShown = false),
+            ctx(placesOpen = true), ctx(reviewPending = true), ctx(reviewPending = true, canReject = false),
+            ctx(elementSelected = true), ctx(missingKey = true), ctx(sheetExpanded = true),
+            ctx(sheetExpanded = true, elementSelected = true),
         )
         for (c in contexts) {
             val offered = orbActions(c)
@@ -61,6 +73,111 @@ class OrbActionsTest {
             val heroAt = offered.indexOfFirst { it.emphasis == OrbEmphasis.Hero }
             assertTrue(heroAt <= 0)
         }
+    }
+
+    @Test
+    fun aPendingEditOwnsTheAmberButtonAndMayBeRejectedWhenRollbackIsAllowed() {
+        assertEquals(listOf(OrbAction.ApproveReload, OrbAction.Reject), orbActions(ctx(reviewPending = true)))
+        assertEquals(
+            listOf(OrbAction.ApproveReload),
+            orbActions(ctx(reviewPending = true, canReject = false)),
+        )
+    }
+
+    @Test
+    fun aPendingEditOutranksAMissingKeyAndASelection() {
+        assertEquals(
+            listOf(OrbAction.ApproveReload, OrbAction.Reject),
+            orbActions(ctx(reviewPending = true, missingKey = true, elementSelected = true)),
+        )
+    }
+
+    @Test
+    fun aMissingKeyOffersOnlyTheWayToIt() {
+        assertEquals(listOf(OrbAction.GoToKey), orbActions(ctx(missingKey = true)))
+        assertEquals(listOf(OrbAction.GoToKey), orbActions(ctx(missingKey = true, promptOpen = true)))
+    }
+
+    @Test
+    fun aSelectedElementOffersPromptReselectClear() {
+        assertEquals(
+            listOf(OrbAction.Prompt, OrbAction.Reselect, OrbAction.Clear),
+            orbActions(ctx(elementSelected = true)),
+        )
+        // With the input already open it is the prompt-open row (Select), as the spec's table has it.
+        assertEquals(listOf(OrbAction.Select), orbActions(ctx(elementSelected = true, promptOpen = true)))
+    }
+
+    @Test
+    fun placesListsTheFourDestinationsAndNoHero() {
+        val offered = orbActions(ctx(placesOpen = true))
+        assertEquals(
+            listOf(OrbAction.PlaceProject, OrbAction.PlaceGit, OrbAction.PlaceFiles, OrbAction.PlaceSettings),
+            offered,
+        )
+        assertEquals(0, offered.count { it.emphasis == OrbEmphasis.Hero })
+    }
+
+    @Test
+    fun anExpandedSheetDropsPromptAndOffersSelectAndPlaces() {
+        assertEquals(listOf(OrbAction.Select, OrbAction.Places), orbActions(ctx(sheetExpanded = true)))
+        assertEquals(
+            listOf(OrbAction.Reselect, OrbAction.Clear),
+            orbActions(ctx(sheetExpanded = true, elementSelected = true)),
+        )
+    }
+
+    @Test
+    fun anExpandedSheetDoesNotHideAPendingEditOrAMissingKey() {
+        assertEquals(
+            listOf(OrbAction.ApproveReload, OrbAction.Reject),
+            orbActions(ctx(sheetExpanded = true, reviewPending = true)),
+        )
+        assertEquals(listOf(OrbAction.GoToKey), orbActions(ctx(sheetExpanded = true, missingKey = true)))
+    }
+
+    @Test
+    fun onlyReloadHasALongPressAndItIsHardReload() {
+        assertEquals(OrbAction.HardReload, OrbAction.Reload.longPress)
+        for (a in OrbAction.entries.filter { it != OrbAction.Reload }) assertEquals(null, a.longPress)
+        assertFalse(orbActions(ctx()).contains(OrbAction.HardReload))
+    }
+
+    @Test
+    fun theOrbStateOpensPlacesAndCollapseClosesThem() {
+        val state = OrbState()
+        state.openPlaces()
+        assertTrue(state.expanded)
+        assertTrue(state.placesOpen)
+        state.collapse()
+        assertFalse(state.expanded)
+        assertFalse(state.placesOpen)
+    }
+
+    @Test
+    fun aDraggedRegionIsAnsweredByItsCentreInEitherDirection() {
+        // Corners (10,20) and (110,60): centre (60,40). Reversed corners give the same centre.
+        assertEquals(Offset(60f, 40f), selectionPoint(Offset(10f, 20f), Offset(110f, 60f)))
+        assertEquals(Offset(60f, 40f), selectionPoint(Offset(110f, 60f), Offset(10f, 20f)))
+        // A tap is a zero-size region: its own centre.
+        assertEquals(Offset(7f, 9f), selectionPoint(Offset(7f, 9f), Offset(7f, 9f)))
+    }
+
+    @Test
+    fun aDragInAnyDirectionYieldsAnUprightRectangle() {
+        // Dragged up and left from (110,60) to (10,20): left 10, top 20, right 110, bottom 60.
+        val r = selectionRect(Offset(110f, 60f), Offset(10f, 20f))
+        assertEquals(10f, r.left); assertEquals(20f, r.top)
+        assertEquals(110f, r.right); assertEquals(60f, r.bottom)
+        assertEquals(100f, r.width); assertEquals(40f, r.height)
+        // Down-left: (110,20) to (10,60) gives the same rectangle.
+        assertEquals(r, selectionRect(Offset(110f, 20f), Offset(10f, 60f)))
+    }
+
+    @Test
+    fun theMissingKeyCheckAsksAboutTheAssignmentPromptWillUse() {
+        assertEquals("ai_assignment_overlay", orbPromptAssignment(elementSelected = true))
+        assertEquals("ai_assignment_contextless", orbPromptAssignment(elementSelected = false))
     }
 
     @Test

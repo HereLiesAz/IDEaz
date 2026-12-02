@@ -6,6 +6,8 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -39,6 +41,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+/** The tallest the inline review card gets on a log tab before it scrolls. */
+private val REVIEW_MAX_HEIGHT = 280.dp
+
+/** Index of Chat in the sheet's tab row. */
+private const val CHAT_TAB = 5
+
 @Composable
 fun IdeBottomSheet(
     controller: AzSheetController,
@@ -60,6 +68,11 @@ fun IdeBottomSheet(
 
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     val tabs = listOf("All", "Build", "Git", "AI", "System", "Chat")
+    // The sheet grows until chat takes the screen: arriving at FULL lands on Chat. The tabs stay
+    // switchable, so the log is one tap away.
+    LaunchedEffect(detent == AzSheetDetent.FULL) {
+        if (detent == AzSheetDetent.FULL) selectedTab = CHAT_TAB
+    }
 
     val baseMessages = when (selectedTab) {
         1 -> pureBuildLog
@@ -216,7 +229,9 @@ private fun ExpandedContent(
 
     val bottomBufferHeight = screenHeight * 0.075f
 
-    Column(modifier = Modifier.fillMaxSize()) {
+    // imePadding: the keyboard's top edge is the sheet's effective bottom, so the chat input (the last
+    // row) rides it rather than sitting under it.
+    Column(modifier = Modifier.fillMaxSize().imePadding()) {
         SecondaryTabRow(
             selectedTabIndex = selectedTab,
             containerColor = MaterialTheme.colorScheme.surface,
@@ -241,7 +256,7 @@ private fun ExpandedContent(
             }
         }
 
-        if (selectedTab == 5) {
+        if (selectedTab == CHAT_TAB) {
             AiChatTab(
                 messages = chatMessages,
                 failure = chatFailure,
@@ -252,6 +267,18 @@ private fun ExpandedContent(
             )
             Spacer(modifier = Modifier.height(bottomBufferHeight))
             return@Column
+        }
+
+        // An edit awaiting a decision is a row in the log, not only in Chat: approvals are inline.
+        editReview?.let { state ->
+            // Bounded and scrollable: a long diff must not push Approve/Reject and the log off the sheet.
+            Box(
+                Modifier.fillMaxWidth().heightIn(max = REVIEW_MAX_HEIGHT)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 4.dp)
+            ) {
+                EditReviewCard(state, viewModel)
+            }
         }
 
         // Filter + action row for log tabs.

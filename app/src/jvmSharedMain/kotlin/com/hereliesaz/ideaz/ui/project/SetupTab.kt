@@ -31,7 +31,6 @@ fun ProjectSetupTab(
     onCheckRequirements: () -> Boolean,
     isCreateMode: Boolean,
     onCreateModeChanged: (Boolean) -> Unit,
-    onNavigateToTab: (String) -> Unit,
 ) {
     val currentAppNameState by settingsViewModel.currentAppName.collectAsState()
     val loadingProgress by viewModel.loadingProgress.collectAsState()
@@ -63,37 +62,6 @@ fun ProjectSetupTab(
 
     LazyColumn(modifier = Modifier.fillMaxSize().padding(16.dp)) {
         item {
-            Text("Project Actions", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onBackground)
-            Spacer(Modifier.height(8.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                AzButton(
-                    modifier = Modifier.weight(1f),
-                    onClick = { onCreateModeChanged(true) },
-                    text = "Create",
-                    shape = AzButtonShape.RECTANGLE,
-                    enabled = !isBusy && !isCreateMode
-                )
-                AzButton(
-                    modifier = Modifier.weight(1f),
-                    onClick = { onNavigateToTab("Clone") },
-                    text = "Clone",
-                    shape = AzButtonShape.RECTANGLE,
-                    enabled = !isBusy
-                )
-                AzButton(
-                    modifier = Modifier.weight(1f),
-                    onClick = { onNavigateToTab("Load") },
-                    text = "Load",
-                    shape = AzButtonShape.RECTANGLE,
-                    enabled = !isBusy
-                )
-            }
-            Spacer(modifier = Modifier.height(24.dp))
-
             val headerText = if (isCreateMode) "Create New Project" else "Project Configuration"
             Text(headerText, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onBackground)
             Spacer(Modifier.height(16.dp))
