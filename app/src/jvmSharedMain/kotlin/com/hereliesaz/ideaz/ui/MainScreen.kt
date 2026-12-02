@@ -241,8 +241,8 @@ private fun MainScreenContent(viewModel: MainViewModel) {
                         onDismiss = { viewModel.dismissDeploy() },
                         modifier = Modifier
                             .align(Alignment.BottomEnd)
-                            // Above the orb's home corner, so the orb does not cover the Offer's buttons.
-                            .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp + ORB_SIZE + 8.dp + sheetClearance(sheetDetent, screenHeight)),
+                            // Above the orb's home corner (unless the orb is hidden), so the orb does not cover the buttons.
+                            .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp + orbReservation(sheetDetent == AzSheetDetent.FULL) + sheetClearance(sheetDetent, screenHeight)),
                     )
                 }
             }
