@@ -155,7 +155,7 @@ Overlay transparent in Preview, opaque in Settings. Every change passes the `AGE
    sum, until step 6), hidden at the sheet's FULL detent and whenever it cannot fit above the sheet. It stays where it is dropped; `OrbState.returnHome()` exists and is tested
    but has no caller yet, since "returns home afterwards" needs an act to follow (step 5's Select
    drag). The Deploy Offer now sits above the orb's home corner. Not verified on a device: keyboard
-   insets, layering over the sheet, drag feel. Motion is not through `ConveyGrammar` (step 2).
+   insets, layering over the sheet, drag feel. The panel's entrance is the grammar's "reveal" (`LocalConveyGrammar`); no other orb motion (drag return, close, button states) goes through it.
 5. Orb contents, **done except as listed** (`OrbActions.kt`, `Orb.kt`, `SelectionOverlay.kt`): tapping the
    orb opens a panel of contextual buttons, Hero first, chosen by `orbActions` in this precedence:
    off the preview, Back to preview; selecting, Stop selecting (inferred); Places open, Project /
@@ -171,7 +171,7 @@ Overlay transparent in Preview, opaque in Settings. Every change passes the `AGE
    Project / Files / Settings (the spec never defines it; chosen); "Build failed" and "Build current
    and unshipped" rows (no such build state exists); Undo edit stays inline in the sheet (step 7);
    Prompt attachments (the rail's Prompt popup keeps them). Buttons are plain Material, not convey,
-   and motion is not through `ConveyGrammar` (step 2). Not verified on a device: panel placement,
+   and only the panel's entrance goes through `ConveyGrammar` ("reveal"). Not verified on a device: panel placement,
    keyboard behaviour, drag-vs-tap feel, long-press feel.
 6. Sheet rides the keyboard; chat takeover; orb drops Prompt: **partly done**. `IdeBottomSheet`'s
    expanded column has `imePadding()`, so the chat input rides the keyboard's top edge (the sheet

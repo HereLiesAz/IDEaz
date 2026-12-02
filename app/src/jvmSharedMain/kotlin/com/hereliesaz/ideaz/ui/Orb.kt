@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -40,6 +41,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
@@ -55,6 +57,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.hereliesaz.ideaz.ui.theme.railActiveColor
+import compose.conveyance.LocalConveyGrammar
 import kotlin.math.roundToInt
 
 /** The orb's diameter. */
@@ -65,6 +68,9 @@ internal val ORB_MARGIN = 16.dp
 
 /** The gap between the orb and its panel. */
 private val ORB_PANEL_GAP = 8.dp
+
+/** How far below its resting place the panel starts when it opens. */
+private val ORB_PANEL_RISE = 12.dp
 
 /** The widest the panel gets. */
 private val ORB_PANEL_MAX_WIDTH = 280.dp
@@ -210,8 +216,17 @@ private fun OrbPanel(
 ) {
     Box {
         if (!state.expanded) return@Box
+        // The panel is content that came to the user (they did not navigate): the grammar's "reveal".
+        val reveal = remember { Animatable(0f) }
+        val grammar = LocalConveyGrammar.current
+        val riseDp = with(LocalDensity.current) { ORB_PANEL_RISE.toPx() }
+        LaunchedEffect(Unit) { reveal.animateTo(1f, grammar["reveal"]) }
         Column(
             Modifier
+                .graphicsLayer {
+                    alpha = reveal.value.coerceIn(0f, 1f)
+                    translationY = (1f - reveal.value) * riseDp
+                }
                 .background(MaterialTheme.colorScheme.background, RoundedCornerShape(16.dp))
                 .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(16.dp))
                 .verticalScroll(rememberScrollState())
