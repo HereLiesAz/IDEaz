@@ -75,6 +75,7 @@ private fun MainScreenContent(viewModel: MainViewModel) {
 
     val deployUi by viewModel.deployUi.collectAsState()
     val sheetDetent by sheetController.detentFlow.collectAsState()
+    val orbState = remember { OrbState() }
 
     // The first-deploy disclosure is what the tap consents to, so it must be readable: bring a
     // tall console down to PEEK when it appears, rather than leave it above a sliver of room.
@@ -240,9 +241,16 @@ private fun MainScreenContent(viewModel: MainViewModel) {
                         onDismiss = { viewModel.dismissDeploy() },
                         modifier = Modifier
                             .align(Alignment.BottomEnd)
-                            .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp + sheetClearance(sheetDetent, screenHeight)),
+                            // Above the orb's home corner, so the orb does not cover the Offer's buttons.
+                            .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp + ORB_SIZE + 8.dp + sheetClearance(sheetDetent, screenHeight)),
                     )
                 }
+            }
+
+            // The orb (spec step 4): last onscreen layer so it draws above the selection overlay and
+            // the Deploy Offer; the layer handles no taps, so only the orb itself catches touches.
+            onscreen {
+                OrbShell(state = orbState, sheetClearance = sheetClearance(sheetDetent, screenHeight))
             }
 
             // Console bottom sheet uses the AzNavHostScope DSL form. Per

@@ -142,13 +142,18 @@ Overlay transparent in Preview, opaque in Settings. Every change passes the `AGE
    (pinned by commit SHA in `libs.versions.toml`) under Kotlin 2.4.21 / Compose 1.12.2; one
    `ConveyOffer` rendered in `MainScreen` as a debug-only probe (replaced by step 3);
    `:app:testDebugUnitTest :app:assembleDebug` passes. convey's `androidResources` fix is
-   convey PR #36 (the pinned SHA is on that branch). Not verified: `conveyance-compose`,
-   wasmJs, iOS, release packaging, and the font — it ships as a Git LFS pointer, so the
-   packaged Azrienoch is not confirmed real.
+   convey PR #36, merged; the pin is now its merge commit. The font is stored as real blobs there
+   (not LFS pointers). Not verified: `conveyance-compose`, wasmJs, iOS, release packaging, and
+   that Azrienoch renders on a device.
 2. Theme, grammar and `ConveySystem` root. No visible change.
 3. Deploy -> Offer (`DeployOffer.kt`, `DeployUi.kt`): done; the dialog and snackbar are gone. The Offer
    sits bottom-end until the orb (step 4) exists; Blocked has no gate escort yet.
-4. Orb shell: drag, clamp above sheet and keyboard, return home.
+4. Orb shell (`Orb.kt`, `OrbPlacement.kt`): done. A draggable, buttonless circle in the last
+   `onscreen` layer, clamped above the sheet and the keyboard (the larger of the two, not their
+   sum, until step 6). It stays where it is dropped; `OrbState.returnHome()` exists and is tested
+   but has no caller yet, since "returns home afterwards" needs an act to follow (step 5's Select
+   drag). The Deploy Offer now sits above the orb's home corner. Not verified on a device: keyboard
+   insets, layering over the sheet, drag feel. Motion is not through `ConveyGrammar` (step 2).
 5. Prompt button -> input; Select drag-to-corner.
 6. Sheet rides the keyboard; chat takeover; orb drops Prompt.
 7. Inline approvals; Reversal for Undo edit.
