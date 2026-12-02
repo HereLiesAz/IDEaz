@@ -1,6 +1,7 @@
 package com.hereliesaz.ideaz.ui
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -120,5 +121,11 @@ class OrbPlacementTest {
     fun aRightToLeftDragFlipsOnlyTheHorizontalDelta() {
         assertEquals(Offset(-30f, 40f), Offset(30f, 40f).toLayoutDelta(rtl = true))
         assertEquals(Offset(30f, 40f), Offset(30f, 40f).toLayoutDelta(rtl = false))
+    }
+
+    @Test
+    fun theOfferReservesRoomForTheOrbUnlessTheOrbIsHiddenAtFullHeight() {
+        assertEquals(64.dp, orbReservation(atFullHeight = false))
+        assertEquals(0.dp, orbReservation(atFullHeight = true))
     }
 }
