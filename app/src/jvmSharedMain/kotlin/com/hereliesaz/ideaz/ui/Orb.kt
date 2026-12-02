@@ -1,5 +1,7 @@
 package com.hereliesaz.ideaz.ui
 
+import androidx.compose.ui.draw.alpha
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -227,9 +229,11 @@ private fun OrbFace(
         OrbPromptPill(orbColor, rimColor, onClose = state::collapse, onSubmit = onSubmitPrompt)
         return
     }
+    val alpha by animateFloatAsState(if (state.faded) ORB_FADED_ALPHA else 1f, label = "orbFade")
     Box(
         Modifier
             .size(ORB_SIZE)
+            .alpha(alpha)
             .clip(CircleShape)
             .background(orbColor)
             .border(2.dp, rimColor, CircleShape)
@@ -243,12 +247,15 @@ private fun OrbFace(
                 onClickLabel = if (state.expanded) "Close actions" else "Open actions",
                 onLongClickLabel = if (onLongPress != null) OrbAction.PromptWithFiles.label else null,
                 role = Role.Button,
-                onClick = onToggle,
-                onLongClick = onLongPress,
+                onClick = { if (!state.faded) onToggle() },
+                onLongClick = onLongPress?.let { long -> { if (!state.faded) long() } },
             ),
         contentAlignment = Alignment.Center,
     ) { OrbDots(rimColor) }
 }
+
+/** How visible the orb is while the user works in the app beneath it. */
+internal const val ORB_FADED_ALPHA = 0.3f
 
 @Composable
 private fun OrbDots(color: Color) {
