@@ -161,8 +161,7 @@ actual fun PlatformPermissionSettings() {
                     )
                 },
                 text = "Open App Info",
-                shape = IdeButtonShape.RECTANGLE,
-                modifier = Modifier.fillMaxWidth()
+                shape = IdeButtonShape.RECTANGLE
             )
             Spacer(modifier = Modifier.height(16.dp))
 

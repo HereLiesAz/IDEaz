@@ -10,12 +10,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.NoteAdd
 import androidx.compose.material.icons.filled.CreateNewFolder
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -97,14 +95,15 @@ fun FileExplorerScreen(
                             shape = IdeButtonShape.RECTANGLE
                         )
                         Spacer(modifier = Modifier.width(8.dp))
-                        TextButton(
+                        IdeButton(
                             onClick = { activeDialog = FileExplorerDialog.Delete(dialog.target) },
-                            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
-                        ) { Text("Delete") }
+                            text = "Delete",
+                            shape = IdeButtonShape.NONE,
+                        )
                     }
                 },
                 dismissButton = {
-                    TextButton(onClick = { activeDialog = null }) { Text("Cancel") }
+                    IdeButton(onClick = { activeDialog = null }, text = "Cancel", shape = IdeButtonShape.NONE)
                 }
             )
         }
@@ -166,9 +165,11 @@ fun FileExplorerScreen(
                     )
                 },
                 dismissButton = {
-                    TextButton(onClick = { activeDialog = null; dialogInput = ""; errorMessage = null }) {
-                        Text("Cancel")
-                    }
+                    IdeButton(
+                        onClick = { activeDialog = null; dialogInput = ""; errorMessage = null },
+                        text = "Cancel",
+                        shape = IdeButtonShape.NONE,
+                    )
                 }
             )
         }
@@ -230,9 +231,11 @@ fun FileExplorerScreen(
                     )
                 },
                 dismissButton = {
-                    TextButton(onClick = { activeDialog = null; dialogInput = ""; errorMessage = null }) {
-                        Text("Cancel")
-                    }
+                    IdeButton(
+                        onClick = { activeDialog = null; dialogInput = ""; errorMessage = null },
+                        text = "Cancel",
+                        shape = IdeButtonShape.NONE,
+                    )
                 }
             )
         }
@@ -249,7 +252,9 @@ fun FileExplorerScreen(
                     )
                 },
                 confirmButton = {
-                    TextButton(
+                    IdeButton(
+                        text = "Delete",
+                        shape = IdeButtonShape.NONE,
                         onClick = {
                             scope.launch {
                                 val ok = withContext(Dispatchers.IO) {
@@ -262,11 +267,10 @@ fun FileExplorerScreen(
                                 if (ok) safeRefresh()
                             }
                         },
-                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
-                    ) { Text("Delete") }
+                    )
                 },
                 dismissButton = {
-                    TextButton(onClick = { activeDialog = null }) { Text("Cancel") }
+                    IdeButton(onClick = { activeDialog = null }, text = "Cancel", shape = IdeButtonShape.NONE)
                 }
             )
         }

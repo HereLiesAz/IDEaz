@@ -3,9 +3,7 @@ package com.hereliesaz.ideaz.ui
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -83,9 +81,7 @@ fun ContextlessChatInput(
                     onMessageSent()
                 }
             },
-            submitButtonContent = {
-                Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Send")
-            }
+            submitLabel = "Send"
         )
         attachments.Row(providerSupportsImages = providerSupportsImages, modifier = Modifier.padding(horizontal = 8.dp))
     }

@@ -280,15 +280,13 @@ fun SettingsScreen(
             IdeButton(
                 onClick = { exportProjectsLauncher.launch("ideaz-projects.zip") },
                 text = "Export Projects",
-                shape = IdeButtonShape.RECTANGLE,
-                modifier = Modifier.fillMaxWidth(),
+                shape = IdeButtonShape.RECTANGLE
             )
             Spacer(modifier = Modifier.height(8.dp))
             IdeButton(
                 onClick = { importProjectsLauncher.launch(arrayOf("application/zip")) },
                 text = "Import Projects",
-                shape = IdeButtonShape.RECTANGLE,
-                modifier = Modifier.fillMaxWidth(),
+                shape = IdeButtonShape.RECTANGLE
             )
 
             Spacer(modifier = Modifier.height(24.dp))
@@ -302,8 +300,7 @@ fun SettingsScreen(
             IdeButton(
                 onClick = { keystorePickerLauncher.launch("*/*") },
                 text = "Select Custom Keystore",
-                shape = IdeButtonShape.RECTANGLE,
-                modifier = Modifier.fillMaxWidth()
+                shape = IdeButtonShape.RECTANGLE
             )
 
             Spacer(modifier = Modifier.height(8.dp))
@@ -331,7 +328,7 @@ fun SettingsScreen(
                     val saved = settingsViewModel.saveSigningCredentials(keystorePass, keyAlias, keyPass)
                     platform.notifier.show(if (saved) "Signing config saved" else withCredentialError("Signing config save failed", settingsViewModel.lastCredentialError))
                 },
-                submitButtonContent = { Text("Save") },
+                submitLabel = "Save",
                 canSubmit = { true }
             )
             Spacer(modifier = Modifier.height(8.dp))
@@ -618,7 +615,7 @@ private fun AivePairingSection(settingsViewModel: SettingsViewModel) {
                     status = error
                 }
             },
-            submitButtonContent = { Text("Save") },
+            submitLabel = "Save",
             canSubmit = { true },
         )
     }
@@ -694,7 +691,7 @@ private fun FreeProviderKeyRow(
             hint = "$label API key",
             secret = true,
             onSubmit = { onSave(key) },
-            submitButtonContent = { Text("Save") },
+            submitLabel = "Save",
             canSubmit = { true },
         )
     }
@@ -748,7 +745,7 @@ private fun StoreModelsSection(settingsViewModel: SettingsViewModel, onOpenAzpha
                     val saved = settingsViewModel.saveString(llm.providerId, key)
                     platform.notifier.show(if (saved) "${llm.name} key saved" else withCredentialError("${llm.name} key could not be saved", settingsViewModel.lastCredentialError), long = !saved)
                 },
-                submitButtonContent = { Text("Save") },
+                submitLabel = "Save",
                 canSubmit = { true },
             )
         }
@@ -784,7 +781,7 @@ private fun ApiKeyRow(
         hint = hint,
         secret = secret,
         onSubmit = { onSave() },
-        submitButtonContent = { Text("Save") },
+        submitLabel = "Save",
         canSubmit = { true }
     )
     if (getKeyUrl != null) {

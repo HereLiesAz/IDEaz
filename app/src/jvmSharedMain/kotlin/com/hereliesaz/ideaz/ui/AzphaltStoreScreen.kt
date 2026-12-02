@@ -139,7 +139,7 @@ fun AzphaltStoreScreen(settingsViewModel: SettingsViewModel) {
                 onValueChange = { query = it },
                 hint = "Search language models",
                 onSubmit = { search() },
-                submitButtonContent = { Text("Search") },
+                submitLabel = "Search",
             )
 
             busy?.let {

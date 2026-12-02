@@ -1,6 +1,5 @@
 package com.hereliesaz.ideaz.ui
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -17,7 +16,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -29,15 +27,26 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.AccountTree
+import androidx.compose.material.icons.filled.AttachFile
+import androidx.compose.material.icons.filled.Autorenew
+import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Chat
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.RestartAlt
+import androidx.compose.material.icons.filled.RocketLaunch
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.VpnKey
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -341,12 +350,29 @@ private sealed interface OrbGlyph {
     data object DottedSquare : OrbGlyph
 }
 
-private fun OrbAction.glyph(): OrbGlyph? = when (this) {
-    OrbAction.Prompt -> OrbGlyph.Vector(Icons.Filled.Chat)
+private fun OrbAction.glyph(): OrbGlyph = when (this) {
     OrbAction.Select -> OrbGlyph.DottedSquare
-    OrbAction.Reload -> OrbGlyph.Vector(Icons.Filled.Refresh)
-    OrbAction.Places -> OrbGlyph.Vector(Icons.Filled.Menu)
-    else -> null
+    else -> OrbGlyph.Vector(
+        when (this) {
+            OrbAction.Prompt -> Icons.Filled.Chat
+            OrbAction.PromptWithFiles -> Icons.Filled.AttachFile
+            OrbAction.StopSelecting, OrbAction.Clear -> Icons.Filled.Close
+            OrbAction.Reload -> Icons.Filled.Refresh
+            OrbAction.HardReload -> Icons.Filled.RestartAlt
+            OrbAction.BackToPreview -> Icons.AutoMirrored.Filled.ArrowBack
+            OrbAction.Places -> Icons.Filled.Menu
+            OrbAction.PlaceProject -> Icons.Filled.Folder
+            OrbAction.PlaceGit -> Icons.Filled.AccountTree
+            OrbAction.PlaceFiles -> Icons.Filled.Description
+            OrbAction.PlaceSettings -> Icons.Filled.Settings
+            OrbAction.Deploy -> Icons.Filled.RocketLaunch
+            OrbAction.ApproveReload -> Icons.Filled.Check
+            OrbAction.Reject -> Icons.Filled.Block
+            OrbAction.Reselect -> Icons.Filled.Autorenew
+            OrbAction.GoToKey -> Icons.Filled.VpnKey
+            OrbAction.Select -> error("drawn by hand")
+        },
+    )
 }
 
 @Composable
@@ -365,8 +391,8 @@ private fun DottedSquare(color: Color) {
 
 /**
  * Hero: filled amber. Primary: white outline. Secondary: grey outline (spec, "Visual language").
- * Every button is filled with the background colour, since nothing sits behind it. An action with an
- * icon is a circle; the rest keep their label. The circle is drawn by hand, because a Material button
+ * Every button is filled with the background colour, since nothing sits behind it. Every action
+ * is a circle with its label as the description. The circle is drawn by hand, because a Material button
  * consumes the press and so cannot also tell the long press Reload needs.
  */
 @OptIn(ExperimentalFoundationApi::class)
@@ -374,61 +400,36 @@ private fun DottedSquare(color: Color) {
 private fun OrbButton(action: OrbAction, onClick: () -> Unit, onLongClick: (() -> Unit)? = null) {
     val scheme = MaterialTheme.colorScheme
     val glyph = action.glyph()
-    if (glyph != null) {
-        val fill = if (action.emphasis == OrbEmphasis.Hero) railActiveColor() else scheme.background
-        val ink = when (action.emphasis) {
-            OrbEmphasis.Hero -> Color.Black
-            OrbEmphasis.Primary -> scheme.onBackground
-            OrbEmphasis.Secondary -> scheme.onSurfaceVariant
-        }
-        val rim = when (action.emphasis) {
-            OrbEmphasis.Hero -> railActiveColor()
-            OrbEmphasis.Primary -> scheme.onBackground
-            OrbEmphasis.Secondary -> scheme.outline
-        }
-        Box(
-            Modifier
-                .size(ORB_BUTTON_MIN_HEIGHT)
-                .clip(CircleShape)
-                .background(fill)
-                .border(1.dp, rim, CircleShape)
-                .semantics { contentDescription = action.label }
-                .combinedClickable(
-                    onClickLabel = action.label,
-                    onLongClickLabel = action.longPress?.label,
-                    role = Role.Button,
-                    onClick = onClick,
-                    onLongClick = onLongClick,
-                ),
-            contentAlignment = Alignment.Center,
-        ) {
-            when (glyph) {
-                is OrbGlyph.Vector -> Icon(glyph.image, contentDescription = null, tint = ink)
-                OrbGlyph.DottedSquare -> DottedSquare(ink)
-            }
-        }
-        return
+    val fill = if (action.emphasis == OrbEmphasis.Hero) railActiveColor() else scheme.background
+    val ink = when (action.emphasis) {
+        OrbEmphasis.Hero -> Color.Black
+        OrbEmphasis.Primary -> scheme.onBackground
+        OrbEmphasis.Secondary -> scheme.onSurfaceVariant
+    }.let { if (action == OrbAction.Reject) scheme.error else it }
+    val rim = when (action.emphasis) {
+        OrbEmphasis.Hero -> railActiveColor()
+        OrbEmphasis.Primary -> scheme.onBackground
+        OrbEmphasis.Secondary -> scheme.outline
     }
-    val modifier = Modifier.heightIn(min = ORB_BUTTON_MIN_HEIGHT).width(240.dp)
-    when (action.emphasis) {
-        OrbEmphasis.Hero -> Button(
-            onClick = onClick,
-            modifier = modifier,
-            colors = ButtonDefaults.buttonColors(containerColor = railActiveColor(), contentColor = Color.Black),
-        ) { Text(action.label) }
-
-        OrbEmphasis.Primary -> OutlinedButton(
-            onClick = onClick,
-            modifier = modifier,
-            border = BorderStroke(1.dp, scheme.onBackground),
-            colors = ButtonDefaults.outlinedButtonColors(containerColor = scheme.background, contentColor = scheme.onBackground),
-        ) { Text(action.label) }
-
-        OrbEmphasis.Secondary -> OutlinedButton(
-            onClick = onClick,
-            modifier = modifier,
-            border = BorderStroke(1.dp, scheme.outline),
-            colors = ButtonDefaults.outlinedButtonColors(containerColor = scheme.background, contentColor = scheme.onSurfaceVariant),
-        ) { Text(action.label) }
+    Box(
+        Modifier
+            .size(ORB_BUTTON_MIN_HEIGHT)
+            .clip(CircleShape)
+            .background(fill)
+            .border(1.dp, rim, CircleShape)
+            .semantics { contentDescription = action.label }
+            .combinedClickable(
+                onClickLabel = action.label,
+                onLongClickLabel = action.longPress?.label,
+                role = Role.Button,
+                onClick = onClick,
+                onLongClick = onLongClick,
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        when (glyph) {
+            is OrbGlyph.Vector -> Icon(glyph.image, contentDescription = null, tint = ink)
+            OrbGlyph.DottedSquare -> DottedSquare(ink)
+        }
     }
 }

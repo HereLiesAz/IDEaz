@@ -70,9 +70,7 @@ fun PromptPopup(
                             onDismiss()
                         }
                     },
-                    submitButtonContent = {
-                        Text("Submit")
-                    }
+                    submitLabel = "Send"
                 )
                 attachments.Row(providerSupportsImages = providerSupportsImages, modifier = Modifier)
             }

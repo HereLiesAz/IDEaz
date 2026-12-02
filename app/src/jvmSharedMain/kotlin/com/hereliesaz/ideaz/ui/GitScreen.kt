@@ -65,7 +65,7 @@ fun GitScreen(
                 )
             },
             dismissButton = {
-                TextButton(onClick = { showStashDialog = false }) { Text("Cancel") }
+                IdeButton(onClick = { showStashDialog = false }, text = "Cancel", shape = IdeButtonShape.NONE)
             }
         )
     }
@@ -94,7 +94,7 @@ fun GitScreen(
                 )
             },
             dismissButton = {
-                TextButton(onClick = { pendingBranchSwitch = null }) { Text("Cancel") }
+                IdeButton(onClick = { pendingBranchSwitch = null }, text = "Cancel", shape = IdeButtonShape.NONE)
             }
         )
     }
@@ -133,7 +133,7 @@ fun GitScreen(
                 )
             },
             dismissButton = {
-                TextButton(onClick = { showRegenerateConfirm = false }) { Text("Cancel") }
+                IdeButton(onClick = { showRegenerateConfirm = false }, text = "Cancel", shape = IdeButtonShape.NONE)
             }
         )
     }
@@ -153,7 +153,7 @@ fun GitScreen(
                     commitMessage = ""
                 }
             },
-            submitButtonContent = { Text("Commit") },
+            submitLabel = "Commit",
             modifier = Modifier.fillMaxWidth()
         )
 

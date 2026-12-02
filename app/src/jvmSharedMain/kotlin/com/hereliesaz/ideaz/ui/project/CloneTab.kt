@@ -59,7 +59,7 @@ fun ProjectCloneTab(
                     onForkRepo(cloneUrl)
                     platform.notifier.show("Forking...")
                 },
-                submitButtonContent = { Text("Fork") },
+                submitLabel = "Fork",
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send)
             )
             Spacer(Modifier.height(8.dp))

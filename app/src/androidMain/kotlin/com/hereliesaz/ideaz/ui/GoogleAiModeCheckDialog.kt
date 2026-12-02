@@ -1,5 +1,7 @@
 package com.hereliesaz.ideaz.ui
 
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.Icons
 import android.annotation.SuppressLint
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -63,9 +65,11 @@ actual fun GoogleAiModeCheckDialog() {
                     onRelease = { it.destroy() },
                 )
                 Spacer(modifier = Modifier.height(8.dp))
-                Button(onClick = { browser.finishHumanCheck(current) }, modifier = Modifier.fillMaxWidth()) {
-                    Text("Done")
-                }
+                IdeButton(
+                    onClick = { browser.finishHumanCheck(current) },
+                    text = "Done",
+                    icon = Icons.Filled.Check
+                )
             }
         }
     }
