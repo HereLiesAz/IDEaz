@@ -169,7 +169,7 @@ Overlay transparent in Preview, opaque in Settings. Every change passes the `AGE
 6. Sheet rides the keyboard; chat takeover; orb drops Prompt.
 7. Inline approvals; Reversal for Undo edit.
 8. Rail collapse; remove `mode_toggle`.
-9. Projects Collection; delete tabs and `LiveOutputBottomCard`.
+9. Projects Collection; delete tabs and `LiveOutputBottomCard`. **Done** (`ProjectMode`; `LiveOutputBottomCard.kt` deleted).
 10. Correct `UI_UX.md` and `screens.md`; wire `conveyance-auditor` into `pr-ci.yml`.
 
 One feature per step, regression tests alongside.

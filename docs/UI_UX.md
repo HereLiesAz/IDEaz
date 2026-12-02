@@ -73,7 +73,6 @@ A versatile bottom sheet that provides visibility into the background processes.
 ## Common UI Patterns
 *   **`AzButton`:** Standard button.
 *   **`AzTextBox`:** Standard input field.
-*   **`LiveOutputBottomCard`:** A defined composable with no caller anywhere in the app — not actually wired into the live screen despite being listed here in earlier versions of this file. See `docs/screens.md` §1.
 
 ## Accessibility
 *   **Content Descriptions:** All icons and images must have content descriptions.

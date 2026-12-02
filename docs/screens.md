@@ -7,14 +7,13 @@
     *   `IdeBottomSheet`: Console / chat / AI log.
     *   `WebProjectHost`: Hosts the PWA target in a WebView (the daily-driver loop).
     *   Phase-2 Android-target host placeholder (the real overlay-based path arrives in Phase 2).
-    *   `LiveOutputBottomCard` is a defined composable with no caller anywhere in the app — not actually part of the live screen despite being documented here in earlier versions of this file.
 
 ## 2. Project Screen (`ProjectScreen.kt`)
 *   **Role:** Entry point for project selection and creation.
-*   **Tabs (in this order):**
-    *   **Setup:** Initialization + workflow injection. "Open project" scaffolds the project, writes `.gitignore` and makes the initial commit; nothing is pushed. Publishing is the rail's Deploy action (see `docs/workflow.md` §2.2).
-    *   **Load:** Open an existing local project; transitions to Setup tab.
-    *   **Clone:** Clone from a GitHub URL; transitions to Setup tab.
+*   **One collection, no tabs.** The screen is the list of local projects. Opening one loads it. Everything else is a mode entered from the collection and left by "‹ Projects":
+    *   **New project:** creation controls (`SetupTab` with `isCreateMode = true`).
+    *   **Clone:** clone from a GitHub URL; on success goes to Configure.
+    *   **Configure** (button on the Current Repository card): initialization + workflow injection. "Open project" scaffolds the project, writes `.gitignore` and makes the initial commit; nothing is pushed. Publishing is the rail's Deploy action (see `docs/workflow.md` §2.2).
 
 ## 3. The Global Console (`IdeBottomSheet`)
 *   **Role:** Visibility into background processes.

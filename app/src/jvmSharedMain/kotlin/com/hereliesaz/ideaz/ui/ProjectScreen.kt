@@ -11,19 +11,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PrimaryTabRow
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Build
-import androidx.compose.material.icons.filled.CloudDownload
-import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.unit.dp
@@ -44,13 +38,11 @@ fun ProjectScreen(
     val platform = LocalPlatform.current
     val loadingProgress by viewModel.loadingProgress.collectAsState()
 
-    // --- TABS LOGIC ---
-    // Removed "Create" tab. It is now a state within "Setup".
-    val tabs = remember {
-        listOf("Setup", "Load", "Clone")
-    }
-    var tabIndex by remember { mutableIntStateOf(0) }
-    val currentTabName = tabs.getOrElse(tabIndex) { "Setup" }
+    // --- MODE ---
+    // One screen, one collection. The projects list is the screen; creating, cloning and
+    // configuring are modes of it, entered from it and left by "Projects". This replaces the tab
+    // row and the second row of Create/Clone/Load buttons that duplicated it.
+    var mode by remember { mutableStateOf(ProjectMode.Collection) }
 
     // --- SCREEN STATE ---
     var isCreateMode by remember { mutableStateOf(false) }
@@ -61,7 +53,7 @@ fun ProjectScreen(
     var displayUser by remember { mutableStateOf("") }
     var displayBranch by remember { mutableStateOf("") }
 
-    LaunchedEffect(currentAppName, tabIndex) {
+    LaunchedEffect(currentAppName, mode) {
         displayAppName = settingsViewModel.getAppName() ?: ""
         displayUser = settingsViewModel.getGithubUser() ?: ""
         displayBranch = settingsViewModel.getBranchName()
@@ -177,52 +169,74 @@ fun ProjectScreen(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    if (mode == ProjectMode.Collection) {
+                        TextButton(onClick = { mode = ProjectMode.Configure }) { Text("Configure") }
+                    }
                 }
             }
         }
 
-        PrimaryTabRow(selectedTabIndex = tabIndex) {
-            tabs.forEachIndexed { index, title ->
-                Tab(
-                    text = { Text(title) },
-                    icon = {
-                        val icon = when (title) {
-                            "Setup" -> Icons.Default.Build
-                            "Load" -> Icons.Default.FolderOpen
-                            "Clone" -> Icons.Default.CloudDownload
-                            else -> Icons.Default.Build
-                        }
-                        Icon(icon, contentDescription = null)
-                    },
-                    selected = tabIndex == index,
-                    onClick = { tabIndex = index }
-                )
-            }
+        if (mode != ProjectMode.Collection) {
+            TextButton(
+                onClick = { mode = ProjectMode.Collection },
+                modifier = Modifier.padding(horizontal = 8.dp),
+            ) { Text("\u2039 Projects") }
         }
 
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-            when (currentTabName) {
-                "Setup" -> ProjectSetupTab(
+            when (mode) {
+                ProjectMode.Collection -> Column(Modifier.fillMaxSize()) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        AzButton(
+                            modifier = Modifier.weight(1f),
+                            onClick = { isCreateMode = true; mode = ProjectMode.Create },
+                            text = "New project",
+                            shape = AzButtonShape.RECTANGLE,
+                            enabled = loadingProgress == null,
+                        )
+                        AzButton(
+                            modifier = Modifier.weight(1f),
+                            onClick = { mode = ProjectMode.Clone },
+                            text = "Clone",
+                            shape = AzButtonShape.RECTANGLE,
+                            enabled = loadingProgress == null,
+                        )
+                    }
+                    Box(Modifier.weight(1f).fillMaxWidth()) {
+                        ProjectLoadTab(viewModel, settingsViewModel, platform) {
+                            if (checkLoadRequirements()) {
+                                // loadProject re-derives the type, re-mounts the preview, and
+                                // shows the project (web -> live preview, Android -> host).
+                                viewModel.loadProject(it) {
+                                    isCreateMode = false
+                                }
+                            }
+                        }
+                    }
+                }
+                ProjectMode.Create, ProjectMode.Configure -> ProjectSetupTab(
                     viewModel,
                     settingsViewModel,
                     platform,
                     onCheckRequirements = { checkLoadRequirements() },
-                    isCreateMode = isCreateMode,
-                    onCreateModeChanged = { isCreateMode = it },
-                    onNavigateToTab = { tabName ->
-                        val idx = tabs.indexOf(tabName)
-                        if (idx != -1) tabIndex = idx
+                    isCreateMode = mode == ProjectMode.Create,
+                    onCreateModeChanged = { creating ->
+                        isCreateMode = creating
+                        mode = if (creating) ProjectMode.Create else ProjectMode.Configure
                     },
                 )
-                "Clone" -> ProjectCloneTab(
+                ProjectMode.Clone -> ProjectCloneTab(
                     viewModel,
                     settingsViewModel,
                     platform,
                     onRepoSelected = { repo ->
-                        if(checkKeys()) {
+                        if (checkKeys()) {
                             viewModel.selectRepositoryForSetup(repo) {
                                 isCreateMode = false // Default to View/Init mode
-                                tabIndex = tabs.indexOf("Setup")
+                                mode = ProjectMode.Configure
                             }
                         }
                     },
@@ -237,28 +251,22 @@ fun ProjectScreen(
                             platform.notifier.show("Forking...")
                             viewModel.forkRepository(url) {
                                 isCreateMode = false
-                                tabIndex = tabs.indexOf("Setup")
+                                mode = ProjectMode.Configure
                             }
                         }
                     },
                     onCreateNewSelected = {
                         if (checkKeys()) {
                             isCreateMode = true // Enable Create mode
-                            tabIndex = tabs.indexOf("Setup")
+                            mode = ProjectMode.Create
                         }
                     },
                     onNavigateToSettings = { navController.navigate("settings") }
                 )
-                "Load" -> ProjectLoadTab(viewModel, settingsViewModel, platform) {
-                    if(checkLoadRequirements()) {
-                        // loadProject re-derives the type, re-mounts the preview, and
-                        // shows the project (web → live preview, Android → host).
-                        viewModel.loadProject(it) {
-                            isCreateMode = false
-                        }
-                    }
-                }
             }
         }
     }
 }
+
+/** What the Project screen is showing: the collection, or one of the things done from it. */
+private enum class ProjectMode { Collection, Create, Clone, Configure }
