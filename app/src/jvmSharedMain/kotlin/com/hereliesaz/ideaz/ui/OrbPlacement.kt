@@ -1,0 +1,84 @@
+package com.hereliesaz.ideaz.ui
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
+
+/**
+ * The room the orb moves in, in pixels.
+ *
+ * @param widthPx width of the layer the orb floats in.
+ * @param heightPx height of that layer.
+ * @param orbPx the orb's diameter.
+ * @param marginPx the gap the orb keeps from every edge.
+ * @param bottomClearancePx how far up from the bottom edge the orb must stay: the console sheet or
+ * the keyboard, whichever reaches higher (see [OrbShell]).
+ */
+internal data class OrbBounds(
+    val widthPx: Float,
+    val heightPx: Float,
+    val orbPx: Float,
+    val marginPx: Float,
+    val bottomClearancePx: Float,
+) {
+    private val minX get() = marginPx
+    private val minY get() = marginPx
+
+    // Never below the minimum: a sheet taller than the layer pins the orb to the top margin rather
+    // than pushing it off-screen.
+    private val maxX get() = maxOf(minX, widthPx - orbPx - marginPx)
+    private val maxY get() = maxOf(minY, heightPx - orbPx - marginPx - bottomClearancePx)
+
+    /** [point] (the orb's top-left corner) moved to the nearest spot the orb is allowed to be. */
+    fun clamp(point: Offset): Offset =
+        Offset(point.x.coerceIn(minX, maxX), point.y.coerceIn(minY, maxY))
+
+    /** Where the orb rests when nobody has moved it: the bottom-end corner, above the clearance. */
+    fun home(): Offset = Offset(maxX, maxY)
+
+    /** Whether the whole orb, margins included, fits above the clearance. */
+    fun fits(): Boolean = heightPx - bottomClearancePx >= orbPx + 2 * marginPx
+
+    /**
+     * Whether the orb is drawn. It is not at full height ([atFullHeight]: the console sheet at its
+     * tallest), where Az says it need not be seen, and not when it does not [fit][fits]: the sheet
+     * draws above every `onscreen` layer, so an orb pinned into the space it covers would be a
+     * half-hidden drag target.
+     */
+    fun shown(atFullHeight: Boolean): Boolean = !atFullHeight && fits()
+}
+
+/**
+ * A pointer drag's [delta] in layout coordinates. Pointer deltas are physical, but the orb's
+ * placement goes through `Modifier.offset { }`, which mirrors x under right-to-left layout, so x
+ * is flipped there for a rightward drag to move the orb rightward.
+ */
+internal fun Offset.toLayoutDelta(rtl: Boolean): Offset = if (rtl) Offset(-x, y) else this
+
+/**
+ * Where the user last dropped the orb, or nothing, which means home.
+ *
+ * The drop point is kept as dropped and clamped at read time, so a sheet or keyboard that rises
+ * over the orb pushes it up, and the orb settles back to where it was dropped when they leave.
+ * [dragBy] stores a point already clamped to the bounds in force at that moment, so a drag
+ * can never store a spot the orb could not have been shown at.
+ */
+internal class OrbState {
+    /** The last drop point, or `null` while the orb is at home. */
+    var dropPoint: Offset? by mutableStateOf(null)
+        private set
+
+    /** Where to draw the orb now, in [bounds]. */
+    fun position(bounds: OrbBounds): Offset = bounds.clamp(dropPoint ?: bounds.home())
+
+    /** Move the orb by a drag's [delta] within [bounds]. */
+    fun dragBy(delta: Offset, bounds: OrbBounds) {
+        dropPoint = bounds.clamp(position(bounds) + delta)
+    }
+
+    /** Forget the drop point: the orb goes back to its home corner. */
+    fun returnHome() {
+        dropPoint = null
+    }
+}
