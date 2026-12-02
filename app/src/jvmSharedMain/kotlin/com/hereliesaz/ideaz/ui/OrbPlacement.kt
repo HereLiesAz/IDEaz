@@ -4,6 +4,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 
 /**
  * The room the orb moves in, in pixels.
@@ -82,3 +84,11 @@ internal class OrbState {
         dropPoint = null
     }
 }
+
+/**
+ * Room the Deploy Offer leaves above the bottom for the orb's home corner: the orb and a gap, or
+ * nothing while the orb is hidden at full height, so the Offer is not squeezed for an orb that is not
+ * drawn. (Where the orb is hidden only because it cannot fit, the reservation stays; the Offer has no
+ * more room to give there either way.)
+ */
+internal fun orbReservation(atFullHeight: Boolean): Dp = if (atFullHeight) 0.dp else ORB_SIZE + 8.dp
