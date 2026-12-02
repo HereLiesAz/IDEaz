@@ -51,6 +51,7 @@ fun ContextlessChatInput(
             // chat history carried over), not project-blind.
             hint = if (isBlocked) "Resolve the pending review above to continue..." else "Ask about this project...",
             enabled = !isBlocked,
+            canSubmit = { it.isNotBlank() || !attachments.isEmpty },
             onSubmit = { text ->
                 if (isBlocked) return@IdeTextBox
                 if (text.isBlank() && attachments.isEmpty) return@IdeTextBox

@@ -39,6 +39,7 @@ fun PromptPopup(
                 Spacer(modifier = Modifier.height(8.dp))
                 IdeTextBox(
                     hint = "Your prompt...",
+                    canSubmit = { it.isNotBlank() || !attachments.isEmpty },
                     onSubmit = { text ->
                         if (text.isBlank() && attachments.isEmpty) return@IdeTextBox
                         scope.launch {

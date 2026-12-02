@@ -97,9 +97,9 @@ class OrbActionsTest {
     }
 
     @Test
-    fun aMissingKeyOffersOnlyTheWayToIt() {
-        assertEquals(listOf(OrbAction.GoToKey), orbActions(ctx(missingKey = true)))
-        assertEquals(listOf(OrbAction.GoToKey), orbActions(ctx(missingKey = true, promptOpen = true)))
+    fun aMissingKeyOffersTheWayToItAndPlaces() {
+        assertEquals(listOf(OrbAction.GoToKey, OrbAction.Places), orbActions(ctx(missingKey = true)))
+        assertEquals(listOf(OrbAction.GoToKey, OrbAction.Places), orbActions(ctx(missingKey = true, promptOpen = true)))
     }
 
     @Test
@@ -137,7 +137,7 @@ class OrbActionsTest {
             listOf(OrbAction.ApproveReload, OrbAction.Reject),
             orbActions(ctx(sheetExpanded = true, reviewPending = true)),
         )
-        assertEquals(listOf(OrbAction.GoToKey), orbActions(ctx(sheetExpanded = true, missingKey = true)))
+        assertEquals(listOf(OrbAction.GoToKey, OrbAction.Places), orbActions(ctx(sheetExpanded = true, missingKey = true)))
     }
 
     @Test

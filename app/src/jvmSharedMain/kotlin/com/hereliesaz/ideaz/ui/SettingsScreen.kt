@@ -332,7 +332,7 @@ fun SettingsScreen(
                     platform.notifier.show(if (saved) "Signing config saved" else withCredentialError("Signing config save failed", settingsViewModel.lastCredentialError))
                 },
                 submitButtonContent = { Text("Save") },
-                allowBlank = true
+                canSubmit = { true }
             )
             Spacer(modifier = Modifier.height(8.dp))
             IdeButton(
@@ -619,7 +619,7 @@ private fun AivePairingSection(settingsViewModel: SettingsViewModel) {
                 }
             },
             submitButtonContent = { Text("Save") },
-            allowBlank = true,
+            canSubmit = { true },
         )
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -695,7 +695,7 @@ private fun FreeProviderKeyRow(
             secret = true,
             onSubmit = { onSave(key) },
             submitButtonContent = { Text("Save") },
-            allowBlank = true,
+            canSubmit = { true },
         )
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -749,7 +749,7 @@ private fun StoreModelsSection(settingsViewModel: SettingsViewModel, onOpenAzpha
                     platform.notifier.show(if (saved) "${llm.name} key saved" else withCredentialError("${llm.name} key could not be saved", settingsViewModel.lastCredentialError), long = !saved)
                 },
                 submitButtonContent = { Text("Save") },
-                allowBlank = true,
+                canSubmit = { true },
             )
         }
     }
@@ -785,7 +785,7 @@ private fun ApiKeyRow(
         secret = secret,
         onSubmit = { onSave() },
         submitButtonContent = { Text("Save") },
-        allowBlank = true
+        canSubmit = { true }
     )
     if (getKeyUrl != null) {
         IdeButton(

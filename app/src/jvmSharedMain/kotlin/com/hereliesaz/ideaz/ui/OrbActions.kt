@@ -113,7 +113,8 @@ internal fun orbActions(context: OrbContext): List<OrbAction> = when {
     context.placesOpen -> listOf(OrbAction.PlaceProject, OrbAction.PlaceGit, OrbAction.PlaceFiles, OrbAction.PlaceSettings, OrbAction.Deploy)
     context.reviewPending ->
         if (context.canReject) listOf(OrbAction.ApproveReload, OrbAction.Reject) else listOf(OrbAction.ApproveReload)
-    context.missingKey -> listOf(OrbAction.GoToKey)
+    // Places stays reachable: an optional AI provider's missing key must not lock navigation.
+    context.missingKey -> listOf(OrbAction.GoToKey, OrbAction.Places)
     context.promptOpen -> listOf(OrbAction.Select)
     context.elementSelected ->
         if (context.sheetExpanded) listOf(OrbAction.Reselect, OrbAction.Clear)
