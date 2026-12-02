@@ -4,7 +4,9 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -217,7 +219,10 @@ private fun OrbPanel(
             verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
         ) {
             if (state.promptOpen) OrbPromptField(onSubmitPrompt)
-            actions.forEach { OrbButton(it, onClick = { onAction(it) }) }
+            actions.forEach { action ->
+                val long = action.longPress
+                OrbButton(action, onClick = { onAction(action) }, onLongClick = long?.let { { onAction(it) } })
+            }
         }
     }
 }
@@ -254,9 +259,32 @@ private fun OrbPromptField(onSubmit: (String) -> Unit) {
     ) { Text("Send") }
 }
 
-/** Hero: filled amber. Primary: white outline. Secondary: grey outline (spec, "Visual language"). */
+/**
+ * Hero: filled amber. Primary: white outline. Secondary: grey outline (spec, "Visual language").
+ * A button with a [OrbAction.longPress] is drawn by hand: a Material button consumes the press, so
+ * it cannot also tell a long press.
+ */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun OrbButton(action: OrbAction, onClick: () -> Unit) {
+private fun OrbButton(action: OrbAction, onClick: () -> Unit, onLongClick: (() -> Unit)? = null) {
+    if (onLongClick != null) {
+        val shape = RoundedCornerShape(50)
+        Box(
+            Modifier
+                .heightIn(min = ORB_BUTTON_MIN_HEIGHT).width(240.dp)
+                .clip(shape)
+                .border(1.dp, MaterialTheme.colorScheme.outline, shape)
+                .combinedClickable(
+                    onClickLabel = action.label,
+                    onLongClickLabel = action.longPress?.label,
+                    role = Role.Button,
+                    onClick = onClick,
+                    onLongClick = onLongClick,
+                ),
+            contentAlignment = Alignment.Center,
+        ) { Text(action.label, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        return
+    }
     val modifier = Modifier.heightIn(min = ORB_BUTTON_MIN_HEIGHT).width(240.dp)
     when (action.emphasis) {
         OrbEmphasis.Hero -> Button(

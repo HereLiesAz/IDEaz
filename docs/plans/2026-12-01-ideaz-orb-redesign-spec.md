@@ -156,16 +156,23 @@ Overlay transparent in Preview, opaque in Settings. Every change passes the `AGE
    but has no caller yet, since "returns home afterwards" needs an act to follow (step 5's Select
    drag). The Deploy Offer now sits above the orb's home corner. Not verified on a device: keyboard
    insets, layering over the sheet, drag feel. Motion is not through `ConveyGrammar` (step 2).
-5. Orb contents, **partly done** (`OrbActions.kt`, `Orb.kt`): tapping the orb opens a panel of
-   contextual buttons, Hero first (`orbActions`): at rest on the preview, Prompt (hero), Select,
-   Reload; Prompt expands to a text input in the panel (IME Send or the panel's Send button submits via `sendPrompt`; the panel is capped above the sheet/keyboard and scrolls); with the
-   input open, Select; while selecting, Stop selecting (inferred, not in the table); off the preview,
-   Back to preview. No preview URL means no actions and no orb. **Not built:** Select drag-to-corner
-   (Select starts the existing tap-to-select; a rectangle needs the web bridge, which takes a point);
-   Places (undefined in this spec); the Region-selected, edit-review, missing-key and build rows;
-   Hard Reload long-press; Prompt attachments (the rail's Prompt popup keeps them). Buttons are
-   plain Material, not convey, and motion is not through `ConveyGrammar`. `returnHome()` still has no
-   caller. Not verified on a device: panel placement, keyboard behaviour, drag-vs-tap feel.
+5. Orb contents, **done except as listed** (`OrbActions.kt`, `Orb.kt`, `SelectionOverlay.kt`): tapping the
+   orb opens a panel of contextual buttons, Hero first, chosen by `orbActions` in this precedence:
+   off the preview, Back to preview; selecting, Stop selecting (inferred); Places open, Project /
+   Files / Settings; edit awaiting review, Approve & reload (hero) + Reject (if rollback allowed);
+   missing key, Go to key (the only button, as the table has it); prompt input open, Select;
+   element selected, Prompt / Reselect / Clear; else Prompt (hero), Select, Reload, Places. Reload's
+   long press is Hard reload. Prompt expands to a text input (IME Send or the Send button submits
+   via `sendPrompt`; the panel is capped above the sheet/keyboard and scrolls). No preview URL means
+   no orb. Select: a finger drag over the preview draws the rectangle and selects the element at its
+   centre (the bridge takes a point; `requestInspect(x, y)`); afterwards the orb returns home.
+   **Not built / deviations:** the Select *button* is not itself dragged to the first corner (the
+   finger drag defines both corners); "Region selected" means an element, not a rectangle; Places is
+   Project / Files / Settings (the spec never defines it; chosen); "Build failed" and "Build current
+   and unshipped" rows (no such build state exists); Undo edit stays inline in the sheet (step 7);
+   Prompt attachments (the rail's Prompt popup keeps them). Buttons are plain Material, not convey,
+   and motion is not through `ConveyGrammar` (step 2). Not verified on a device: panel placement,
+   keyboard behaviour, drag-vs-tap feel, long-press feel.
 6. Sheet rides the keyboard; chat takeover; orb drops Prompt.
 7. Inline approvals; Reversal for Undo edit.
 8. Rail collapse; remove `mode_toggle`.

@@ -19,6 +19,39 @@ internal enum class OrbAction(val label: String, val emphasis: OrbEmphasis) {
 
     /** Returns from a settings/project screen to the live preview. */
     BackToPreview("Back to preview", OrbEmphasis.Hero),
+
+    /** Hard reload (cache-bypassing). Reached by long-pressing [Reload], never listed itself. */
+    HardReload("Hard reload", OrbEmphasis.Secondary),
+
+    /** Opens the destinations list ([PlaceProject], [PlaceFiles], [PlaceSettings]). */
+    Places("Places", OrbEmphasis.Secondary),
+
+    /** Destination: the Project screen. */
+    PlaceProject("Project", OrbEmphasis.Primary),
+
+    /** Destination: the file explorer. */
+    PlaceFiles("Files", OrbEmphasis.Primary),
+
+    /** Destination: Settings. */
+    PlaceSettings("Settings", OrbEmphasis.Primary),
+
+    /** Approves the pending edit and reloads. */
+    ApproveReload("Approve & reload", OrbEmphasis.Hero),
+
+    /** Rejects the pending edit, restoring the files. */
+    Reject("Reject", OrbEmphasis.Secondary),
+
+    /** Starts a fresh selection, replacing the current one. */
+    Reselect("Reselect", OrbEmphasis.Primary),
+
+    /** Drops the current selection. */
+    Clear("Clear", OrbEmphasis.Secondary),
+
+    /** Goes to Settings, where the missing API key is entered. */
+    GoToKey("Go to key", OrbEmphasis.Hero);
+
+    /** What a long press on this button does instead, or `null`. */
+    val longPress: OrbAction? get() = if (this == Reload) HardReload else null
 }
 
 /**
@@ -28,26 +61,43 @@ internal enum class OrbAction(val label: String, val emphasis: OrbEmphasis) {
  * @param previewShown the preview is the screen being shown.
  * @param selecting tap-to-select is on.
  * @param promptOpen the orb's prompt input is open.
+ * @param placesOpen the orb's destinations list is open.
+ * @param reviewPending an edit is awaiting approval.
+ * @param canReject the pending edit can be rolled back.
+ * @param elementSelected an element in the preview is selected.
+ * @param missingKey the AI model in use has no API key, so Prompt would be refused.
  */
 internal data class OrbContext(
     val hasPreview: Boolean,
     val previewShown: Boolean,
     val selecting: Boolean,
     val promptOpen: Boolean,
+    val placesOpen: Boolean = false,
+    val reviewPending: Boolean = false,
+    val canReject: Boolean = true,
+    val elementSelected: Boolean = false,
+    val missingKey: Boolean = false,
 )
 
 /**
  * The orb's buttons for [context], Hero first, or none: an empty list means the orb has nothing
  * pertinent to offer and is not drawn.
  *
- * Implements these rows of the spec's context table: Rest, Prompt input open, and "In Projects /
- * Source / Keys". "Stop selecting" is not in the spec (inferred). Places, region selection, edit
- * review, missing key and build rows are not built yet.
+ * Rows of the spec's context table, in precedence order: off the preview ("In Projects / Source /
+ * Keys"), selecting (inferred), the destinations list, edit awaiting review, missing key, prompt
+ * input open, region selected, and Rest. A selected element stands for the spec's "region": the web
+ * bridge identifies an element, not a rectangle. Not built: "Build failed" and "Build current and
+ * unshipped" (no such build state exists to key on), and the "sheet expanded" row's Prompt-drop.
  */
 internal fun orbActions(context: OrbContext): List<OrbAction> = when {
     !context.hasPreview -> emptyList()
     !context.previewShown -> listOf(OrbAction.BackToPreview)
     context.selecting -> listOf(OrbAction.StopSelecting)
+    context.placesOpen -> listOf(OrbAction.PlaceProject, OrbAction.PlaceFiles, OrbAction.PlaceSettings)
+    context.reviewPending ->
+        if (context.canReject) listOf(OrbAction.ApproveReload, OrbAction.Reject) else listOf(OrbAction.ApproveReload)
+    context.missingKey -> listOf(OrbAction.GoToKey)
     context.promptOpen -> listOf(OrbAction.Select)
-    else -> listOf(OrbAction.Prompt, OrbAction.Select, OrbAction.Reload)
+    context.elementSelected -> listOf(OrbAction.Prompt, OrbAction.Reselect, OrbAction.Clear)
+    else -> listOf(OrbAction.Prompt, OrbAction.Select, OrbAction.Reload, OrbAction.Places)
 }

@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.compose.currentBackStackEntryAsState
+import com.hereliesaz.ideaz.ui.delegates.EditReviewStatus
 import com.hereliesaz.ideaz.ui.theme.railActiveColor
 import com.hereliesaz.ideaz.ui.theme.railItemColor
 import com.hereliesaz.ideaz.ui.theme.railScrimColor
@@ -76,16 +77,34 @@ private fun MainScreenContent(viewModel: MainViewModel) {
     val deployUi by viewModel.deployUi.collectAsState()
     val sheetDetent by sheetController.detentFlow.collectAsState()
     val orbState = remember { OrbState() }
+    val editReview by viewModel.stateDelegate.editReview.collectAsState()
+    // Settings is where a key is entered, and the preview coming back is when it may have been.
+    val missingKey = remember(isIdeVisible, orbState.expanded) { viewModel.checkRequiredKeys().isNotEmpty() }
     val orbOffer = orbActions(
         OrbContext(
             hasPreview = currentWebUrl != null,
             previewShown = isIdeVisible,
             selecting = isSelectMode,
             promptOpen = orbState.promptOpen,
+            placesOpen = orbState.placesOpen,
+            reviewPending = editReview?.status == EditReviewStatus.PENDING,
+            canReject = editReview?.approval?.review?.rollbackAllowed ?: true,
+            elementSelected = isContextualChatVisible,
+            missingKey = missingKey,
         )
     )
-    // A change of context (leaving the preview, entering or leaving Select) makes an open panel stale.
-    LaunchedEffect(isIdeVisible, isSelectMode) { orbState.collapse() }
+    // The rail's own navigation: leave the preview, drop any selection, then go.
+    val goToPlace = { route: String ->
+        viewModel.clearSelection()
+        viewModel.stateDelegate.setTargetAppVisible(false)
+        navController.navigate(route) {
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
+    // A change of context (leaving the preview, entering or leaving Select, a selection made or
+    // cleared, an edit arriving) makes an open panel stale.
+    LaunchedEffect(isIdeVisible, isSelectMode, isContextualChatVisible, editReview?.status) { orbState.collapse() }
 
     // The first-deploy disclosure is what the tap consents to, so it must be readable: bring a
     // tall console down to PEEK when it appears, rather than leave it above a sliver of room.
@@ -234,7 +253,11 @@ private fun MainScreenContent(viewModel: MainViewModel) {
                     // rect that was immediately collapsed to its centre point anyway,
                     // and a horizontal drag was silently discarded because the
                     // threshold required movement on both axes.
-                    SelectionOverlay(onTap = { x, y -> viewModel.handleSelection(x, y) })
+                    SelectionOverlay(onSelect = { x, y ->
+                        viewModel.handleSelection(x, y)
+                        // The orb was out of the way of the selection; now the act is over, it goes home.
+                        orbState.returnHome()
+                    })
                 }
             }
 
@@ -271,7 +294,27 @@ private fun MainScreenContent(viewModel: MainViewModel) {
                             OrbAction.Select -> { viewModel.toggleSelectMode(true); orbState.collapse() }
                             OrbAction.StopSelecting -> { viewModel.toggleSelectMode(false); orbState.collapse() }
                             OrbAction.Reload -> { viewModel.triggerWebReload(); orbState.collapse() }
+                            OrbAction.HardReload -> { viewModel.triggerWebHardReload(); orbState.collapse() }
                             OrbAction.BackToPreview -> { viewModel.stateDelegate.setTargetAppVisible(true); orbState.collapse() }
+                            OrbAction.Places -> orbState.openPlaces()
+                            OrbAction.PlaceProject -> { goToPlace("project_settings"); orbState.collapse() }
+                            OrbAction.PlaceFiles -> { goToPlace("file_explorer"); orbState.collapse() }
+                            OrbAction.PlaceSettings -> { goToPlace("settings"); orbState.collapse() }
+                            OrbAction.GoToKey -> { viewModel.requestOpenSettings(); orbState.collapse() }
+                            OrbAction.ApproveReload -> {
+                                editReview?.let { viewModel.approveEdit(it.approval.review.checkpoint.checkpointId) }
+                                orbState.collapse()
+                            }
+                            OrbAction.Reject -> {
+                                editReview?.let { viewModel.rejectEdit(it.approval.review.checkpoint.checkpointId) }
+                                orbState.collapse()
+                            }
+                            OrbAction.Reselect -> {
+                                viewModel.clearSelection()
+                                viewModel.toggleSelectMode(true)
+                                orbState.collapse()
+                            }
+                            OrbAction.Clear -> { viewModel.clearSelection(); orbState.collapse() }
                         }
                     },
                     onSubmitPrompt = { text -> viewModel.sendPrompt(text); orbState.collapse() },
