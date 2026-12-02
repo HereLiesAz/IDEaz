@@ -2,20 +2,24 @@ package com.hereliesaz.ideaz.ui
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.TooltipBox
+import androidx.compose.material3.TooltipDefaults
+import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -23,6 +27,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -30,21 +38,24 @@ import androidx.compose.ui.unit.dp
 
 /** How an [IdeButton] is drawn. */
 enum class IdeButtonShape {
-    /** Label only, no outline. */
+    /** Icon only, no outline. */
     NONE,
 
-    /** Outlined rectangle. */
+    /** Icon inside an outlined rectangle. */
     RECTANGLE,
 }
 
-/** Every button is at least this tall: the touch-target minimum. */
-private val IDE_CONTROL_MIN_HEIGHT = 48.dp
+/** Every button is at least this big: the touch-target minimum. */
+private val IDE_CONTROL_MIN_SIZE = 48.dp
 
 /**
- * A text button.
+ * An icon button. There is no visible label: [text] is the accessibility description and the tooltip, and
+ * (through [ideIconFor]) picks the icon unless [icon] is given. Labels that destroy something
+ * ([ideIsDestructive]) are drawn in the error colour.
  *
- * @param isLoading shows a spinner beside the label and ignores taps while true.
+ * @param isLoading swaps the icon for a spinner and ignores taps while true.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun IdeButton(
     onClick: () -> Unit,
@@ -53,26 +64,37 @@ fun IdeButton(
     shape: IdeButtonShape = IdeButtonShape.RECTANGLE,
     enabled: Boolean = true,
     isLoading: Boolean = false,
+    icon: ImageVector = ideIconFor(text),
 ) {
-    val content: @Composable RowScope.() -> Unit = {
-        if (isLoading) {
-            CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-            Spacer(Modifier.width(8.dp))
-        }
-        Text(text)
-    }
-    val box = modifier.heightIn(min = IDE_CONTROL_MIN_HEIGHT)
+    val tint = if (ideIsDestructive(text)) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+    val colors = IconButtonDefaults.iconButtonColors(contentColor = tint)
+    val box = Modifier
+        .sizeIn(minWidth = IDE_CONTROL_MIN_SIZE, minHeight = IDE_CONTROL_MIN_SIZE)
+        .semantics { contentDescription = text }
     val live = enabled && !isLoading
-    when (shape) {
-        IdeButtonShape.NONE -> TextButton(onClick = onClick, modifier = box, enabled = live, content = content)
-        IdeButtonShape.RECTANGLE -> OutlinedButton(
-            onClick = onClick,
-            modifier = box,
-            enabled = live,
-            shape = RoundedCornerShape(4.dp),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-            content = content,
-        )
+    val busy = if (isLoading) Modifier.semantics { stateDescription = "Working" } else Modifier
+    val glyph: @Composable () -> Unit = {
+        if (isLoading) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+        else Icon(icon, contentDescription = null)
+    }
+    TooltipBox(
+        modifier = modifier,
+        positionProvider = TooltipDefaults.rememberPlainTooltipPositionProvider(),
+        tooltip = { PlainTooltip { Text(text) } },
+        state = rememberTooltipState(),
+    ) {
+        when (shape) {
+            IdeButtonShape.NONE -> IconButton(onClick = onClick, modifier = box.then(busy), enabled = live, colors = colors, content = glyph)
+            IdeButtonShape.RECTANGLE -> OutlinedIconButton(
+                onClick = onClick,
+                modifier = box.then(busy),
+                enabled = live,
+                shape = RoundedCornerShape(4.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                colors = colors,
+                content = glyph,
+            )
+        }
     }
 }
 
@@ -84,7 +106,7 @@ fun IdeButton(
  * [canSubmit] decides whether the current text may be submitted, for both the button and the Send key;
  * by default a blank value may not (a credential field passes `{ true }`: blank means "remove"; a prompt
  * with attachments passes one that also looks at them).
- * Submitting is the keyboard's Send key or the [submitButtonContent] button, when there is one.
+ * Submitting is the keyboard's Send key or the icon button for [submitLabel], when there is one.
  *
  * @param secret hides the text (a password or key).
  */
@@ -100,7 +122,7 @@ fun IdeTextBox(
     isError: Boolean = false,
     leadingIcon: (@Composable () -> Unit)? = null,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
-    submitButtonContent: (@Composable () -> Unit)? = null,
+    submitLabel: String? = null,
     canSubmit: (String) -> Boolean = { it.isNotBlank() },
 ) {
     var own by remember { mutableStateOf("") }
@@ -128,8 +150,8 @@ fun IdeTextBox(
             keyboardActions = KeyboardActions(onSend = { submit() }),
             modifier = Modifier.weight(1f),
         )
-        if (submitButtonContent != null) {
-            TextButton(onClick = submit, enabled = enabled && submittable) { submitButtonContent() }
+        if (submitLabel != null) {
+            IdeButton(onClick = submit, text = submitLabel, shape = IdeButtonShape.NONE, enabled = enabled && submittable)
         }
     }
 }

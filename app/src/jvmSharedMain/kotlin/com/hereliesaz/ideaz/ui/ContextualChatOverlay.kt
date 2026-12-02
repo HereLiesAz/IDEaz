@@ -169,6 +169,8 @@ fun ContextualChatOverlay(
                         onSubmit = { text ->
                             if (text.isNotBlank()) viewModel.submitContextualPrompt(text)
                         },
+                        // Desktop's Enter inserts a newline in a multiline field; the button is the submit path there.
+                        submitLabel = "Send",
                     )
                 }
             }

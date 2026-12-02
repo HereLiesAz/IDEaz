@@ -1,5 +1,7 @@
 package com.hereliesaz.ideaz.ui
 
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,7 +16,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.Arrangement
@@ -168,17 +169,20 @@ fun ProjectScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     if (mode == ProjectMode.Collection) {
-                        TextButton(onClick = { mode = ProjectMode.Configure }) { Text("Configure") }
+                        IdeButton(onClick = { mode = ProjectMode.Configure }, text = "Configure", shape = IdeButtonShape.NONE)
                     }
                 }
             }
         }
 
         if (mode != ProjectMode.Collection) {
-            TextButton(
+            IdeButton(
                 onClick = { mode = ProjectMode.Collection },
+                text = "Projects",
+                shape = IdeButtonShape.NONE,
+                icon = Icons.AutoMirrored.Filled.ArrowBack,
                 modifier = Modifier.padding(horizontal = 8.dp),
-            ) { Text("\u2039 Projects") }
+            )
         }
 
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {

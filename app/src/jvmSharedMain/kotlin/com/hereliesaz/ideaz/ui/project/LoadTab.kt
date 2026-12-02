@@ -181,7 +181,7 @@ fun ProjectLoadTab(
                 },
                 text = "Add External Project",
                 shape = IdeButtonShape.RECTANGLE,
-                modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)
+                modifier = Modifier.padding(bottom = 16.dp)
             )
         }
     }

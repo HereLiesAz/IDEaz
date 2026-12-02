@@ -8,7 +8,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -81,8 +80,8 @@ fun DeployOffer(
             )
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (url != null) TextButton(onClick = { onOpen(url) }) { Text("Open") }
-            if (ui !is DeployUi.Working) TextButton(onClick = onDismiss) { Text("Dismiss") }
+            if (url != null) IdeButton(onClick = { onOpen(url) }, text = "Open", shape = IdeButtonShape.NONE)
+            if (ui !is DeployUi.Working) IdeButton(onClick = onDismiss, text = "Dismiss", shape = IdeButtonShape.NONE)
             ConveyOffer(
                 purpose = "Deploy the open project: push it and publish the built site",
                 phase = ui.toActState().toOfferPhase(),

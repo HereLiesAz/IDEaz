@@ -1,5 +1,8 @@
 package com.hereliesaz.ideaz.ui
 
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -173,9 +176,12 @@ internal fun EditReviewCard(state: EditReviewState, viewModel: MainViewModel) {
                 }
             }
             if (review.changedFiles.isNotEmpty()) {
-                TextButton(onClick = { showChanges = !showChanges }) {
-                    Text(if (showChanges) "Hide changes" else "Show changes")
-                }
+                IdeButton(
+                    onClick = { showChanges = !showChanges },
+                    text = if (showChanges) "Hide changes" else "Show changes",
+                    shape = IdeButtonShape.NONE,
+                    icon = if (showChanges) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+                )
             }
             if (showChanges) {
                 diffs.forEach { (file, diff) ->
@@ -293,12 +299,12 @@ private fun ChatBubble(msg: ChatMessage, fallbackProviderDisplayName: String, on
             val details = msg.details
             if (msg.isError && !details.isNullOrBlank()) {
                 var showDetails by remember { mutableStateOf(false) }
-                TextButton(onClick = { showDetails = !showDetails }) {
-                    Text(
-                        text = if (showDetails) "Hide details" else "Details",
-                        style = MaterialTheme.typography.labelSmall,
-                    )
-                }
+                IdeButton(
+                    onClick = { showDetails = !showDetails },
+                    text = if (showDetails) "Hide details" else "Details",
+                    shape = IdeButtonShape.NONE,
+                    icon = if (showDetails) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+                )
                 if (showDetails) {
                     Text(
                         text = details,
