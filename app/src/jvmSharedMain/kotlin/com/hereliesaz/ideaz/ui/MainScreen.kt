@@ -1,5 +1,7 @@
 package com.hereliesaz.ideaz.ui
 
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -139,8 +141,20 @@ private fun MainScreenContent(viewModel: MainViewModel) {
                 .padding(innerPadding)
                 .fillMaxSize()
         ) {
-            // Content, the contextual-chat overlay and the prompt popup stack in one Box.
-            Box(Modifier.fillMaxSize()) {
+            // Content, the contextual-chat overlay and the prompt popup stack in one Box. It watches (and
+            // never consumes) touches, so the orb can fade while the user works in the app.
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .pointerInput(orbState) {
+                        awaitPointerEventScope {
+                            while (true) {
+                                val event = awaitPointerEvent(PointerEventPass.Initial)
+                                if (event.changes.any { it.pressed }) orbState.appTouched()
+                            }
+                        }
+                    },
+            ) {
                 Box(modifier = Modifier.fillMaxSize()) {
                     // LAYER 1: Content
                     if (isIdeVisible) {

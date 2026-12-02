@@ -128,4 +128,36 @@ class OrbPlacementTest {
         assertEquals(64.dp, orbReservation(orbHidden = false))
         assertEquals(0.dp, orbReservation(orbHidden = true))
     }
+
+    @Test
+    fun touchingTheAppFadesTheClosedOrb() {
+        val state = OrbState()
+        assertFalse(state.faded)
+        state.appTouched()
+        assertTrue(state.faded)
+    }
+
+    @Test
+    fun anOpenPanelDoesNotFade() {
+        val state = OrbState()
+        state.toggle()
+        state.appTouched()
+        assertFalse(state.faded)
+    }
+
+    @Test
+    fun draggingMakesAFadedOrbSolid() {
+        val state = OrbState()
+        state.appTouched()
+        state.dragBy(Offset(-10f, -10f), bounds())
+        assertFalse(state.faded)
+    }
+
+    @Test
+    fun openingByOtherMeansMakesItSolid() {
+        val a = OrbState().apply { appTouched(); openPrompt() }
+        val b = OrbState().apply { appTouched(); openPlaces() }
+        assertFalse(a.faded)
+        assertFalse(b.faded)
+    }
 }
