@@ -41,6 +41,7 @@ import com.hereliesaz.ideaz.azphalt.AzphaltPreparedLlmInstall
 import com.hereliesaz.ideaz.azphalt.AzphaltStore
 import com.hereliesaz.ideaz.azphalt.InstalledStoreLlm
 import com.hereliesaz.ideaz.azphalt.describePromptHandling
+import com.hereliesaz.ideaz.azphalt.isA2a
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
@@ -191,7 +192,7 @@ fun AzphaltStoreScreen(settingsViewModel: SettingsViewModel) {
             installed.forEach { llm ->
                 Spacer(Modifier.height(8.dp))
                 Text("${llm.name} ${llm.version}", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onBackground)
-                Muted("${llm.defaultModel} at ${llm.baseUrl}")
+                Muted(if (llm.isAgent) "Agent at ${llm.baseUrl}" else "${llm.defaultModel} at ${llm.baseUrl}")
                 Muted(llm.promptHandling)
                 llm.revokedReason?.let { Muted("Switched off: the store revoked this version ($it). Remove it or install a newer one.") }
                 IdeButton(
@@ -282,7 +283,13 @@ private fun PreparedLlmPanel(
         style = MaterialTheme.typography.bodyMedium,
         color = if (verification.trusted) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.error,
     )
-    Muted(
+    if (prepared.llm.isA2a()) {
+        Muted(
+            "A remote agent at ${endpoint.baseUrl}, not a model. IDEaz sends it your prompt and the conversation so far, " +
+                "and nothing else: it cannot read or edit your project. Its Agent Card is fetched live on every use, " +
+                "and nothing is sent if it has moved off this address. Signed metadata does not certify who runs the agent.",
+        )
+    } else Muted(
         listOfNotNull(endpoint.defaultModel?.takeIf(String::isNotBlank), endpoint.baseUrl?.takeIf(String::isNotBlank))
             .joinToString(" at ") + ". IDEaz calls this endpoint directly with your prompts, project file tree and the files the model reads.",
     )

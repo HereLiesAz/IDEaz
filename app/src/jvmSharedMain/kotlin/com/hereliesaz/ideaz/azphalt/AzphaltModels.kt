@@ -92,6 +92,8 @@ data class AzphaltLlmEndpoint(
     val defaultModel: String? = null,
     val auth: String = "none",
     val authInput: String? = null,
+    /** `a2a-jsonrpc` packages only: the Agent Card, on the same origin as [baseUrl]. */
+    val agentCardUrl: String? = null,
 )
 
 @Serializable
@@ -128,8 +130,48 @@ fun AzphaltLlm.directUseProblem(): String? {
 
 private val KNOWN_AUTH = setOf("none", "optional-bearer", "required-bearer")
 
+/** The remote-agent protocol (azphalt spec/llm.md, "Direct A2A agents"). */
+const val A2A_PROTOCOL: String = "a2a-jsonrpc"
+
+/** An A2A package declares that protocol alone: the spec forbids mixing it with others. */
+fun AzphaltLlm.isA2a(): Boolean = endpoint?.protocols == listOf(A2A_PROTOCOL)
+
+/**
+ * `scheme://host` of an https URL with no userinfo, port, query or fragment, else null. The spec
+ * requires both A2A URLs to be exactly this shape, so origin equality is string equality.
+ */
+fun a2aOriginOf(url: String?): String? {
+    val uri = runCatching { java.net.URI(url ?: return null) }.getOrNull() ?: return null
+    if (uri.scheme?.lowercase() != "https" || uri.host.isNullOrBlank()) return null
+    if (uri.rawUserInfo != null || uri.port != -1 || uri.rawQuery != null || uri.rawFragment != null) return null
+    return "https://" + uri.host.lowercase()
+}
+
+/** Why IDEaz cannot connect to this A2A `llm` block, or null when it can. */
+fun AzphaltLlm.a2aProblem(): String? {
+    val endpoint = endpoint ?: return "declares no endpoint"
+    val origin = a2aOriginOf(endpoint.baseUrl)
+    return when {
+        tier != "endpoint" -> "runs only in a GitHub sandbox ($tier tier), which IDEaz does not provide"
+        !isA2a() -> "does not declare $A2A_PROTOCOL alone"
+        origin == null -> "agent URL is not a plain https:// origin URL"
+        a2aOriginOf(endpoint.agentCardUrl) != origin -> "agent card is not on the agent's own origin"
+        endpoint.auth !in KNOWN_AUTH -> "uses unknown auth ${endpoint.auth}"
+        endpoint.auth != "none" && inputs.none { it.id == endpoint.authInput } -> "names an undeclared key input"
+        dataHandling == null -> "does not say what the operator does with prompts"
+        else -> null
+    }
+}
+
+/** Why IDEaz cannot use this `llm` block, by whichever protocol it declares; null when it can. */
+fun AzphaltLlm.usableProblem(): String? = if (isA2a()) a2aProblem() else directUseProblem()
+
 fun AzphaltPackageSummary.isDirectLlmPackage(): Boolean =
     kind == "llm" && llm?.directUseProblem() == null
+
+/** An `llm` package IDEaz can use: an openai-chat endpoint or an A2A agent. */
+fun AzphaltPackageSummary.isUsableLlmPackage(): Boolean =
+    kind == "llm" && llm?.let { it.usableProblem() == null } == true
 
 fun targetsIdeaz(targetApps: List<String>): Boolean =
     targetApps.isEmpty() || targetApps.any { it in IDEAZ_ACCEPTED_TARGET_APPS }

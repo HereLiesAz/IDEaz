@@ -7,17 +7,17 @@ No `workflow_dispatch` call in `GithubApiClient`. `@azphalt/llm-host` (TS) is th
 ## Order: D, C, A, B (cheapest and most certain first)
 
 ### D. Store as a destination
-- [ ] `OrbAction.PlaceStore` ("Store"); add to both destination lists in `orbActions()` and the `Places` doc
-- [ ] `MainScreen` handler -> `goToPlace("azphalt_store")`
-- [ ] Store screen: tabs LLMs / Models (Models empty until B); keep Settings link
-- [ ] Update `OrbActionsTest`, docs (`UI_UX.md`, `screens.md`, `file_descriptions.md`)
+- [x] `OrbAction.PlaceStore` ("Store"); add to both destination lists in `orbActions()` and the `Places` doc
+- [x] `MainScreen` handler -> `goToPlace("azphalt_store")`
+- [-] Store screen tabs: dropped until B lands (an empty Models tab is noise)
+- [x] Update `OrbActionsTest`, docs (`UI_UX.md`, `screens.md`, `file_descriptions.md`)
 
 ### C. A2A agents (`a2a-jsonrpc`)
-- [ ] Models: parse `endpoint.protocols`, `baseUrl`, `agentCardUrl`; same-origin, https, no creds/port/query
-- [ ] Search: stop filtering A2A packages out; `directUseProblem` split by protocol
-- [ ] Verify + consent (remote origin, dataHandling "unknown"); fetch live Agent Card; re-check origin before every send
-- [ ] JSON-RPC client; `ConversationalAiClient` adapter; register in `AiAdapterFactory`
-- [ ] Tests: origin rules, stale card, revoked key refusal
+- [x] Models: parse `endpoint.protocols`, `baseUrl`, `agentCardUrl`; same-origin, https, no creds/port/query
+- [x] Search: stop filtering A2A packages out; `directUseProblem` split by protocol
+- [x] Verify + consent (remote origin, dataHandling "unknown"); fetch live Agent Card; re-check origin before every send
+- [x] JSON-RPC client; `ConversationalAiClient` adapter; register in `AiAdapterFactory`
+- [x] Tests: origin rules, stale card, revoked key refusal
 
 ### A. Sandbox-weights LLMs (`github-actions-runner`)
 - [ ] `GithubApiClient`: `workflow_dispatch`, git data API (blob/tree/commit/ref), check-runs, artifact zip

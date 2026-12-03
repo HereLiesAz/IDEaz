@@ -43,7 +43,7 @@ one-shot **Approve Gemini once** button; no fallback runs merely because the car
 exists, which is a low bar privacy has nevertheless watched software trip over.
 
 ## 6a. Azphalt Store (`AzphaltStoreScreen.kt`)
-*   **Role:** Install hosted language models (`kind: llm`, endpoint tier, `openai-chat`) from azphalt.store. Opened from the orb's Places (Store) or Settings → Store Models. Opaque background.
+*   **Role:** Install hosted language models (`kind: llm`, endpoint tier, `openai-chat`) and remote A2A agents (`a2a-jsonrpc`) from azphalt.store. An agent is not a model: it gets your prompt and the conversation, never your project, and is marked "(Azphalt agent)" in AI Assignments. Opened from the orb's Places (Store) or Settings → Store Models. Opaque background.
 *   **Flow:** search → **Inspect & install** downloads and verifies the package and shows trust status, where prompts go (operator, retention, terms), key requirement and any required inputs; an untrusted signer or a changed publisher key needs its own checkbox before **Install** enables. Installed models are listed with **Remove** (confirmation; also deletes the saved key). Installed models appear in AI Assignments but are never used for automatic failover.
 
 ## 7. Phase 2 Overlay (deferred until Phase 2)

@@ -124,9 +124,10 @@ JVM targets depend on.
 *   `ai/ImageGeneration.kt` — `ImageGenerator` and the keyless `AiHordeImageGenerator` behind
     `generate_image` (WebP, saved through `IdeTools.generateImage`).
 
-**Azphalt store (LLM packages only; ported from The Aive)**
+**Azphalt store (`kind: llm` packages: openai-chat endpoints and A2A agents; ported from The Aive)**
 *   `azphalt/AzphaltModels.kt` — repository/manifest/`llm` models, `directUseProblem`
-    (endpoint tier + `openai-chat` only), targetApps (`com.hereliesaz.ideaz` or
+    (endpoint tier + `openai-chat`), `a2aProblem` (endpoint tier, `a2a-jsonrpc` alone, agent URL and
+    Agent Card on one plain https origin), `usableProblem` (picks by protocol), targetApps (`com.hereliesaz.ideaz` or
     `com.hereliesaz.aive`), compat grammar and downgrade ordering.
 *   `azphalt/AzphaltRepositoryClient.kt` — OkHttp client for the index, `kind=llm`
     search, detail, size-capped download and revocations. HTTPS only.
@@ -135,7 +136,10 @@ JVM targets depend on.
     payload rejected; BouncyCastle Ed25519 signature over the raw manifest, trust
     via compiled-in keys per repository (`AZPHALT_PINNED_SIGNING_KEYS`, never the index's own
     `signingKeys`) and counter-signature chains; publisher pinning.
-*   `azphalt/InstalledStoreLlms.kt` — `InstalledStoreLlm`, the key-value interface,
+*   `ai/A2aAdapter.kt` — A2A agent client (`message/send`, `tasks/get` polling) and `A2aProtocol`, its
+    pure wire half. Fetches the live Agent Card on every call; sends nothing unless the card's endpoint
+    is still on the signed origin; no redirects; 2 MB reply cap; declared security needs a key. No IDEaz tools.
+*   `azphalt/InstalledStoreLlms.kt` — `InstalledStoreLlm` (`protocol`, `agentCardUrl`), the key-value interface,
     and the installed-LLM and publisher-pin stores.
 *   `azphalt/AzphaltLlmStoreService.kt` — `prepareLlmInstall` (all policy checks)
     and `installLlm` (explicit untrusted/publisher-change approval, HTTPS endpoint

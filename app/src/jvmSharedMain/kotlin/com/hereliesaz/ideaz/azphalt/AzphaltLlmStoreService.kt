@@ -42,9 +42,9 @@ class AzphaltLlmStoreService(
         repository.index().also { cachedIndex = it }
     }
 
-    /** Only packages IDEaz can call directly; sandbox-only and other-protocol ones are left out. */
+    /** Only packages IDEaz can use (an openai-chat endpoint or an A2A agent); sandbox-only ones are left out. */
     suspend fun search(query: String = ""): List<AzphaltPackageSummary> =
-        repository.searchLlms(query).packages.filter { it.isDirectLlmPackage() }.distinctBy { it.id }
+        repository.searchLlms(query).packages.filter { it.isUsableLlmPackage() }.distinctBy { it.id }
 
     suspend fun revocations(): List<AzphaltRevocation> = repository.revocations()
 
@@ -79,7 +79,7 @@ class AzphaltLlmStoreService(
         ) { "Language model package ${manifest.id} carries blocks an llm package must not" }
         // The signed manifest decides, not the repository's summary of it.
         val llm = requireNotNull(manifest.llm) { "Package ${manifest.id} has no llm block" }
-        llm.directUseProblem()?.let { throw IllegalArgumentException("${manifest.name} $it") }
+        llm.usableProblem()?.let { throw IllegalArgumentException("${manifest.name} $it") }
         return AzphaltPreparedLlmInstall(repository.repositoryUrl, detail, version, verification, llm)
     }
 
@@ -112,6 +112,8 @@ class AzphaltLlmStoreService(
             description = manifest.description,
             baseUrl = resolveDirectEndpointUrl(prepared, inputValues),
             defaultModel = endpoint.defaultModel.orEmpty(),
+            protocol = if (prepared.llm.isA2a()) A2A_PROTOCOL else "openai-chat",
+            agentCardUrl = endpoint.agentCardUrl.takeIf { prepared.llm.isA2a() },
             auth = endpoint.auth,
             keyLabel = prepared.connectionCredentialInput?.description,
             prompts = handling.prompts,

@@ -29,6 +29,9 @@ data class InstalledStoreLlm(
     val description: String? = null,
     val baseUrl: String,
     val defaultModel: String,
+    /** `openai-chat` or `a2a-jsonrpc` (a remote agent: no model, [agentCardUrl] set). */
+    val protocol: String = "openai-chat",
+    val agentCardUrl: String? = null,
     /** `none`, `optional-bearer` or `required-bearer`. */
     val auth: String,
     val keyLabel: String? = null,
@@ -42,6 +45,8 @@ data class InstalledStoreLlm(
     val revokedReason: String? = null,
 ) {
     val revoked: Boolean get() = revokedReason != null
+
+    val isAgent: Boolean get() = protocol == A2A_PROTOCOL
 
     val providerId: String get() = providerIdFor(packageId)
 
