@@ -1,12 +1,15 @@
 package com.hereliesaz.ideaz.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -69,7 +72,15 @@ fun DeployOffer(
     }
     val url = (ui as? DeployUi.Settled)?.url ?: (ui as? DeployUi.Failed)?.url
 
-    Column(modifier = modifier.widthIn(max = 320.dp), horizontalAlignment = Alignment.End) {
+    // An opaque card: the Offer floats over whichever screen is showing, and bare text on top of
+    // Settings or Project content read as part of it.
+    Surface(
+        modifier = modifier.widthIn(max = 320.dp),
+        color = MaterialTheme.colorScheme.background,
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+    ) {
+    Column(modifier = Modifier.padding(12.dp), horizontalAlignment = Alignment.End) {
         if (note != null) {
             // Weighted, so the action row below is measured first and keeps its height; a long
             // message scrolls inside whatever room is left rather than pushing the controls out.
@@ -105,5 +116,6 @@ fun DeployOffer(
                 )
             }
         }
+    }
     }
 }
