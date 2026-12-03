@@ -102,13 +102,29 @@ object AiAdapterFactory {
             AiModels.LLM7_DEFAULT -> openAiCompat("https://api.llm7.io/v1", key, wireModel, tools)
             AiModels.OVHCLOUD_FREE -> openAiCompat("https://oai.endpoints.kepler.ai.cloud.ovh.net/v1", key, wireModel, tools)
             // Installed from the Azphalt store: the signed manifest's HTTPS endpoint, over openai-chat.
-            // An A2A agent is called as a remote agent, with no IDEaz tools; the rest over openai-chat.
+            // An A2A agent or a sandbox model is called as a remote one, with no IDEaz tools; the rest over openai-chat.
             else -> com.hereliesaz.ideaz.azphalt.AzphaltStore.llmsOrNull?.byProviderId(model.id)?.takeUnless { it.revoked }
                 ?.let {
-                    if (it.isAgent) A2aAdapter(it.baseUrl, it.agentCardUrl.orEmpty(), key)
-                    else openAiCompat(it.baseUrl, key, wireModel, tools)
+                    when {
+                        it.isAgent -> A2aAdapter(it.baseUrl, it.agentCardUrl.orEmpty(), key)
+                        it.isSandbox -> sandboxClient(it, settings)
+                        else -> openAiCompat(it.baseUrl, key, wireModel, tools)
+                    }
                 }
         }
+    }
+
+    /**
+     * A sandbox model runs in the user's own private GitHub repository, so it needs their GitHub
+     * token from Settings; without one there is nothing to dispatch with and no client is built.
+     */
+    private fun sandboxClient(
+        llm: com.hereliesaz.ideaz.azphalt.InstalledStoreLlm,
+        settings: SettingsViewModel,
+    ): ConversationalAiClient? {
+        val install = llm.sandbox ?: return null
+        val token = settings.getGithubToken()?.takeIf { it.isNotBlank() } ?: return null
+        return SandboxLlmAdapter(install, com.hereliesaz.ideaz.azphalt.OkHttpSandboxGitHub(token))
     }
 
     private fun openAiCompat(

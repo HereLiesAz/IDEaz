@@ -146,7 +146,7 @@ object AiModels {
 
     fun fromStoreLlm(llm: com.hereliesaz.ideaz.azphalt.InstalledStoreLlm): AiModel = AiModel(
         id = llm.providerId,
-        displayName = "${llm.name} (Azphalt ${if (llm.isAgent) "agent" else "store"})",
+        displayName = "${llm.name} (Azphalt ${if (llm.isAgent) "agent" else if (llm.isSandbox) "sandbox" else "store"})",
         providerKey = if (llm.acceptsKey) llm.providerId else "",
         defaultWireModel = llm.defaultModel,
         keyless = llm.keyOptional,

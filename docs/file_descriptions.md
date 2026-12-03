@@ -139,12 +139,32 @@ JVM targets depend on.
 *   `ai/A2aAdapter.kt` — A2A agent client (`message/send`, `tasks/get` polling) and `A2aProtocol`, its
     pure wire half. Fetches the live Agent Card on every call; sends nothing unless the card's endpoint
     is still on the signed origin; no redirects; 2 MB reply cap; declared security needs a key. No IDEaz tools.
-*   `azphalt/InstalledStoreLlms.kt` — `InstalledStoreLlm` (`protocol`, `agentCardUrl`), the key-value interface,
+*   `azphalt/InstalledStoreLlms.kt` — `InstalledStoreLlm` (`protocol`, `agentCardUrl`, `sandbox`), the key-value interface,
     and the installed-LLM and publisher-pin stores.
-*   `azphalt/AzphaltLlmStoreService.kt` — `prepareLlmInstall` (all policy checks)
-    and `installLlm` (explicit untrusted/publisher-change approval, HTTPS endpoint
-    without userinfo, `${input:ID}` resolution), and `recheckRevocations` (start-up and store open:
-    switches revoked installed models off).
+*   `azphalt/AzphaltLlmStoreService.kt` — `prepareLlmInstall` (all policy checks; for a sandbox package
+    also the setup script, the audited runner workflow and the runner requirements),
+    `installLlm` (explicit untrusted/publisher-change approval, HTTPS endpoint
+    without userinfo, `${input:ID}` resolution; refuses sandbox packages), `installSandboxLlm`
+    (needs the consent confirmation; registers the model only after the setup smoke run finishes),
+    and `recheckRevocations` (start-up and store open: switches revoked installed models off).
+*   `azphalt/AzphaltModelAssets.kt` — on-device model packages (install and store only): `AzphaltModelAsset`/
+    `AzphaltModelFile` parsed from `manifest.assets` (single-file assets normalised to one member), the member-name
+    zip-slip guard `isSafeModelFileName`, `modelPackageProblem` (why a package cannot be installed) and the size caps.
+*   `azphalt/ModelDownloader.kt` — resumable `Range` download of one remote model file: https at every redirect hop,
+    `.part` file, sha256 verified before the atomic rename, size cap.
+*   `azphalt/InstalledModels.kt` — `InstalledModel` records and `InstalledModelStore` (JSON list in the same key-value
+    store as the LLMs; files under the models directory, deleted on remove).
+*   `azphalt/AzphaltModelStoreService.kt` — `searchModels`, `prepareModelInstall` (same trust/revocation/publisher/compat/
+    downgrade checks as the LLM service), `installModel` (license must be accepted, every file verified before
+    anything is recorded), `removeModel`, `recheckRevocations`.
+*   `azphalt/LlmConsent.kt` — `llmConsent` (the pre-install disclosure), `auditWorkflow` (refuses undeclared
+    secrets, `pull_request_target`, write beyond contents/checks), `runnerProblem` against the standard runner.
+*   `azphalt/LlmDelimiters.kt` — rolling per-turn delimiters (HMAC-SHA256 tags), scrub/wrap/translate; byte-exact
+    with the reference host. `azphalt/SandboxProtocol.kt` — the `github-actions-runner` wire format: dispatch task,
+    bounded `result.json` parsing (4 MB zip, 2 MB json), check-run progress lines.
+*   `azphalt/SandboxGitHub.kt` — the GitHub REST calls a sandbox needs behind an interface, and the OkHttp
+    implementation (no Authorization on the artifact redirect). `azphalt/SandboxLlmHost.kt` — install and run
+    orchestration. `ai/SandboxLlmAdapter.kt` — the `ConversationalAiClient` over it (dispatch once, resume by correlation id).
 *   `utils/RepoSnapshot.kt` — redacted, bounded snapshot for providers with no
     file tools. Rejects symlinks and canonical paths outside the project root.
 
@@ -194,7 +214,7 @@ JVM targets depend on.
     to Google's OpenAI-compatible endpoint and The Aive over the relay only.
 *   `ai/aive/` — `AiveTransport`, `AiveTransportSelector`, the relay client/codec,
     protocol and `AiveAdapter` (the Binder client stays in androidMain).
-*   `azphalt/AzphaltStore.kt` — process-wide installed-LLM and pin stores over the
+*   `azphalt/AzphaltStore.kt` — process-wide installed-LLM, installed-model (when given a models directory) and pin stores over the
     app `KeyValueStore`; initialised at start-up on both targets.
 *   `ui/MainScreen.kt`, `ui/IdeNavHost.kt`, `ui/IdeSheet.kt`, `ui/IdeBottomSheet.kt`, `ui/IdeControls.kt`
     — shell, navigation, log ticker.

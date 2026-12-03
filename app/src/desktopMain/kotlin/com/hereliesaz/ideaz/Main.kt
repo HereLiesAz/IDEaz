@@ -51,7 +51,7 @@ fun main() {
     // they appear above it rather than behind it.
     System.setProperty("compose.layers.type", "WINDOW")
     val platform = desktopPlatformServices()
-    AzphaltStore.init(platform.prefs)
+    AzphaltStore.init(platform.prefs, java.io.File(platform.dirs.filesDir, ".azphalt-models"))
     val settingsViewModel = SettingsViewModel(platform)
     val mainViewModel = MainViewModel(settingsViewModel)
 
