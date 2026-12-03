@@ -23,7 +23,7 @@ internal enum class OrbAction(val label: String, val emphasis: OrbEmphasis) {
     /** Hard reload (cache-bypassing). Reached by long-pressing [Reload], never listed itself. */
     HardReload("Hard reload", OrbEmphasis.Secondary),
 
-    /** Opens the destinations list ([PlaceProject], [PlaceFiles], [PlaceSettings], [Deploy]). */
+    /** Opens the destinations list ([PlaceProject], [PlaceFiles], [PlaceStore], [PlaceSettings], [Deploy]). */
     Places("Places", OrbEmphasis.Secondary),
 
     /** Destination: the Project screen. */
@@ -31,6 +31,9 @@ internal enum class OrbAction(val label: String, val emphasis: OrbEmphasis) {
 
     /** Destination: the file explorer. */
     PlaceFiles("Files", OrbEmphasis.Primary),
+
+    /** Destination: the Azphalt store (language models, and later model packages). */
+    PlaceStore("Store", OrbEmphasis.Primary),
 
     /** Destination: Settings. */
     PlaceSettings("Settings", OrbEmphasis.Primary),
@@ -85,6 +88,11 @@ internal data class OrbContext(
     val missingKey: Boolean = false,
 )
 
+/** The destinations list, in order. */
+private val ORB_PLACES = listOf(
+    OrbAction.PlaceProject, OrbAction.PlaceFiles, OrbAction.PlaceStore, OrbAction.PlaceSettings, OrbAction.Deploy,
+)
+
 /**
  * The orb's buttons for [context], Hero first. Never empty: with no preview the orb offers only Places.
  *
@@ -99,11 +107,11 @@ internal fun orbActions(context: OrbContext): List<OrbAction> = when {
     // index.html must still reach Files, Git and Settings to be inspected or repaired.
     !context.hasPreview ->
         if (context.placesOpen) {
-            listOf(OrbAction.PlaceProject, OrbAction.PlaceFiles, OrbAction.PlaceSettings, OrbAction.Deploy)
+            ORB_PLACES
         } else listOf(OrbAction.Places)
     !context.previewShown -> listOf(OrbAction.BackToPreview)
     context.selecting -> listOf(OrbAction.StopSelecting)
-    context.placesOpen -> listOf(OrbAction.PlaceProject, OrbAction.PlaceFiles, OrbAction.PlaceSettings, OrbAction.Deploy)
+    context.placesOpen -> ORB_PLACES
     context.reviewPending ->
         if (context.canReject) listOf(OrbAction.ApproveReload, OrbAction.Reject) else listOf(OrbAction.ApproveReload)
     // Places stays reachable: an optional AI provider's missing key must not lock navigation.

@@ -44,6 +44,7 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.RocketLaunch
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Store
 import androidx.compose.material.icons.filled.VpnKey
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Button
@@ -375,6 +376,7 @@ private fun OrbAction.glyph(): OrbGlyph = when (this) {
             OrbAction.Places -> Icons.Filled.Menu
             OrbAction.PlaceProject -> Icons.Filled.Folder
             OrbAction.PlaceFiles -> Icons.Filled.Description
+            OrbAction.PlaceStore -> Icons.Filled.Store
             OrbAction.PlaceSettings -> Icons.Filled.Settings
             OrbAction.Deploy -> Icons.Filled.RocketLaunch
             OrbAction.ApproveReload -> Icons.Filled.Check

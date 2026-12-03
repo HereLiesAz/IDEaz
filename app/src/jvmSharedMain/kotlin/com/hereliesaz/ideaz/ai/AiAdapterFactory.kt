@@ -102,8 +102,12 @@ object AiAdapterFactory {
             AiModels.LLM7_DEFAULT -> openAiCompat("https://api.llm7.io/v1", key, wireModel, tools)
             AiModels.OVHCLOUD_FREE -> openAiCompat("https://oai.endpoints.kepler.ai.cloud.ovh.net/v1", key, wireModel, tools)
             // Installed from the Azphalt store: the signed manifest's HTTPS endpoint, over openai-chat.
+            // An A2A agent is called as a remote agent, with no IDEaz tools; the rest over openai-chat.
             else -> com.hereliesaz.ideaz.azphalt.AzphaltStore.llmsOrNull?.byProviderId(model.id)?.takeUnless { it.revoked }
-                ?.let { openAiCompat(it.baseUrl, key, wireModel, tools) }
+                ?.let {
+                    if (it.isAgent) A2aAdapter(it.baseUrl, it.agentCardUrl.orEmpty(), key)
+                    else openAiCompat(it.baseUrl, key, wireModel, tools)
+                }
         }
     }
 

@@ -22,11 +22,10 @@ The earlier overlay-window design (`IdeazOverlayService`, `TYPE_APPLICATION_OVER
 | Prompt input open | The row it would be, minus Prompt (the orb is the input) |
 | Selecting | Stop selecting |
 | Element selected | Prompt (hero), Reselect, Clear |
-| Sheet expanded (HALF) | Select, Places (Prompt dropped; the sheet has the chat input) |
 | Edit awaiting review | Approve & reload (hero), Reject |
 | Missing API key | Go to key |
 | Off the preview (Project, Files, Settings) | Back to preview |
-| Places open | Project, Files, Settings, Deploy |
+| Places open | Project, Files, Store, Settings, Deploy |
 
 *   **Prompt**: tapping the orb expands it leftward into a chat input; the other buttons stack above it. The buttons have no panel behind them. Every action is an icon, described but not labelled (Select is a dotted square, Places three bars). **Select**: a finger drag over the preview draws a rectangle and selects the element at its centre (the web bridge answers a point, not a rectangle); a tap selects the element under it. **Reload**: tap reloads, long-press hard-reloads.
 *   **Fade.** While the panel is closed, a touch on the app beneath (`MainScreen`'s content layer watches without consuming) fades the orb to `ORB_FADED_ALPHA` and it ignores taps; a drag makes it solid again (`OrbState.faded`). Not verified on a device: whether the touch watcher sees a WebView's touches.
@@ -70,7 +69,7 @@ A versatile bottom sheet that provides visibility into the background processes.
 
 ## Layout Rule: The Orb and the Sheet Own Overlay Layout
 
-There is no navigation rail. Navigation is the orb's Places row (Project, Files, Settings, Deploy); the console is `IdeBottomSheet`, hosted by `IdeSheetHost` (`jvmSharedMain/.../ui/IdeSheet.kt`).
+There is no navigation rail. Navigation is the orb's Places row (Project, Files, Store, Settings, Deploy); the console is `IdeBottomSheet`, hosted by `IdeSheetHost` (`jvmSharedMain/.../ui/IdeSheet.kt`).
 
 The window is edge-to-edge with system bars hidden (immersive; edge swipe reveals them transiently) — set in `MainActivity`. The sheet's bottom edge rides `max(IME, navigation bars)` (`rememberBottomInset()`); the orb and the Deploy offer clear `sheetClearance(detent, screenHeight) + inset`, so nothing overlaps the sheet or the keyboard. Screens do not pad for bars.
 
