@@ -164,7 +164,13 @@ internal fun OrbShell(
                     state, rtl, currentBounds,
                     onToggle = {
                         // With Prompt on offer a tap goes straight to typing: the orb is the input.
-                        if (!state.expanded && OrbAction.Prompt in actions) onAction(OrbAction.Prompt) else state.toggle()
+                        // A lone button needs no menu: the tap does what it would do.
+                        when {
+                            state.expanded -> state.toggle()
+                            OrbAction.Prompt in actions -> onAction(OrbAction.Prompt)
+                            actions.size == 1 -> onAction(actions.single())
+                            else -> state.toggle()
+                        }
                     },
                     // A long press opens Prompt with files (attachments) when Prompt is on offer.
                     onLongPress = if (OrbAction.Prompt in actions) {
