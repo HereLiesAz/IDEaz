@@ -42,6 +42,8 @@ class AzphaltModelStoreServiceTest {
     private var decStatus = 200
     private val hits = mutableListOf<String>()
 
+    private val LICENSE = """{"spdx":"Apache-2.0","commercialUse":true,"attributionRequired":true,"attribution":"Example Model (c) Example, Apache-2.0","url":"https://models.example.com/LICENSE","sourceUrl":"https://models.example.com/source"}"""
+
     private fun assetsJson(license: String? = LICENSE, type: String = "sherpa-bundle") = """
         [{"type":"$type","role":"speech-to-text","path":"","files":[
           {"name":"enc.onnx","remoteUrl":"https://models.example.com/files/enc.onnx","checksum":"${sha256(enc)}","byteSize":${enc.size}},
