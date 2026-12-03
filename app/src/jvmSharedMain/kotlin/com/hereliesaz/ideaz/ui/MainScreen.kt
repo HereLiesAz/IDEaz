@@ -281,6 +281,7 @@ private fun MainScreenContent(viewModel: MainViewModel) {
                             OrbAction.Places -> orbState.openPlaces()
                             OrbAction.PlaceProject -> { goToPlace("project_settings"); orbState.collapse() }
                             OrbAction.PlaceFiles -> { goToPlace("file_explorer"); orbState.collapse() }
+                            OrbAction.PlaceStore -> { goToPlace("azphalt_store"); orbState.collapse() }
                             OrbAction.PlaceSettings -> { goToPlace("settings"); orbState.collapse() }
                             OrbAction.GoToKey -> { viewModel.requestOpenSettings(); orbState.collapse() }
                             OrbAction.ApproveReload -> {

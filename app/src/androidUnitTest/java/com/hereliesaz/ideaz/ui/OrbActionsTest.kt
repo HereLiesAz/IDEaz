@@ -60,7 +60,7 @@ class OrbActionsTest {
         assertEquals(listOf(OrbAction.Places), orbActions(ctx(hasPreview = false)))
         assertEquals(listOf(OrbAction.Places), orbActions(ctx(hasPreview = false, previewShown = false)))
         assertEquals(
-            listOf(OrbAction.PlaceProject, OrbAction.PlaceFiles, OrbAction.PlaceSettings, OrbAction.Deploy),
+            listOf(OrbAction.PlaceProject, OrbAction.PlaceFiles, OrbAction.PlaceStore, OrbAction.PlaceSettings, OrbAction.Deploy),
             orbActions(ctx(hasPreview = false, placesOpen = true)),
         )
     }
@@ -120,7 +120,7 @@ class OrbActionsTest {
     fun placesListsTheThreeDestinationsThenDeployAndNoHero() {
         val offered = orbActions(ctx(placesOpen = true))
         assertEquals(
-            listOf(OrbAction.PlaceProject, OrbAction.PlaceFiles, OrbAction.PlaceSettings, OrbAction.Deploy),
+            listOf(OrbAction.PlaceProject, OrbAction.PlaceFiles, OrbAction.PlaceStore, OrbAction.PlaceSettings, OrbAction.Deploy),
             offered,
         )
         assertEquals(0, offered.count { it.emphasis == OrbEmphasis.Hero })
