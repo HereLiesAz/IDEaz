@@ -10,6 +10,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Arrangement
@@ -215,7 +216,7 @@ internal fun OrbShell(
 }
 
 /**
- * The orb itself: two dots (the app's mark), draggable; a tap opens the panel (or the input), a long press opens Prompt with files. With the prompt open it
+ * The orb itself: two dots (the app's mark), draggable; a tap opens the panel (or the input), a double tap does the same while the orb is faded, a long press opens Prompt with files. With the prompt open it
  * is a pill holding the text input, the dots (or Send, once there is text) at its end: the same spot
  * the circle occupied.
  */
@@ -235,6 +236,7 @@ private fun OrbFace(
         OrbPromptPill(orbColor, rimColor, onClose = state::collapse, onSubmit = onSubmitPrompt)
         return
     }
+    val toggle = rememberUpdatedState(onToggle)
     val alpha by animateFloatAsState(if (state.faded) ORB_FADED_ALPHA else 1f, label = "orbFade")
     Box(
         Modifier
@@ -248,6 +250,10 @@ private fun OrbFace(
                     change.consume()
                     state.dragBy(drag.toLayoutDelta(rtl.value), currentBounds.value)
                 }
+            }
+            // Only a faded orb listens for a double tap, so a solid orb's taps never wait for one.
+            .pointerInput(state, state.faded) {
+                if (state.faded) detectTapGestures(onDoubleTap = { if (state.doubleTapOpens()) toggle.value() })
             }
             .combinedClickable(
                 onClickLabel = if (state.expanded) "Close actions" else "Open actions",

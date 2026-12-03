@@ -82,10 +82,17 @@ internal class OrbState {
 
     /**
      * Whether the orb is see-through because the user is working in the app beneath it. A faded orb
-     * ignores taps; dragging it, or opening its panel by other means, makes it solid again.
+     * ignores single taps; a double tap or a drag makes it solid again, as does opening its panel by other means.
      */
     var faded: Boolean by mutableStateOf(false)
         private set
+
+    /**
+     * A double tap landed on the orb. Only a faded orb answers it, and the caller then opens the
+     * orb as a tap would: returns whether it should. A solid orb is left to its ordinary taps, so
+     * they never wait out a double-tap window.
+     */
+    fun doubleTapOpens(): Boolean = faded
 
     /** The user touched the app under the orb: fade the orb, unless its panel is open. */
     fun appTouched() {
