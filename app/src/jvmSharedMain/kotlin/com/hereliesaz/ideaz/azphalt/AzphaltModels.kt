@@ -5,8 +5,9 @@ import kotlinx.serialization.json.JsonElement
 
 // Ported from The Aive's Azphalt store (LLM packages only). IDEaz hosts `kind: "llm"` packages:
 // endpoint-tier ones over `openai-chat` or `a2a-jsonrpc`, and `sandbox-weights` ones over
-// `github-actions-runner` in the user's private GitHub sandbox. Roles, model assets and Moyai
-// sessions are out of scope, and a package's setup script is never run on the device.
+// `github-actions-runner` in the user's private GitHub sandbox. On-device model packages
+// (`kind: "asset"`) are install-and-store only, see AzphaltModelAssets.kt: IDEaz has no runtime for
+// them. Moyai sessions are out of scope, and a package's setup script is never run on the device.
 
 const val AZPHALT_STORE_URL: String = "https://azphalt.store"
 

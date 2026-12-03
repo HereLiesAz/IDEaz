@@ -9,7 +9,7 @@ No `workflow_dispatch` call in `GithubApiClient`. `@azphalt/llm-host` (TS) is th
 ### D. Store as a destination
 - [x] `OrbAction.PlaceStore` ("Store"); add to both destination lists in `orbActions()` and the `Places` doc
 - [x] `MainScreen` handler -> `goToPlace("azphalt_store")`
-- [-] Store screen tabs: dropped until B lands (an empty Models tab is noise)
+- [x] Store screen tabs: Language models / Models (B)
 - [x] Update `OrbActionsTest`, docs (`UI_UX.md`, `screens.md`, `file_descriptions.md`)
 
 ### C. A2A agents (`a2a-jsonrpc`)
@@ -29,11 +29,14 @@ No `workflow_dispatch` call in `GithubApiClient`. `@azphalt/llm-host` (TS) is th
 - [ ] Not yet verified: nothing here was compiled or run (no Android SDK in the authoring sandbox); run `:app:testDebugUnitTest` and a real install against a live sandbox before relying on it
 - [-] Not used by IDEaz: rolling delimiters are ported and tested, but the adapter marks no material as untrusted, so it sends no session key
 
-### B. On-device models (needs a decision first)
-- [ ] Decide runner: only package roles IDEaz can use (speech-to-text? chat?) — IDEaz needs chat, store ships onnx/tflite/litert/sherpa for image/audio roles
-- [ ] Repository client: `kind=asset&types=...&mediaDomains=model`
-- [ ] Resumable range download, sha256 verify before use, zip-slip guard
-- [ ] Local store + selection; runner behind `ConversationalAiClient`
+### B. On-device models (scoped to install and store only)
+- [-] Runner / selection / `ConversationalAiClient` adapter: out of scope. IDEaz stores the files and never runs them
+- [x] Repository client: `searchModels` (`kind=asset&types=onnx,tflite,litert,sherpa-bundle&mediaDomains=model`)
+- [x] Resumable range download (`ModelDownloader`), sha256 checked before the file is kept, https at every redirect, member-name zip-slip guard
+- [x] License-first disclosure (`modelLicense`), acceptance required before install
+- [x] Local store (`InstalledModelStore`, files under `.azphalt-models`), Models tab list and remove, revocation recheck
+- [x] Tests: `AzphaltModelAssetsTest`, `ModelDownloaderTest`, `AzphaltModelStoreServiceTest`
+- [ ] Not yet verified: nothing here was compiled or run (CI is the only compiler); no on-device download or large-file check has been done
 
 ## Review
 (filled in as each part lands)

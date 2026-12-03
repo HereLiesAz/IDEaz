@@ -101,6 +101,8 @@ object BackupManager {
         // RepoDelegate.scanLocalProjects() uses.
         val topLevel = segments.firstOrNull()
         if (topLevel == "cache" || topLevel == "tools" || topLevel == "local-repo") return true
+        // Installed Azphalt model weights are gigabytes and re-downloadable from their checksummed URLs.
+        if (topLevel == ".azphalt-models") return true
         // Per-project AI-edit checkpoint scratch data (IdeTools) can appear
         // at any depth inside a project, not just at its root.
         return segments.any { it == ".ideaz-edit-checkpoints" }

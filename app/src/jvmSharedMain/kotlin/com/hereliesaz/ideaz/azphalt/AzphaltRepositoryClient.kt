@@ -12,7 +12,7 @@ import java.util.concurrent.TimeUnit
 
 /**
  * Client for azphalt.store or any conforming Azphalt Repository API, limited to what IDEaz needs
- * for LLM packages: index, search, detail, download and revocations.
+ * for LLM and on-device model packages: index, search, detail, download and revocations.
  */
 class AzphaltRepositoryClient internal constructor(
     repositoryUrl: String,
@@ -46,6 +46,24 @@ class AzphaltRepositoryClient internal constructor(
             .build()
         val response = json.decodeFromString<AzphaltPackageSearchResponse>(getText(url.toString(), "search Azphalt repository"))
         val packages = response.packages.filter { it.kind == "llm" && targetsIdeaz(it.targetApps) }
+        return response.copy(packages = packages, total = packages.size)
+    }
+
+    /**
+     * Searches `kind=asset` limited to the stored model asset types and the `model` media domain
+     * (repository-api.md, `GET /packages`). Like [searchLlms] it sends no `?app=` and applies
+     * [targetsIdeaz] locally. The summary does not carry the assets, so a hit may still be refused
+     * once its signed manifest is read ([modelPackageProblem]).
+     */
+    suspend fun searchModels(query: String = ""): AzphaltPackageSearchResponse {
+        val url = "$repositoryUrl/packages".toHttpUrl().newBuilder()
+            .addQueryParameter("kind", "asset")
+            .addQueryParameter("types", STORED_MODEL_ASSET_TYPES.joinToString(","))
+            .addQueryParameter("mediaDomains", "model")
+            .addQueryParameter("q", query.trim())
+            .build()
+        val response = json.decodeFromString<AzphaltPackageSearchResponse>(getText(url.toString(), "search Azphalt repository"))
+        val packages = response.packages.filter { it.kind == "asset" && targetsIdeaz(it.targetApps) }
         return response.copy(packages = packages, total = packages.size)
     }
 

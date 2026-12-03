@@ -14,7 +14,8 @@ class MainApplication : Application() {
         super.onCreate()
         // Before any ViewModel: AiModels reads installed store models from it.
         val platform = com.hereliesaz.ideaz.platform.androidPlatformServicesFor(this)
-        com.hereliesaz.ideaz.azphalt.AzphaltStore.init(platform.prefs)
+        // Dot-named so neither the project scan nor a data backup mistakes model weights for a project.
+        com.hereliesaz.ideaz.azphalt.AzphaltStore.init(platform.prefs, java.io.File(platform.dirs.filesDir, ".azphalt-models"))
         recheckStoreRevocations(platform.prefs)
 
         val settingsViewModel = SettingsViewModel(platform)

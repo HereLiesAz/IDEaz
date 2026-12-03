@@ -88,6 +88,12 @@ class BackupManagerTest {
     }
 
     @Test
+    fun shouldSkip_dropsInstalledAzphaltModels() {
+        assertTrue(BackupManager.shouldSkip(".azphalt-models/x.model/1.0.0/asset-0/m.onnx"))
+        assertFalse(BackupManager.shouldSkip("myproj/.azphalt-models/m.onnx"))
+    }
+
+    @Test
     fun exportData_leavesSigningKeysOutOfTheArchive() {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
         val filesDir = context.filesDir
