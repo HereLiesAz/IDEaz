@@ -160,4 +160,12 @@ class OrbPlacementTest {
         assertFalse(a.faded)
         assertFalse(b.faded)
     }
+
+    @Test
+    fun onlyAFadedOrbAnswersADoubleTap() {
+        val state = OrbState()
+        assertFalse(state.doubleTapOpens())
+        state.appTouched()
+        assertTrue(state.doubleTapOpens())
+    }
 }
