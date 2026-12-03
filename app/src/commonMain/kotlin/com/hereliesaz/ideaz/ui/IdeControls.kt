@@ -4,7 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.CircularProgressIndicator
@@ -14,9 +14,10 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedIconButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.rememberTooltipState
@@ -27,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -41,7 +43,7 @@ enum class IdeButtonShape {
     /** Icon only, no outline. */
     NONE,
 
-    /** Icon inside an outlined rectangle. */
+    /** Icon inside an outlined circle: the orb's Primary button, so a screen's buttons match it. */
     RECTANGLE,
 }
 
@@ -89,8 +91,8 @@ fun IdeButton(
                 onClick = onClick,
                 modifier = box.then(busy),
                 enabled = live,
-                shape = RoundedCornerShape(4.dp),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                shape = CircleShape,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.onBackground),
                 colors = colors,
                 content = glyph,
             )
@@ -99,7 +101,7 @@ fun IdeButton(
 }
 
 /**
- * A text field with an optional submit button.
+ * A text field with an optional submit button: no box, only a line beneath it.
  *
  * Given a [value] it is controlled: the caller owns the text, and [onSubmit] only reports it. Without
  * one the field keeps its own text and clears it after a submit, which is what a chat input wants.
@@ -136,7 +138,7 @@ fun IdeTextBox(
         }
     }
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        OutlinedTextField(
+        TextField(
             value = text,
             onValueChange = change,
             placeholder = { Text(hint) },
@@ -148,6 +150,12 @@ fun IdeTextBox(
             visualTransformation = if (secret) PasswordVisualTransformation() else VisualTransformation.None,
             keyboardOptions = keyboardOptions.copy(imeAction = ImeAction.Send),
             keyboardActions = KeyboardActions(onSend = { submit() }),
+            colors = TextFieldDefaults.colors(
+                focusedContainerColor = Color.Transparent,
+                unfocusedContainerColor = Color.Transparent,
+                disabledContainerColor = Color.Transparent,
+                errorContainerColor = Color.Transparent,
+            ),
             modifier = Modifier.weight(1f),
         )
         if (submitLabel != null) {
