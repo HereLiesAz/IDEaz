@@ -285,13 +285,13 @@ class AzphaltModelStoreServiceTest {
 
     @Test
     fun anOlderVersionCannotReplaceANewerInstall() = runBlocking {
-        val svc = service()
+        val m = models()
+        val svc = service(m)
         svc.installModel(svc.prepareModelInstall("example.model"), 1L, licenseAccepted = true)
         val newer = InstalledModel(
             packageId = "example.model", version = "2.0.0", repositoryUrl = "x", name = "n",
             assets = emptyList(),
         )
-        val m = models()
         m.directoryFor("example.model", "2.0.0").mkdirs()
         m.put(newer)
         assertThrows(IllegalArgumentException::class.java) { runBlocking { svc.prepareModelInstall("example.model") } }
