@@ -64,7 +64,8 @@ class DeployUiTest {
 
     @Test
     fun theOfferClearsTheSheetAtEveryDetent() {
-        assertEquals(76.dp, sheetClearance(IdeSheetDetent.COLLAPSED, 800.dp))
+        assertEquals(24.dp, sheetClearance(IdeSheetDetent.HIDDEN, 800.dp))
+        assertEquals(76.dp, sheetClearance(IdeSheetDetent.PEEK, 800.dp))
         assertEquals(400.dp, sheetClearance(IdeSheetDetent.HALF, 800.dp))
         assertEquals(720.dp, sheetClearance(IdeSheetDetent.FULL, 800.dp))
     }

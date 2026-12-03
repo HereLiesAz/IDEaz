@@ -98,14 +98,16 @@ class GitManager(private val projectDir: File) {
      * @param username The username for authentication (optional).
      * @param token The Personal Access Token (PAT) for authentication (optional).
      * @param onProgress A callback function to report progress.
+     * @param rebase replay local commits on top of the remote's instead of merging: a deploy that
+     *   found the remote ahead (a bot's commit) wants a straight line, not a merge commit.
      * @throws org.eclipse.jgit.api.errors.GitAPIException If the pull operation fails outright.
      * @throws GitOperationRejectedException If the pull completes without throwing but its
      *   merge/rebase step did not succeed (conflict, etc) - JGit reports that as a normal
      *   [org.eclipse.jgit.api.PullResult], not an exception.
      */
-    fun pull(username: String? = null, token: String? = null, onProgress: ((Int, String) -> Unit)? = null) {
+    fun pull(username: String? = null, token: String? = null, onProgress: ((Int, String) -> Unit)? = null, rebase: Boolean = false) {
         Git.open(projectDir).use { git ->
-            val cmd = git.pull()
+            val cmd = git.pull().setRebase(rebase)
 
             if (onProgress != null) {
                 cmd.setProgressMonitor(SimpleProgressMonitor(onProgress))

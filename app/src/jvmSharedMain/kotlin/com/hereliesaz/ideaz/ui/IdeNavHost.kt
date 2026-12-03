@@ -65,12 +65,6 @@ fun IdeNavHost(
                 viewModel = viewModel
             )
         }
-        composable("git") {
-            GitScreen(
-                viewModel = viewModel,
-                settingsViewModel = settingsViewModel
-            )
-        }
         composable("file_content/{filePath}") { backStackEntry ->
             val filePath = backStackEntry.savedStateHandle.get<String>("filePath")
             if (filePath != null) {

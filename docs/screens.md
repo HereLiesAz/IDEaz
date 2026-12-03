@@ -3,8 +3,8 @@
 ## 1. Main Host Screen (`MainScreen.kt`)
 *   **Role:** Container for the IDE management UI and the embedded target host.
 *   **Components:**
-    *   No navigation rail. Places (**Project, Git, Files, Settings**) and **Deploy** are the orb's Places row.
-    *   `IdeBottomSheet` (on `IdeSheetHost`): Console / chat / AI log. Arriving at the FULL detent lands on Chat; the chat input rides the keyboard; a pending edit review shows under the "Needs you" chip.
+    *   No navigation rail. Places (**Project, Files, Settings**) and **Deploy** are the orb's Places row.
+    *   `IdeBottomSheet` (on `IdeSheetHost`): Tabs AI / Git / Log, no text input of its own (the orb's Prompt is the chat input). Detents HIDDEN / PEEK / HALF / FULL; see `docs/UI_UX.md`.
     *   `OrbShell`: the draggable orb and its contextual panel (see `docs/UI_UX.md`).
     *   `WebProjectHost`: Hosts the PWA target in a WebView (the daily-driver loop).
     *   Phase-2 Android-target host placeholder (the real overlay-based path arrives in Phase 2).
@@ -18,16 +18,13 @@
 
 ## 3. The Global Console (`IdeBottomSheet`)
 *   **Role:** Visibility into background processes.
-*   **Tabs (in this order, `IdeBottomSheet.kt`'s `tabs` list):**
-    *   **All:** Every log line, unfiltered.
-    *   **Build:** Live stream from `BuildService` (post-Phase-0, this is the remote-build poller).
-    *   **Git:** Output from `GitManager`.
-    *   **AI:** Activity stream from the active AI provider.
-    *   **System:** System/lifecycle events.
-    *   **Chat:** Conversational history (`AiChatTab`).
-    *   The prompt input (`ContextlessChatInput`) is rendered under every tab, not just Chat — sending from a non-Chat tab now switches to Chat automatically so the reply is visible (see `docs/ux_userflow_audit.md`).
+*   **Tabs (in this order, `SheetTab`):**
+    *   **AI:** The conversation (`AiChatTab`), with the pending edit review inline. Copy copies the transcript; Clear clears it.
+    *   **Git:** `GitPanel` (below).
+    *   **Log:** Every log line. Copy (the selected lines, if any, else all), Clear, Save and Pause are at the top right.
+    *   There is no text input in the sheet; prompts go through the orb.
 
-## 4. Git Screen (`GitScreen.kt`)
+## 4. Git tab (`GitPanel`, in `GitScreen.kt`)
 *   **Role:** Branch tree, commit history, stash controls, force-update workflow files.
 
 ## 5. Developer Tools (Auxiliary / Escape Hatches)

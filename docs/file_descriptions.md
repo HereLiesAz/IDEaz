@@ -195,7 +195,7 @@ JVM targets depend on.
 *   `ui/MainScreen.kt`, `ui/IdeNavHost.kt`, `ui/IdeSheet.kt`, `ui/IdeBottomSheet.kt`, `ui/IdeControls.kt`
     — shell, navigation, log ticker.
 *   `ui/ContextualChatOverlay.kt`, `ui/SelectionOverlay.kt`, `ui/AiChatTab.kt`,
-    `ui/PromptPopup.kt`, `ui/ContextlessChatInput.kt` — chat surfaces.
+    `ui/PromptPopup.kt` — the prompt-with-files surface. `ui/WebElementSummary.kt` — the one-line log entry for a tapped element.
 *   `ui/ProjectScreen.kt`, `ui/project/{Setup,Clone,Load}Tab.kt`,
     `ui/delegates/RepoDelegate.kt`, `ui/delegates/GitDelegate.kt`, `ui/GitScreen.kt`,
     `ui/FileExplorerScreen.kt`, `ui/FileContentScreen.kt` — projects, git, files.

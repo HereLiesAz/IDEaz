@@ -39,18 +39,21 @@ import kotlinx.coroutines.flow.asStateFlow
 
 /** How tall the console sheet is. */
 enum class IdeSheetDetent {
-    /** A handle and one status line, with what needs the person. */
-    COLLAPSED,
+    /** Only the handle, at the very bottom of the screen: out of the way. */
+    HIDDEN,
 
-    /** Half the screen: the log, the filters and the prompt input. */
+    /** A handle and one status line, with what needs the person. */
+    PEEK,
+
+    /** Half the screen: the AI, Git and Log tabs. */
     HALF,
 
-    /** Nearly the whole screen: chat takes over. The orb is not drawn. */
+    /** Nearly the whole screen. The orb is not drawn. */
     FULL,
 }
 
 /** Where the sheet is, and how to move it. */
-class IdeSheetController(initial: IdeSheetDetent = IdeSheetDetent.COLLAPSED) {
+class IdeSheetController(initial: IdeSheetDetent = IdeSheetDetent.PEEK) {
     private val state = MutableStateFlow(initial)
 
     /** The current detent. */
@@ -64,16 +67,18 @@ class IdeSheetController(initial: IdeSheetDetent = IdeSheetDetent.COLLAPSED) {
     /** One detent taller; stays at [IdeSheetDetent.FULL]. */
     fun expand() = snapTo(
         when (state.value) {
-            IdeSheetDetent.COLLAPSED -> IdeSheetDetent.HALF
+            IdeSheetDetent.HIDDEN -> IdeSheetDetent.PEEK
+            IdeSheetDetent.PEEK -> IdeSheetDetent.HALF
             else -> IdeSheetDetent.FULL
         }
     )
 
-    /** One detent shorter; stays at [IdeSheetDetent.COLLAPSED]. */
+    /** One detent shorter; stays at [IdeSheetDetent.HIDDEN]. */
     fun collapse() = snapTo(
         when (state.value) {
             IdeSheetDetent.FULL -> IdeSheetDetent.HALF
-            else -> IdeSheetDetent.COLLAPSED
+            IdeSheetDetent.HALF -> IdeSheetDetent.PEEK
+            else -> IdeSheetDetent.HIDDEN
         }
     )
 }
@@ -81,15 +86,19 @@ class IdeSheetController(initial: IdeSheetDetent = IdeSheetDetent.COLLAPSED) {
 @Composable
 fun rememberIdeSheetController(): IdeSheetController = remember { IdeSheetController() }
 
-/** The collapsed sheet: a handle, a status line and a chip. */
-internal val SHEET_COLLAPSED_HEIGHT = 76.dp
+/** The handle's own height, and all that is left of a hidden sheet. */
+internal val SHEET_HANDLE_HEIGHT = 24.dp
+
+/** The peeking sheet: a handle, a status line and a chip. */
+internal val SHEET_PEEK_HEIGHT = 76.dp
 
 /**
  * How far up from the content area's bottom edge the sheet reaches at [detent], not counting the
  * bottom inset ([rememberBottomInset]). The Offer and the orb sit above this.
  */
 internal fun sheetClearance(detent: IdeSheetDetent, screenHeight: Dp): Dp = when (detent) {
-    IdeSheetDetent.COLLAPSED -> SHEET_COLLAPSED_HEIGHT
+    IdeSheetDetent.HIDDEN -> SHEET_HANDLE_HEIGHT
+    IdeSheetDetent.PEEK -> SHEET_PEEK_HEIGHT
     IdeSheetDetent.HALF -> screenHeight * 0.5f
     IdeSheetDetent.FULL -> screenHeight * 0.9f
 }
@@ -110,7 +119,7 @@ private val SHEET_DRAG_THRESHOLD = 40.dp
 
 /**
  * The console sheet: anchored to the bottom, reaching the bottom of the window, its bottom edge
- * riding the keyboard. A tap on the handle moves it between collapsed and half; a vertical drag on
+ * riding the keyboard. A tap on the handle moves it between peek and half; a vertical drag on
  * it moves it one detent.
  *
  * @param content what the sheet shows at the current detent, inside the sheet's own column.
@@ -135,9 +144,9 @@ fun BoxScope.IdeSheetHost(
     ) {
         Column(Modifier.padding(bottom = inset)) {
             SheetHandle(
-                expanded = detent != IdeSheetDetent.COLLAPSED,
+                expanded = detent > IdeSheetDetent.PEEK,
                 onTap = {
-                    if (currentController.value.detentFlow.value == IdeSheetDetent.COLLAPSED) {
+                    if (currentController.value.detentFlow.value <= IdeSheetDetent.PEEK) {
                         currentController.value.expand()
                     } else currentController.value.collapse()
                 },
@@ -154,7 +163,7 @@ private fun SheetHandle(expanded: Boolean, onTap: () -> Unit, onDrag: (up: Boole
     Box(
         Modifier
             .fillMaxWidth()
-            .height(24.dp)
+            .height(SHEET_HANDLE_HEIGHT)
             .pointerInput(threshold) {
                 var total = 0f
                 detectVerticalDragGestures(

@@ -10,7 +10,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Close
@@ -26,9 +25,6 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalClipboard
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -47,15 +43,16 @@ import kotlinx.coroutines.withContext
 /** The tallest the inline review card gets on a log tab before it scrolls. */
 private val REVIEW_MAX_HEIGHT = 280.dp
 
-/** Index of "Needs you" in the filter chips: what is waiting on the person, and only that. */
-private const val NEEDS_TAB = 5
+/** The sheet's tabs, in order. */
+internal enum class SheetTab(val title: String) { Ai("AI"), Git("Git"), Log("Log") }
 
-/** Index of Chat in the filter chips. */
-private const val CHAT_TAB = 6
+/** Every icon in the sheet's header is this big, so three chips and four icons fit a phone. */
+private val HEADER_ICON_SIZE = 40.dp
 
 /**
- * The console sheet, to the redesign: collapsed it is the latest line and what needs the person;
- * open it is filter chips, the log with its approval card inline, and the prompt input last.
+ * The console sheet: AI, Git and Log, in that order, with no text input of its own (the orb's
+ * Prompt is the input). Hidden it is a handle at the bottom edge; peeking it is the latest line
+ * and what needs the person; open it is the tabs, and Copy and Clear at the top right.
  */
 @Composable
 fun BoxScope.IdeBottomSheet(
@@ -63,35 +60,17 @@ fun BoxScope.IdeBottomSheet(
     viewModel: MainViewModel,
     screenHeight: Dp,
 ) {
-    // Collect specific log streams directly to avoid filtering on every recomposition.
-    val logMessages by viewModel.filteredLog.collectAsState(initial = emptyList()) // "All"
+    val logMessages by viewModel.filteredLog.collectAsState(initial = emptyList())
     val gitLog by viewModel.stateDelegate.gitLog.collectAsState()
-    val aiLog by viewModel.stateDelegate.aiLog.collectAsState()
-    val pureBuildLog by viewModel.stateDelegate.pureBuildLog.collectAsState()
-    val systemLogMessages by viewModel.stateDelegate.systemLog.collectAsState()
     val chatMessages by viewModel.stateDelegate.chatMessages.collectAsState()
     val chatFailure by viewModel.stateDelegate.chatFailure.collectAsState()
     val editReview by viewModel.stateDelegate.editReview.collectAsState()
     val isChatLoading by viewModel.stateDelegate.isChatLoading.collectAsState()
     val detent by controller.detentFlow.collectAsState()
 
-    var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+    var selectedTab by rememberSaveable { mutableIntStateOf(SheetTab.Ai.ordinal) }
     // Only what this sheet can show counts: an edit awaiting review. The Deploy Offer has its own layer.
     val needsYou = if (editReview?.status == EditReviewStatus.PENDING) 1 else 0
-    val tabs = listOf("All", "Build", "Git", "AI", "System", if (needsYou > 0) "Needs you $needsYou" else "Needs you", "Chat")
-    // The sheet grows until chat takes the screen: arriving at FULL lands on Chat. The chips stay
-    // switchable, so the log is one tap away.
-    LaunchedEffect(detent == IdeSheetDetent.FULL) {
-        if (detent == IdeSheetDetent.FULL) selectedTab = CHAT_TAB
-    }
-
-    val baseMessages = when (selectedTab) {
-        1 -> pureBuildLog
-        2 -> gitLog
-        3 -> aiLog
-        4 -> systemLogMessages
-        else -> logMessages
-    }
 
     // Theming
     val themeMode by viewModel.settingsViewModel.themeMode.collectAsState()
@@ -107,21 +86,24 @@ fun BoxScope.IdeBottomSheet(
     MaterialTheme(colorScheme = customColorScheme) {
         IdeSheetHost(controller = controller, screenHeight = screenHeight) { current ->
             when (current) {
-                IdeSheetDetent.COLLAPSED -> CollapsedStatus(
+                IdeSheetDetent.HIDDEN -> Unit
+                IdeSheetDetent.PEEK -> PeekStatus(
                     latest = logMessages.lastOrNull(),
                     needsYou = needsYou,
-                    onOpen = { selectedTab = if (needsYou > 0) NEEDS_TAB else selectedTab; controller.snapTo(IdeSheetDetent.HALF) },
+                    onOpen = {
+                        if (needsYou > 0) selectedTab = SheetTab.Ai.ordinal
+                        controller.snapTo(IdeSheetDetent.HALF)
+                    },
                 )
                 IdeSheetDetent.HALF, IdeSheetDetent.FULL -> ExpandedContent(
-                    selectedTab = selectedTab,
-                    onSelectTab = { selectedTab = it },
-                    tabs = tabs,
-                    baseMessages = baseMessages,
+                    tab = SheetTab.entries[selectedTab],
+                    onSelectTab = { selectedTab = it.ordinal },
+                    allLog = logMessages,
+                    gitLog = gitLog,
                     chatMessages = chatMessages,
                     chatFailure = chatFailure,
                     editReview = editReview,
                     isChatLoading = isChatLoading,
-                    onClearLog = { viewModel.clearLog() },
                     viewModel = viewModel,
                     screenHeight = screenHeight,
                 )
@@ -131,11 +113,11 @@ fun BoxScope.IdeBottomSheet(
 }
 
 /**
- * The collapsed sheet: the latest line, and a chip saying how many things wait on the person.
+ * The peeking sheet: the latest line, and a chip saying how many things wait on the person.
  * Tapping either opens the sheet (to what waits, if anything does).
  */
 @Composable
-private fun CollapsedStatus(latest: String?, needsYou: Int, onOpen: () -> Unit) {
+private fun PeekStatus(latest: String?, needsYou: Int, onOpen: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -172,61 +154,61 @@ private fun CollapsedStatus(latest: String?, needsYou: Int, onOpen: () -> Unit) 
 }
 
 @Composable
+private fun HeaderIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, description: String, onClick: () -> Unit) {
+    IconButton(onClick = onClick, modifier = Modifier.size(HEADER_ICON_SIZE)) {
+        Icon(icon, contentDescription = description, tint = MaterialTheme.colorScheme.onSurface)
+    }
+}
+
+@Composable
 private fun ExpandedContent(
-    selectedTab: Int,
-    onSelectTab: (Int) -> Unit,
-    tabs: List<String>,
-    baseMessages: List<String>,
+    tab: SheetTab,
+    onSelectTab: (SheetTab) -> Unit,
+    allLog: List<String>,
+    gitLog: List<String>,
     chatMessages: List<com.hereliesaz.ideaz.ai.ChatMessage>,
     chatFailure: String?,
     editReview: com.hereliesaz.ideaz.ui.delegates.EditReviewState?,
     isChatLoading: Boolean,
-    onClearLog: () -> Unit,
     viewModel: MainViewModel,
     screenHeight: Dp
 ) {
-    val clipboard = LocalClipboard.current
     val platform = LocalPlatform.current
     val coroutineScope = rememberCoroutineScope()
     val listState = rememberLazyListState()
 
-    // LogKitty UX: per-tab filter, reset when tab changes.
-    var filterQuery by remember(selectedTab) { mutableStateOf("") }
-
-    // Multi-select: indices into filteredMessages. Reset on tab/filter change.
-    var selectedIndices by remember(selectedTab) { mutableStateOf<Set<Int>>(emptySet()) }
-    LaunchedEffect(filterQuery) { selectedIndices = emptySet() }
+    // Multi-select (Log): indices into the visible lines. Reset on tab change.
+    var selectedIndices by remember(tab) { mutableStateOf<Set<Int>>(emptySet()) }
     val selectionMode = selectedIndices.isNotEmpty()
 
-    // LogKitty UX: pause/resume. While paused, render the snapshot taken at pause-time.
-    var paused by remember(selectedTab) { mutableStateOf(false) }
-    var pausedSnapshot by remember(selectedTab) { mutableStateOf<List<String>?>(null) }
+    // Pause/resume (Log). While paused, render the snapshot taken at pause-time.
+    var paused by remember(tab) { mutableStateOf(false) }
+    var pausedSnapshot by remember(tab) { mutableStateOf<List<String>?>(null) }
+    LaunchedEffect(paused, tab) { pausedSnapshot = if (paused) allLog else null }
+    val logLines = pausedSnapshot ?: allLog
 
-    LaunchedEffect(paused, selectedTab) {
-        pausedSnapshot = if (paused) baseMessages else null
+    // What Copy and Clear mean on this tab: the transcript, the git lines, the log.
+    val copyText = {
+        when (tab) {
+            SheetTab.Ai -> chatMessages.joinToString("\n\n") { "${it.role}: ${it.content}" }
+            SheetTab.Git -> gitLog.joinToString("\n")
+            SheetTab.Log ->
+                if (selectionMode) selectedIndices.sorted().mapNotNull { logLines.getOrNull(it) }.joinToString("\n")
+                else logLines.joinToString("\n")
+        }
     }
 
-    val visibleSource = pausedSnapshot ?: baseMessages
-    val filteredMessages = remember(visibleSource, filterQuery) {
-        if (filterQuery.isBlank()) visibleSource
-        else visibleSource.filter { it.contains(filterQuery, ignoreCase = true) }
-    }
-
-    // LogKitty UX: save current tab to file via SAF.
-    val tabName = tabs.getOrNull(selectedTab) ?: "log"
     val saveLauncher = rememberCreateDocumentLauncher("text/plain") { uri ->
         if (uri != null) {
             coroutineScope.launch {
                 runCatching {
-                    withContext(Dispatchers.IO) {
-                        platform.hooks.writeUri(uri, filteredMessages.joinToString("\n").toByteArray())
-                    }
+                    withContext(Dispatchers.IO) { platform.hooks.writeUri(uri, logLines.joinToString("\n").toByteArray()) }
                 }
             }
         }
     }
 
-    // Optimized auto-scroll: only when at bottom; instant scroll, no animation.
+    // Auto-scroll the log: only when at bottom; instant scroll, no animation.
     var autoScrollEnabled by remember { mutableStateOf(true) }
     LaunchedEffect(listState.isScrollInProgress) {
         if (listState.isScrollInProgress) {
@@ -236,9 +218,9 @@ private fun ExpandedContent(
                 lastVisibleItem.index >= layoutInfo.totalItemsCount - 2
         }
     }
-    LaunchedEffect(filteredMessages.size) {
-        if (!paused && autoScrollEnabled && filteredMessages.isNotEmpty()) {
-            listState.scrollToItem(filteredMessages.size - 1)
+    LaunchedEffect(logLines.size) {
+        if (tab == SheetTab.Log && !paused && autoScrollEnabled && logLines.isNotEmpty()) {
+            listState.scrollToItem(logLines.size - 1)
         }
     }
 
@@ -247,223 +229,122 @@ private fun ExpandedContent(
     // No imePadding here: IdeSheetHost already raises the sheet by the keyboard and pads its content by
     // the same inset, so the keyboard is accounted for exactly once.
     Column(modifier = Modifier.fillMaxSize()) {
+        // Tabs at the left; Copy and Clear (with Save and Pause on the Log) at the top right.
         Row(
-            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            tabs.forEachIndexed { index, title ->
-                FilterChip(
-                    selected = selectedTab == index,
-                    onClick = { onSelectTab(index) },
-                    label = { Text(title) },
-                    shape = RoundedCornerShape(50),
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = MaterialTheme.colorScheme.onSurface,
-                        selectedLabelColor = MaterialTheme.colorScheme.surface,
-                    ),
-                )
+            Row(
+                Modifier.weight(1f).horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                SheetTab.entries.forEach { entry ->
+                    FilterChip(
+                        selected = tab == entry,
+                        onClick = { onSelectTab(entry) },
+                        label = { Text(entry.title) },
+                        shape = RoundedCornerShape(50),
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = MaterialTheme.colorScheme.onSurface,
+                            selectedLabelColor = MaterialTheme.colorScheme.surface,
+                        ),
+                    )
+                }
+            }
+            if (tab == SheetTab.Log) {
+                HeaderIcon(Icons.Default.Save, "Save Log") {
+                    saveLauncher.launch("ideaz-log-${System.currentTimeMillis()}.log")
+                }
+                HeaderIcon(
+                    if (paused) Icons.Default.PlayArrow else Icons.Default.Pause,
+                    if (paused) "Resume Streaming" else "Pause Streaming",
+                ) { paused = !paused }
+            }
+            HeaderIcon(
+                Icons.Default.ContentCopy,
+                if (selectionMode) "Copy ${selectedIndices.size} selected" else "Copy ${tab.title}",
+            ) {
+                // Logs can hold tokens and pairing codes; never put them on the clipboard raw.
+                val payload = com.hereliesaz.ideaz.utils.LogSanitizer.sanitize(copyText())
+                coroutineScope.launch { platform.clipboard.setText(payload, tab.title) }
+                if (selectionMode) selectedIndices = emptySet()
+            }
+            HeaderIcon(Icons.Default.Clear, if (selectionMode) "Clear selection" else "Clear ${tab.title}") {
+                when {
+                    selectionMode -> selectedIndices = emptySet()
+                    tab == SheetTab.Ai -> viewModel.stateDelegate.clearChatHistory()
+                    else -> viewModel.clearLog()
+                }
             }
         }
 
-        if (selectedTab == CHAT_TAB) {
-            AiChatTab(
+        // An edit awaiting a decision is a row in the AI transcript; on the other tabs it is a card
+        // here, so approvals stay inline wherever the person is looking.
+        if (tab != SheetTab.Ai) {
+            editReview?.let { state ->
+                // Bounded and scrollable: a long diff must not push Approve/Reject and the content off the sheet.
+                Box(
+                    Modifier.fillMaxWidth().heightIn(max = REVIEW_MAX_HEIGHT)
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp, vertical = 4.dp)
+                ) { EditReviewCard(state, viewModel) }
+            }
+        }
+
+        when (tab) {
+            SheetTab.Ai -> AiChatTab(
                 messages = chatMessages,
                 failure = chatFailure,
                 editReview = editReview,
                 isLoading = isChatLoading,
                 viewModel = viewModel,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f),
             )
-            Spacer(modifier = Modifier.height(bottomBufferHeight))
-            return@Column
-        }
-
-        if (selectedTab == NEEDS_TAB) {
-            if (editReview != null && editReview.status == EditReviewStatus.PENDING) {
-                Box(
-                    Modifier.fillMaxWidth().weight(1f)
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 16.dp, vertical = 4.dp)
-                ) { EditReviewCard(editReview, viewModel) }
-            } else {
-                Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                    Text(
-                        "Nothing needs you.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.height(bottomBufferHeight))
-            return@Column
-        }
-
-        // An edit awaiting a decision is a row in the log, not only in Chat: approvals are inline.
-        editReview?.let { state ->
-            // Bounded and scrollable: a long diff must not push Approve/Reject and the log off the sheet.
-            Box(
-                Modifier.fillMaxWidth().heightIn(max = REVIEW_MAX_HEIGHT)
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp, vertical = 4.dp)
-            ) {
-                EditReviewCard(state, viewModel)
-            }
-        }
-
-        // Filter + action row for log tabs.
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            OutlinedTextField(
-                value = filterQuery,
-                onValueChange = { filterQuery = it },
-                placeholder = { Text("Filter…") },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                modifier = Modifier.weight(1f)
+            SheetTab.Git -> GitPanel(
+                viewModel = viewModel,
+                settingsViewModel = viewModel.settingsViewModel,
+                modifier = Modifier.weight(1f),
             )
-            IconButton(onClick = {
-                val rawPayload = if (selectionMode) {
-                    selectedIndices.sorted()
-                        .mapNotNull { filteredMessages.getOrNull(it) }
-                        .joinToString("\n")
-                } else {
-                    filteredMessages.joinToString("\n")
-                }
-                // Logs can hold tokens and pairing codes; never put them on the clipboard raw.
-                val payload = com.hereliesaz.ideaz.utils.LogSanitizer.sanitize(rawPayload)
-                coroutineScope.launch {
-                    platform.clipboard.setText(payload, "Log")
-                }
-                if (selectionMode) selectedIndices = emptySet()
-            }) {
-                Icon(
-                    imageVector = Icons.Default.ContentCopy,
-                    contentDescription = if (selectionMode) {
-                        "Copy ${selectedIndices.size} selected"
-                    } else "Copy Log",
-                    tint = MaterialTheme.colorScheme.onSurface
-                )
-            }
-            if (selectionMode) {
-                IconButton(onClick = { selectedIndices = emptySet() }) {
-                    Icon(
-                        imageVector = Icons.Default.Close,
-                        contentDescription = "Clear selection",
-                        tint = MaterialTheme.colorScheme.onSurface
-                    )
-                }
-            }
-            IconButton(onClick = {
-                saveLauncher.launch("ideaz-${tabName.lowercase()}-${System.currentTimeMillis()}.log")
-            }) {
-                Icon(
-                    imageVector = Icons.Default.Save,
-                    contentDescription = "Save Log",
-                    tint = MaterialTheme.colorScheme.onSurface
-                )
-            }
-            IconButton(onClick = { paused = !paused }) {
-                Icon(
-                    imageVector = if (paused) Icons.Default.PlayArrow else Icons.Default.Pause,
-                    contentDescription = if (paused) "Resume Streaming" else "Pause Streaming",
-                    tint = MaterialTheme.colorScheme.onSurface
-                )
-            }
-            IconButton(onClick = onClearLog) {
-                Icon(
-                    imageVector = Icons.Default.Clear,
-                    contentDescription = "Clear Log",
-                    tint = MaterialTheme.colorScheme.onSurface
-                )
-            }
-        }
-
-        if (paused) {
-            val newSinceSnapshot = (baseMessages.size - (pausedSnapshot?.size ?: baseMessages.size))
-                .coerceAtLeast(0)
-            Text(
-                text = "Paused — $newSinceSnapshot new line${if (newSinceSnapshot == 1) "" else "s"}",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)
-            )
-        }
-
-        if (filteredMessages.isEmpty()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
-                    .padding(horizontal = 16.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(
-                        imageVector = Icons.Default.Info,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
-                        modifier = Modifier.padding(bottom = 8.dp)
-                    )
-                    Text(
-                        text = when {
-                            filterQuery.isNotBlank() -> "No matches for \"$filterQuery\""
-                            selectedTab == 1 -> "No build logs yet"
-                            selectedTab == 2 -> "No git activity recorded"
-                            selectedTab == 3 -> "No AI interactions yet"
-                            selectedTab == 4 -> "No system events"
-                            else -> "No logs available"
-                        },
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
-                        textAlign = TextAlign.Center
-                    )
-                }
-            }
-        } else {
-            LazyColumn(
-                state = listState,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
-                    .padding(horizontal = 16.dp, vertical = 8.dp)
-            ) {
-                itemsIndexed(
-                    items = filteredMessages,
-                    key = { index, _ -> index }
-                ) { index, message ->
-                    LogRow(
-                        text = message,
-                        selected = index in selectedIndices,
-                        selectionMode = selectionMode,
-                        onToggle = {
-                            selectedIndices = if (index in selectedIndices) {
-                                selectedIndices - index
-                            } else {
-                                selectedIndices + index
-                            }
+            SheetTab.Log -> {
+                if (logLines.isEmpty()) {
+                    Box(
+                        modifier = Modifier.fillMaxWidth().weight(1f).padding(horizontal = 16.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Icon(
+                                imageVector = Icons.Default.Info,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
+                                modifier = Modifier.padding(bottom = 8.dp)
+                            )
+                            Text(
+                                text = "No logs available",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
+                                textAlign = TextAlign.Center
+                            )
                         }
-                    )
+                    }
+                } else {
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier.fillMaxWidth().weight(1f).padding(horizontal = 16.dp, vertical = 8.dp)
+                    ) {
+                        itemsIndexed(items = logLines, key = { index, _ -> index }) { index, message ->
+                            LogRow(
+                                text = message,
+                                selected = index in selectedIndices,
+                                selectionMode = selectionMode,
+                                onToggle = {
+                                    selectedIndices = if (index in selectedIndices) selectedIndices - index else selectedIndices + index
+                                }
+                            )
+                        }
+                    }
                 }
             }
         }
-
-        ContextlessChatInput(
-            modifier = Modifier.fillMaxWidth(),
-            viewModel = viewModel,
-            // This input renders under every tab, not just Chat (the Chat chip) -
-            // but replies only ever render there (see the `selectedTab == 5`
-            // branch above). Sending from, say, the Build tab previously left
-            // the reply invisible: the user saw their prompt box do nothing
-            // and had no way to know a message-shaped input box beneath a log
-            // view controls a completely different tab's content. Switch to
-            // Chat automatically so the reply the user just asked for is
-            // actually where they're looking.
-            onMessageSent = { if (selectedTab != CHAT_TAB) onSelectTab(CHAT_TAB) },
-        )
 
         Spacer(modifier = Modifier.height(bottomBufferHeight))
     }

@@ -166,23 +166,40 @@ class GitDelegate(
         }
     }
 
+    /** Why the last [push] failed, in a sentence a person can act on; `null` after a success. */
+    @Volatile
+    var lastPushError: String? = null
+        private set
+
     /**
-     * Pushes local changes to the remote repository.
+     * Pushes local changes to the remote repository. When the remote is ahead (a bot's commit on the
+     * same branch: `REJECTED_NONFASTFORWARD`) the local commits are rebased onto it and the push is
+     * tried once more. A conflict stops there and says so; [lastPushError] holds the reason.
      */
     suspend fun push(): Boolean = withContext(Dispatchers.IO) {
+        lastPushError = null
         try {
             val git = getGitManager() ?: return@withContext false
             val token = settingsViewModel.getGithubToken()
             val user = settingsViewModel.getGithubUser()
             if (token == null) {
+                lastPushError = "no GitHub token"
                 onLog("[GIT] Error: Missing Auth.\n")
                 return@withContext false
             }
-            git.push(user, token) { p, t -> reportProgress(p, t) }
+            try {
+                git.push(user, token) { p, t -> reportProgress(p, t) }
+            } catch (e: com.hereliesaz.ideaz.git.GitOperationRejectedException) {
+                if (e.message?.contains("REJECTED_NONFASTFORWARD") != true) throw e
+                onLog("[GIT] The remote has commits this project lacks; rebasing onto them.\n")
+                git.pull(user, token, { p, t -> reportProgress(p, t) }, rebase = true)
+                git.push(user, token) { p, t -> reportProgress(p, t) }
+            }
             onLog("[GIT] Push successful.\n")
             refreshGitData()
             true
         } catch (e: Exception) {
+            lastPushError = e.message ?: e::class.simpleName
             onLog("[GIT] Push Error: ${e.message}\n")
             false
         }
