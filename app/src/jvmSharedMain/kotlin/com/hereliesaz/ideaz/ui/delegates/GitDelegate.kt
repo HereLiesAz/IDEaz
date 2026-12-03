@@ -192,7 +192,7 @@ class GitDelegate(
             } catch (e: com.hereliesaz.ideaz.git.GitOperationRejectedException) {
                 if (e.message?.contains("REJECTED_NONFASTFORWARD") != true) throw e
                 onLog("[GIT] The remote has commits this project lacks; rebasing onto them.\n")
-                git.pull(user, token, { p, t -> reportProgress(p, t) }, rebase = true)
+                git.pull(user, token, rebase = true) { p, t -> reportProgress(p, t) }
                 git.push(user, token) { p, t -> reportProgress(p, t) }
             }
             onLog("[GIT] Push successful.\n")

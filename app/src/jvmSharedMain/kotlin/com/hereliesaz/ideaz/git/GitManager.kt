@@ -105,7 +105,7 @@ class GitManager(private val projectDir: File) {
      *   merge/rebase step did not succeed (conflict, etc) - JGit reports that as a normal
      *   [org.eclipse.jgit.api.PullResult], not an exception.
      */
-    fun pull(username: String? = null, token: String? = null, onProgress: ((Int, String) -> Unit)? = null, rebase: Boolean = false) {
+    fun pull(username: String? = null, token: String? = null, rebase: Boolean = false, onProgress: ((Int, String) -> Unit)? = null) {
         Git.open(projectDir).use { git ->
             val cmd = git.pull().setRebase(rebase)
 
