@@ -97,12 +97,6 @@ fun ProjectLoadTab(
         }
     }
 
-    val externalProjectLauncher = com.hereliesaz.ideaz.ui.rememberOpenDocumentTreeLauncher { uri: String? ->
-        if (uri != null) {
-            viewModel.registerExternalProject(uri.toString())
-        }
-    }
-
     LazyColumn(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         if (projectMetadataList.isEmpty()) {
             item {
@@ -172,18 +166,6 @@ fun ProjectLoadTab(
             }
         }
 
-        item {
-            Spacer(modifier = Modifier.height(16.dp))
-
-            IdeButton(
-                onClick = {
-                    externalProjectLauncher.launch(null)
-                },
-                text = "Add External Project",
-                shape = IdeButtonShape.RECTANGLE,
-                modifier = Modifier.padding(bottom = 16.dp)
-            )
-        }
     }
 }
 

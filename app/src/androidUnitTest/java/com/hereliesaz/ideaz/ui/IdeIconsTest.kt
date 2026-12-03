@@ -45,7 +45,6 @@ import org.junit.Test
 /** Pins the icon every button label in the app resolves to, so a new label can't silently get the fallback. */
 class IdeIconsTest {
     private val expected = mapOf(
-        "Add External Project" to Icons.Default.CreateNewFolder,
         "Azphalt store" to Icons.Default.Store,
         "Cancel" to Icons.Default.Close,
         "Clone" to Icons.Default.ContentCopy,
