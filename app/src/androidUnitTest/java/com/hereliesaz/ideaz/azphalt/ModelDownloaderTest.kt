@@ -283,15 +283,17 @@ class ModelDownloaderTest {
 
     @Test
     fun cancellingKeepsThePartForALaterResume() {
-        server.enqueue(MockResponse().setBody(body(data)).throttleBody(20_000, 100, TimeUnit.MILLISECONDS))
+        // Headers arrive at once, then the body stalls: the .part exists (created before the first
+        // read) and the download is parked mid-stream, so there is no race with completion.
+        server.enqueue(MockResponse().setBody(body(data)).setBodyDelay(60, TimeUnit.SECONDS))
         runBlocking {
             val job = launch(Dispatchers.IO) { downloader().download(member(), dir) }
             var waited = 0
-            while (part().length() == 0L && waited < 100) {
+            while (!part().exists() && waited < 200) {
                 delay(50)
                 waited += 1
             }
-            assertTrue("download never started", part().length() > 0)
+            assertTrue("download never started", part().exists())
             job.cancelAndJoin()
             assertTrue(job.isCancelled)
         }
