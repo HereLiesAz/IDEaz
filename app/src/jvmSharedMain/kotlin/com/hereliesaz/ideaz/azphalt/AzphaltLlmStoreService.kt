@@ -5,7 +5,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
-/** A verified `kind: "llm"` package IDEaz can call directly, ready for its disclosure panel. */
+/** A verified `kind: "llm"` package IDEaz can use, ready for its disclosure panel. */
 data class AzphaltPreparedLlmInstall(
     val repositoryUrl: String,
     val detail: AzphaltPackageDetail,
@@ -18,6 +18,15 @@ data class AzphaltPreparedLlmInstall(
     val endpointUrlInput: AzphaltLlmInput? get() = llm.endpointUrlInput()
     val connectionCredentialInput: AzphaltLlmInput? get() = keyInput ?: llm.inputs.firstOrNull { it.password }
 
+    /** A `sandbox-weights` package: installing provisions the user's private GitHub sandbox. */
+    val isSandbox: Boolean get() = llm.isSandboxRunner()
+
+    /** The pre-install disclosure for a sandbox package (see [llmConsent]). */
+    val consent: LlmConsent get() = llmConsent(verification.packageContents.manifest)
+
+    /** Every input a sandbox install asks for: its keys go to Actions secrets, never to IDEaz. */
+    val sandboxInputs: List<AzphaltLlmInput> get() = llm.inputs
+
     /** Non-secret inputs the user fills in before install (keys go in Settings afterwards). */
     val configurationInputs: List<AzphaltLlmInput>
         get() = llm.inputs.filter { !it.password && it.id != endpoint.authInput }
@@ -25,7 +34,8 @@ data class AzphaltPreparedLlmInstall(
 
 /**
  * The LLM half of The Aive's Azphalt store service: search, prepare (download + verify + policy
- * checks) and install/remove. A package's setup script is never run.
+ * checks) and install/remove. A package's setup script is never run on the device: a sandbox
+ * package's setup runs in the user's private GitHub sandbox ([installSandboxLlm]).
  */
 class AzphaltLlmStoreService(
     private val repository: AzphaltRepositoryClient,
@@ -33,6 +43,7 @@ class AzphaltLlmStoreService(
     private val llms: InstalledLlmStore,
     /** The trust root per repository URL; compiled in, never read from the repository itself. */
     private val trustedKeysFor: (String) -> List<AzphaltSigningKey> = ::trustedKeys,
+    private val sandboxHostFor: (SandboxGitHub) -> SandboxLlmHost = { SandboxLlmHost(it) },
 ) {
     private val indexMutex = Mutex()
     private var cachedIndex: AzphaltRepositoryIndex? = null
@@ -42,7 +53,7 @@ class AzphaltLlmStoreService(
         repository.index().also { cachedIndex = it }
     }
 
-    /** Only packages IDEaz can use (an openai-chat endpoint or an A2A agent); sandbox-only ones are left out. */
+    /** Only packages IDEaz can use: an openai-chat endpoint, an A2A agent or a sandbox-weights model. */
     suspend fun search(query: String = ""): List<AzphaltPackageSummary> =
         repository.searchLlms(query).packages.filter { it.isUsableLlmPackage() }.distinctBy { it.id }
 
@@ -80,7 +91,25 @@ class AzphaltLlmStoreService(
         // The signed manifest decides, not the repository's summary of it.
         val llm = requireNotNull(manifest.llm) { "Package ${manifest.id} has no llm block" }
         llm.usableProblem()?.let { throw IllegalArgumentException("${manifest.name} $it") }
+        if (llm.isSandboxRunner()) requireSandboxPackage(manifest, llm, verification.packageContents.payload)
         return AzphaltPreparedLlmInstall(repository.repositoryUrl, detail, version, verification, llm)
+    }
+
+    /**
+     * The checks only a sandbox package needs, run before the user sees the consent panel so a
+     * package that could never install is refused up front: the setup script is a signed file, the
+     * runner workflow is present and passes the audit, and the runner can meet the requirements.
+     */
+    private fun requireSandboxPackage(manifest: AzphaltManifest, llm: AzphaltLlm, payload: Map<String, ByteArray>) {
+        val setup = requireNotNull(llm.setup)
+        require(setup.script in manifest.files) { "${manifest.name} names a setup script that the signed manifest does not list" }
+        val workflow = requireNotNull(payload[SANDBOX_WORKFLOW_PATH]) {
+            "${manifest.name} ships no runner workflow at $SANDBOX_WORKFLOW_PATH"
+        }
+        val problems = auditWorkflow(workflow.decodeToString(), setup.secrets.map { it.name })
+        require(problems.isEmpty()) { "${manifest.name}'s runner workflow was refused: ${problems.joinToString("; ")}" }
+        // The install is not offered when the runner cannot meet the requirements (spec/llm.md).
+        runnerProblem(llm.weights?.requirements)?.let { throw IllegalArgumentException("${manifest.name} $it") }
     }
 
     suspend fun installLlm(
@@ -90,17 +119,10 @@ class AzphaltLlmStoreService(
         allowUntrustedSigner: Boolean = false,
         allowPublisherChange: Boolean = false,
     ): InstalledStoreLlm {
+        require(!prepared.isSandbox) { "${prepared.detail.name} runs in a GitHub sandbox; install it with installSandboxLlm" }
         requireNotRevoked(prepared.detail.id, prepared.version)
         val verification = prepared.verification
-        require(!verification.publisherChanged || allowPublisherChange) {
-            "Publisher key changed for ${prepared.detail.id}; explicit publisher-change approval is required"
-        }
-        // The baseUrl later receives the user's API key: an unsigned or untrusted manifest must
-        // never get there without explicit approval.
-        require(verification.trusted || allowUntrustedSigner) {
-            if (verification.packageContents.signed) "Signed package publisher is not trusted: ${verification.trustReason}"
-            else "Package ${prepared.detail.id} is unsigned; explicit untrusted-install approval is required"
-        }
+        requireApproved(prepared, allowUntrustedSigner, allowPublisherChange)
         val manifest = verification.packageContents.manifest
         val endpoint = prepared.endpoint
         val handling = requireNotNull(prepared.llm.dataHandling)
@@ -126,6 +148,87 @@ class AzphaltLlmStoreService(
         if (verification.packageContents.signerPublicKey != null &&
             (verification.pinnedPublisherKey == null || allowPublisherChange)
         ) {
+            verifier.approvePublisher(verification)
+        }
+        return installed
+    }
+
+    private fun requireApproved(prepared: AzphaltPreparedLlmInstall, allowUntrustedSigner: Boolean, allowPublisherChange: Boolean) {
+        val verification = prepared.verification
+        require(!verification.publisherChanged || allowPublisherChange) {
+            "Publisher key changed for ${prepared.detail.id}; explicit publisher-change approval is required"
+        }
+        // The baseUrl later receives the user's API key, and a sandbox package's workflow is
+        // committed next to the user's secrets: an unsigned or untrusted manifest must never get
+        // there without explicit approval.
+        require(verification.trusted || allowUntrustedSigner) {
+            if (verification.packageContents.signed) "Signed package publisher is not trusted: ${verification.trustReason}"
+            else "Package ${prepared.detail.id} is unsigned; explicit untrusted-install approval is required"
+        }
+    }
+
+    /**
+     * Provisions the user's private GitHub sandbox for a `sandbox-weights` package (commits the
+     * runner workflow, stores any key as an Actions secret, runs the setup smoke test) and, only if
+     * that finishes, registers the model. [github] carries the token the user supplied; it is used
+     * for this call and not kept. [consented] must be true: the panel showing
+     * [AzphaltPreparedLlmInstall.consent] has been confirmed. The package's setup script is
+     * committed to the sandbox, never run here.
+     */
+    suspend fun installSandboxLlm(
+        prepared: AzphaltPreparedLlmInstall,
+        nowEpochMillis: Long,
+        github: SandboxGitHub,
+        consented: Boolean,
+        inputValues: Map<String, String> = emptyMap(),
+        allowUntrustedSigner: Boolean = false,
+        allowPublisherChange: Boolean = false,
+        onProgress: (LlmProgress) -> Unit = {},
+    ): InstalledStoreLlm {
+        require(prepared.isSandbox) { "${prepared.detail.name} is not a sandbox package" }
+        require(consented) { "Installing a sandbox package needs the user's confirmation of what it will do" }
+        requireNotRevoked(prepared.detail.id, prepared.version)
+        val verification = prepared.verification
+        requireApproved(prepared, allowUntrustedSigner, allowPublisherChange)
+        val contents = verification.packageContents
+        val manifest = contents.manifest
+
+        val result = sandboxHostFor(github).install(
+            SandboxInstallRequest(
+                manifest = manifest,
+                manifestBytes = contents.manifestBytes,
+                payload = contents.payload,
+                inputs = inputValues,
+                consented = consented,
+                onProgress = onProgress,
+            ),
+        )
+        val setup = result.setup
+        check(setup != null && setup.completed) {
+            "The sandbox was set up in ${result.install.owner}/${result.install.repo}, but its test run did not finish: " +
+                (setup?.message ?: "no result") + ". The model was not added."
+        }
+        val handling = prepared.llm.dataHandling
+        val installed = InstalledStoreLlm(
+            packageId = manifest.id,
+            version = manifest.version,
+            repositoryUrl = prepared.repositoryUrl,
+            name = manifest.name,
+            description = manifest.description,
+            // Informational only: nothing is called at this address; the model runs in this repository.
+            baseUrl = "https://github.com/${result.install.owner}/${result.install.repo}",
+            defaultModel = prepared.endpoint.defaultModel.orEmpty(),
+            protocol = SANDBOX_RUNNER_PROTOCOL,
+            sandbox = result.install,
+            auth = "none",
+            prompts = handling?.prompts ?: "unknown",
+            modelPinned = handling?.modelPinned ?: false,
+            operator = handling?.operator,
+            terms = handling?.terms,
+            installedAtEpochMillis = nowEpochMillis,
+        )
+        llms.put(installed)
+        if (contents.signerPublicKey != null && (verification.pinnedPublisherKey == null || allowPublisherChange)) {
             verifier.approvePublisher(verification)
         }
         return installed
@@ -162,6 +265,9 @@ class AzphaltLlmStoreService(
     }
 
     companion object {
+        /** First-party sandbox packages ship the runner workflow here, already pointing at `llm/<package id>/setup/`. */
+        const val SANDBOX_WORKFLOW_PATH: String = "setup/workflow.yml"
+
         /** Compiled-in keys for [repositoryUrl] (trailing slash ignored); none for unknown repositories. */
         fun trustedKeys(repositoryUrl: String): List<AzphaltSigningKey> =
             AZPHALT_PINNED_SIGNING_KEYS[repositoryUrl.trimEnd('/')].orEmpty()

@@ -124,6 +124,8 @@ class VerifiedAzphaltPackage internal constructor(
     val payload: Map<String, ByteArray>,
     val signed: Boolean,
     val signerPublicKey: String? = null,
+    /** The manifest exactly as signed and shipped, for hosts that must copy it unchanged (the sandbox install). */
+    val manifestBytes: ByteArray = ByteArray(0),
 )
 
 data class AzphaltPackageVerification(
@@ -203,7 +205,7 @@ class AzphaltPackageVerifier(
 
         val pinnedKey = publisherPins.keyFor(manifest.id)
         return AzphaltPackageVerification(
-            packageContents = VerifiedAzphaltPackage(manifest, payload, signature != null, signature?.publicKey),
+            packageContents = VerifiedAzphaltPackage(manifest, payload, signature != null, signature?.publicKey, manifestBytes),
             trusted = trust.trusted,
             trustReason = trust.reason,
             publisherChanged = pinnedKey != null && signature?.publicKey != pinnedKey,

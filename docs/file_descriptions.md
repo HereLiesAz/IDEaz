@@ -139,12 +139,22 @@ JVM targets depend on.
 *   `ai/A2aAdapter.kt` — A2A agent client (`message/send`, `tasks/get` polling) and `A2aProtocol`, its
     pure wire half. Fetches the live Agent Card on every call; sends nothing unless the card's endpoint
     is still on the signed origin; no redirects; 2 MB reply cap; declared security needs a key. No IDEaz tools.
-*   `azphalt/InstalledStoreLlms.kt` — `InstalledStoreLlm` (`protocol`, `agentCardUrl`), the key-value interface,
+*   `azphalt/InstalledStoreLlms.kt` — `InstalledStoreLlm` (`protocol`, `agentCardUrl`, `sandbox`), the key-value interface,
     and the installed-LLM and publisher-pin stores.
-*   `azphalt/AzphaltLlmStoreService.kt` — `prepareLlmInstall` (all policy checks)
-    and `installLlm` (explicit untrusted/publisher-change approval, HTTPS endpoint
-    without userinfo, `${input:ID}` resolution), and `recheckRevocations` (start-up and store open:
-    switches revoked installed models off).
+*   `azphalt/AzphaltLlmStoreService.kt` — `prepareLlmInstall` (all policy checks; for a sandbox package
+    also the setup script, the audited runner workflow and the runner requirements),
+    `installLlm` (explicit untrusted/publisher-change approval, HTTPS endpoint
+    without userinfo, `${input:ID}` resolution; refuses sandbox packages), `installSandboxLlm`
+    (needs the consent confirmation; registers the model only after the setup smoke run finishes),
+    and `recheckRevocations` (start-up and store open: switches revoked installed models off).
+*   `azphalt/LlmConsent.kt` — `llmConsent` (the pre-install disclosure), `auditWorkflow` (refuses undeclared
+    secrets, `pull_request_target`, write beyond contents/checks), `runnerProblem` against the standard runner.
+*   `azphalt/LlmDelimiters.kt` — rolling per-turn delimiters (HMAC-SHA256 tags), scrub/wrap/translate; byte-exact
+    with the reference host. `azphalt/SandboxProtocol.kt` — the `github-actions-runner` wire format: dispatch task,
+    bounded `result.json` parsing (4 MB zip, 2 MB json), check-run progress lines.
+*   `azphalt/SandboxGitHub.kt` — the GitHub REST calls a sandbox needs behind an interface, and the OkHttp
+    implementation (no Authorization on the artifact redirect). `azphalt/SandboxLlmHost.kt` — install and run
+    orchestration. `ai/SandboxLlmAdapter.kt` — the `ConversationalAiClient` over it (dispatch once, resume by correlation id).
 *   `utils/RepoSnapshot.kt` — redacted, bounded snapshot for providers with no
     file tools. Rejects symlinks and canonical paths outside the project root.
 

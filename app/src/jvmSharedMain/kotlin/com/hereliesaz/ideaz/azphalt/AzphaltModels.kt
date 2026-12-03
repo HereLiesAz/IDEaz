@@ -3,9 +3,10 @@ package com.hereliesaz.ideaz.azphalt
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 
-// Ported from The Aive's Azphalt store (LLM packages only). IDEaz hosts `kind: "llm"`,
-// endpoint-tier packages over `openai-chat`; workflows, roles, model assets, Moyai sessions and
-// setup scripts are out of scope.
+// Ported from The Aive's Azphalt store (LLM packages only). IDEaz hosts `kind: "llm"` packages:
+// endpoint-tier ones over `openai-chat` or `a2a-jsonrpc`, and `sandbox-weights` ones over
+// `github-actions-runner` in the user's private GitHub sandbox. Roles, model assets and Moyai
+// sessions are out of scope, and a package's setup script is never run on the device.
 
 const val AZPHALT_STORE_URL: String = "https://azphalt.store"
 
@@ -74,7 +75,77 @@ data class AzphaltLlm(
     val inputs: List<AzphaltLlmInput> = emptyList(),
     val endpoint: AzphaltLlmEndpoint? = null,
     val dataHandling: AzphaltLlmDataHandling? = null,
+    /** `sandbox-weights` packages: how the sandbox is provisioned. Never executed on the device. */
+    val setup: AzphaltLlmSetup? = null,
+    /** `sandbox-weights` packages: the checksum-pinned open weights the sandbox downloads. */
+    val weights: AzphaltLlmWeights? = null,
+    /** The runner job's permission block. */
+    val run: AzphaltLlmRun? = null,
 )
+
+// Repository search summaries carry only a disclosure subset of `setup` and `weights` (no script,
+// URLs or checksums), so every field a summary can omit has a default.
+@Serializable
+data class AzphaltLlmSetup(
+    val sandbox: String = "",
+    val script: String = "",
+    val requires: AzphaltLlmSetupRequires? = null,
+    val secrets: List<AzphaltLlmSecret> = emptyList(),
+    val fetches: List<AzphaltLlmFetch> = emptyList(),
+)
+
+@Serializable
+data class AzphaltLlmSetupRequires(val githubToken: List<String> = emptyList())
+
+/** An install input stored as an Actions secret of this name in the sandbox repository. */
+@Serializable
+data class AzphaltLlmSecret(val name: String, val input: String)
+
+@Serializable
+data class AzphaltLlmFetch(val url: String, val checksum: String = "")
+
+@Serializable
+data class AzphaltLlmWeights(
+    val runtime: String = "",
+    val files: List<AzphaltLlmWeightFile> = emptyList(),
+    val requirements: AzphaltLlmRequirements? = null,
+    val modelLicense: AzphaltModelLicense? = null,
+)
+
+@Serializable
+data class AzphaltLlmWeightFile(
+    val name: String,
+    val remoteUrl: String = "",
+    val checksum: String = "",
+    val byteSize: Long = 0,
+    val supportsRange: Boolean? = null,
+)
+
+/** What the sandbox runner must provide (azphalt spec/llm.md, "Runner requirements"). All optional. */
+@Serializable
+data class AzphaltLlmRequirements(
+    val runtime: String? = null,
+    val quantization: String? = null,
+    val accelerator: String? = null,
+    val minRamMB: Long? = null,
+    val minDiskMB: Long? = null,
+    val minCpuCores: Int? = null,
+    val contextTokens: Int? = null,
+)
+
+@Serializable
+data class AzphaltModelLicense(
+    val spdx: String? = null,
+    val commercialUse: Boolean? = null,
+    val attributionRequired: Boolean? = null,
+    val attribution: String? = null,
+    val url: String? = null,
+    val sourceUrl: String? = null,
+)
+
+/** `permissions` as written in the manifest: scope to level, e.g. `contents` to `write`. */
+@Serializable
+data class AzphaltLlmRun(val permissions: Map<String, String> = emptyMap())
 
 @Serializable
 data class AzphaltLlmInput(
@@ -163,15 +234,78 @@ fun AzphaltLlm.a2aProblem(): String? {
     }
 }
 
-/** Why IDEaz cannot use this `llm` block, by whichever protocol it declares; null when it can. */
-fun AzphaltLlm.usableProblem(): String? = if (isA2a()) a2aProblem() else directUseProblem()
+/** The sandbox protocol: IDEaz dispatches the package's runner workflow in a private GitHub repository. */
+const val SANDBOX_RUNNER_PROTOCOL: String = "github-actions-runner"
+
+/** Highest level the runner job's token may hold per scope (azphalt spec/llm.md, "Declared run permissions"). */
+private val RUN_PERMISSION_CEILING: Map<String, Set<String>> = mapOf(
+    "contents" to setOf("read", "write"),
+    "checks" to setOf("read", "write"),
+    "actions" to setOf("read"),
+)
+
+private val CHECKSUM_RE = Regex("^sha256-[0-9a-f]{64}$")
+
+/** A `sandbox-weights` package that is run through the GitHub sandbox runner. */
+fun AzphaltLlm.isSandboxRunner(): Boolean =
+    tier == "sandbox-weights" && SANDBOX_RUNNER_PROTOCOL in endpoint?.protocols.orEmpty()
+
+/**
+ * Why IDEaz cannot run this `sandbox-weights` block, or null when it can. A port of the sandbox
+ * half of azphalt's `validateLlmManifest`. [strict] is for the signed manifest: a search summary
+ * only discloses part of `setup` and `weights`, so it is checked without the script, URLs and
+ * checksums it does not carry.
+ */
+fun AzphaltLlm.sandboxProblem(strict: Boolean = true): String? {
+    val endpoint = endpoint ?: return "declares no endpoint"
+    if (tier != "sandbox-weights") return "is not a sandbox-weights package"
+    // The spec permits only the runner protocol for this tier, so a mixed header is malformed.
+    if (endpoint.protocols != listOf(SANDBOX_RUNNER_PROTOCOL)) return "does not declare $SANDBOX_RUNNER_PROTOCOL alone"
+    if (endpoint.auth !in KNOWN_AUTH) return "uses unknown auth ${endpoint.auth}"
+    val setup = setup ?: return "declares no setup for its sandbox"
+    if (setup.sandbox != "github-actions") {
+        return "needs the ${setup.sandbox.ifBlank { "unnamed" }} sandbox, which IDEaz does not provide"
+    }
+    val weights = weights
+    if (weights == null || weights.files.isEmpty()) return "declares no weights"
+    val declared = inputs.map { it.id }.toSet()
+    if (setup.secrets.any { it.input !in declared }) return "maps a secret to an undeclared input"
+    val runPermissions: Map<String, String> = this.run?.permissions ?: emptyMap()
+    if (runPermissions.any { (scope, level) -> level !in (RUN_PERMISSION_CEILING[scope] ?: emptySet()) }) {
+        return "asks the runner for more than contents/checks write and actions read"
+    }
+    if (!strict) return null
+    return when {
+        setup.script.isBlank() -> "declares no setup script"
+        weights.runtime.isBlank() -> "names no weights runtime"
+        weights.files.any { !isPlainHttps(it.remoteUrl) } -> "has weights that are not plain https:// downloads"
+        weights.files.any { !CHECKSUM_RE.matches(it.checksum) || it.byteSize <= 0 } ->
+            "has a weights file without a pinned checksum and size"
+        setup.fetches.any { !isPlainHttps(it.url) || !CHECKSUM_RE.matches(it.checksum) } ->
+            "has a setup download that is not https:// with a pinned checksum"
+        else -> null
+    }
+}
+
+private fun isPlainHttps(url: String): Boolean =
+    url.startsWith("https://", ignoreCase = true) && '@' !in url.substring("https://".length).substringBefore('/')
+
+/**
+ * Why IDEaz cannot use this `llm` block, by whichever protocol it declares; null when it can.
+ * [strict] false is for search summaries (see [sandboxProblem]); it changes nothing for other tiers.
+ */
+fun AzphaltLlm.usableProblem(strict: Boolean = true): String? = when {
+    isA2a() -> a2aProblem()
+    isSandboxRunner() -> sandboxProblem(strict)
+    else -> directUseProblem()
+}
 
 fun AzphaltPackageSummary.isDirectLlmPackage(): Boolean =
     kind == "llm" && llm?.directUseProblem() == null
 
-/** An `llm` package IDEaz can use: an openai-chat endpoint or an A2A agent. */
+/** An `llm` package IDEaz can use: an openai-chat endpoint, an A2A agent or a sandbox-weights model. */
 fun AzphaltPackageSummary.isUsableLlmPackage(): Boolean =
-    kind == "llm" && llm?.let { it.usableProblem() == null } == true
+    kind == "llm" && llm?.let { it.usableProblem(strict = false) == null } == true
 
 fun targetsIdeaz(targetApps: List<String>): Boolean =
     targetApps.isEmpty() || targetApps.any { it in IDEAZ_ACCEPTED_TARGET_APPS }

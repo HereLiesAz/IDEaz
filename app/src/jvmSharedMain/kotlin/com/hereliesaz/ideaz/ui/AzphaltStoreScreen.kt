@@ -39,9 +39,14 @@ import androidx.compose.ui.unit.dp
 import com.hereliesaz.ideaz.azphalt.AzphaltPackageSummary
 import com.hereliesaz.ideaz.azphalt.AzphaltPreparedLlmInstall
 import com.hereliesaz.ideaz.azphalt.AzphaltStore
+import com.hereliesaz.ideaz.azphalt.ACTIONS_CACHE_LIMIT_BYTES
 import com.hereliesaz.ideaz.azphalt.InstalledStoreLlm
+import com.hereliesaz.ideaz.azphalt.OkHttpSandboxGitHub
 import com.hereliesaz.ideaz.azphalt.describePromptHandling
+import com.hereliesaz.ideaz.azphalt.formatBytes
 import com.hereliesaz.ideaz.azphalt.isA2a
+import com.hereliesaz.ideaz.azphalt.isSandboxRunner
+import com.hereliesaz.ideaz.azphalt.summary
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
@@ -63,6 +68,8 @@ fun AzphaltStoreScreen(settingsViewModel: SettingsViewModel) {
     var notice by remember { mutableStateOf<String?>(null) }
     var prepared by remember { mutableStateOf<AzphaltPreparedLlmInstall?>(null) }
     var confirmRemove by remember { mutableStateOf<InstalledStoreLlm?>(null) }
+    // The latest line of a sandbox install's progress (setup runs for minutes on a cold runner).
+    var progress by remember { mutableStateOf<String?>(null) }
 
     fun run(label: String, block: suspend () -> Unit) {
         scope.launch {
@@ -77,6 +84,7 @@ fun AzphaltStoreScreen(settingsViewModel: SettingsViewModel) {
                 error = "$label failed: ${e.message ?: e::class.simpleName}"
             } finally {
                 busy = null
+                progress = null
             }
         }
     }
@@ -96,7 +104,10 @@ fun AzphaltStoreScreen(settingsViewModel: SettingsViewModel) {
             onDismissRequest = { confirmRemove = null },
             title = { Text("Remove ${llm.name}?") },
             text = {
-                Text("It stops being an AI provider, its saved key is deleted, and any AI assignment using it falls back to the default.")
+                Text(
+                "It stops being an AI provider, its saved key is deleted, and any AI assignment using it falls back to the default." +
+                    (llm.sandbox?.let { " Its private sandbox repository ${it.owner}/${it.repo} is left on GitHub; delete it there if you no longer want it." } ?: ""),
+            )
             },
             confirmButton = {
                 IdeButton(
@@ -129,8 +140,9 @@ fun AzphaltStoreScreen(settingsViewModel: SettingsViewModel) {
         ) {
             Heading("Azphalt store")
             Muted(
-                "Hosted language models published on ${com.hereliesaz.ideaz.azphalt.AZPHALT_STORE_URL}. " +
-                    "Only models IDEaz can call directly (an HTTPS endpoint speaking the OpenAI chat API) are listed. " +
+                "Language models published on ${com.hereliesaz.ideaz.azphalt.AZPHALT_STORE_URL}. " +
+                    "Only models IDEaz can use are listed: an HTTPS endpoint speaking the OpenAI chat API, a remote agent, " +
+                    "or open weights that run in a private repository on your GitHub account. " +
                     "Installing one adds it as an AI provider; it is never used automatically as a fallback.",
             )
             Spacer(Modifier.height(12.dp))
@@ -150,6 +162,7 @@ fun AzphaltStoreScreen(settingsViewModel: SettingsViewModel) {
                     Spacer(Modifier.width(8.dp))
                     Text("$it…", color = MaterialTheme.colorScheme.onBackground)
                 }
+                progress?.let { Muted(it.take(200)) }
             }
             error?.let {
                 Spacer(Modifier.height(8.dp))
@@ -162,7 +175,34 @@ fun AzphaltStoreScreen(settingsViewModel: SettingsViewModel) {
 
             prepared?.let { p ->
                 Spacer(Modifier.height(16.dp))
-                PreparedLlmPanel(
+                if (p.isSandbox) {
+                    SandboxPreparedPanel(
+                        prepared = p,
+                        githubTokenSaved = remember(p) { !settingsViewModel.getGithubToken().isNullOrBlank() },
+                        enabled = busy == null,
+                        onCancel = { prepared = null },
+                        onInstall = { inputs, allowUntrusted, allowPublisherChange ->
+                            // The token is read here, used for this install, and not kept by the install.
+                            val token = settingsViewModel.getGithubToken().orEmpty()
+                            run("Install") {
+                                val llm = service.installSandboxLlm(
+                                    p,
+                                    nowEpochMillis = System.currentTimeMillis(),
+                                    github = OkHttpSandboxGitHub(token),
+                                    // The panel only enables Install once the user ticked the confirmation.
+                                    consented = true,
+                                    inputValues = inputs,
+                                    allowUntrustedSigner = allowUntrusted,
+                                    allowPublisherChange = allowPublisherChange,
+                                    onProgress = { line -> progress = line.message },
+                                )
+                                prepared = null
+                                notice = "Installed ${llm.name} ${llm.version} in ${llm.sandbox?.owner}/${llm.sandbox?.repo}. " +
+                                    "Pick it in Settings → AI Assignments; it uses your GitHub token from Settings on every run."
+                            }
+                        },
+                    )
+                } else PreparedLlmPanel(
                     prepared = p,
                     enabled = busy == null,
                     onCancel = { prepared = null },
@@ -192,7 +232,13 @@ fun AzphaltStoreScreen(settingsViewModel: SettingsViewModel) {
             installed.forEach { llm ->
                 Spacer(Modifier.height(8.dp))
                 Text("${llm.name} ${llm.version}", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onBackground)
-                Muted(if (llm.isAgent) "Agent at ${llm.baseUrl}" else "${llm.defaultModel} at ${llm.baseUrl}")
+                Muted(
+                    when {
+                        llm.isAgent -> "Agent at ${llm.baseUrl}"
+                        llm.isSandbox -> "${llm.defaultModel} in your private sandbox ${llm.sandbox?.owner}/${llm.sandbox?.repo}"
+                        else -> "${llm.defaultModel} at ${llm.baseUrl}"
+                    },
+                )
                 Muted(llm.promptHandling)
                 llm.revokedReason?.let { Muted("Switched off: the store revoked this version ($it). Remove it or install a newer one.") }
                 IdeButton(
@@ -238,6 +284,7 @@ private fun StoreLlmResult(
     Text(item.name, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onBackground)
     Muted(
         listOfNotNull(
+            if (item.llm?.isSandboxRunner() == true) "Runs in your private GitHub sandbox" else null,
             if (keyless) "No key needed" else "Needs a key",
             item.llm?.dataHandling?.operator?.takeIf(String::isNotBlank),
             item.author?.takeIf(String::isNotBlank),
@@ -348,6 +395,153 @@ private fun PreparedLlmPanel(
             text = "Install",
             shape = IdeButtonShape.NONE,
             enabled = enabled && trustReady && publisherReady && inputsReady,
+        )
+        Spacer(Modifier.width(8.dp))
+        IdeButton(onClick = onCancel, text = "Cancel", shape = IdeButtonShape.NONE)
+    }
+}
+
+/**
+ * The disclosure for a `sandbox-weights` package (azphalt spec/llm.md, "Setup"): where prompts go,
+ * the weights' licence and size, what the one-time setup token may do, what is downloaded, which
+ * inputs become sandbox secrets, and what the runner needs. Install stays disabled until the user
+ * ticks the explicit confirmation. Nothing here runs on the device.
+ */
+@Composable
+private fun SandboxPreparedPanel(
+    prepared: AzphaltPreparedLlmInstall,
+    githubTokenSaved: Boolean,
+    enabled: Boolean,
+    onCancel: () -> Unit,
+    onInstall: (inputs: Map<String, String>, allowUntrusted: Boolean, allowPublisherChange: Boolean) -> Unit,
+) {
+    val verification = prepared.verification
+    val consent = remember(prepared) { prepared.consent }
+    val inputValues = remember(prepared) { mutableStateMapOf<String, String>() }
+    var allowUntrusted by remember(prepared) { mutableStateOf(false) }
+    var allowPublisherChange by remember(prepared) { mutableStateOf(false) }
+    var confirmed by remember(prepared) { mutableStateOf(false) }
+
+    Heading("${prepared.detail.name} ${prepared.version}")
+    Text(
+        when {
+            verification.trusted -> "Trusted"
+            verification.packageContents.signed -> "Unknown signer"
+            else -> "Unsigned"
+        } + " — " + verification.trustReason,
+        style = MaterialTheme.typography.bodyMedium,
+        color = if (verification.trusted) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.error,
+    )
+    Muted(
+        "This model runs on GitHub Actions in a private repository on your GitHub account, not on this device and not " +
+            "on a third-party server. Installing creates that repository if it is missing, commits this package's runner " +
+            "workflow to it, and runs a short test. Nothing from the package runs on this device.",
+    )
+
+    Label("Where prompts go")
+    Muted("Your prompts and the conversation are sent to GitHub's runners for that repository, and the reply comes back through it.")
+    consent.dataHandling?.let { Muted(describePromptHandling(it.operator, it.prompts, it.modelPinned)) }
+    consent.dataHandling?.terms?.takeIf(String::isNotBlank)?.let { Muted("Terms: $it") }
+
+    Label("Model licence")
+    val licence = consent.modelLicense
+    if (licence == null) {
+        Muted("The package declares no licence for the weights.")
+    } else {
+        Muted(
+            listOfNotNull(
+                licence.spdx?.takeIf(String::isNotBlank) ?: "Licence not named",
+                when (licence.commercialUse) {
+                    true -> "commercial use allowed"
+                    false -> "no commercial use"
+                    null -> "commercial use not stated"
+                },
+            ).joinToString(" · "),
+        )
+        licence.attribution?.takeIf(String::isNotBlank)?.let { Muted(it) }
+        licence.url?.takeIf(String::isNotBlank)?.let { Muted("Full text: $it") }
+        licence.sourceUrl?.takeIf(String::isNotBlank)?.let { Muted("Weights from: $it") }
+    }
+
+    Label("Download")
+    Muted(
+        "${formatBytes(consent.weightsBytes)} of weights, downloaded into the sandbox and cached between runs." +
+            if (consent.weightsBytes > ACTIONS_CACHE_LIMIT_BYTES) {
+                " They are larger than GitHub's 10 GB Actions cache, so every run downloads them again."
+            } else "",
+    )
+    consent.requirements?.summary()?.let { Muted("Needs a runner with: $it. The standard GitHub runner meets this.") }
+    if (consent.fetches.isNotEmpty()) {
+        Muted("Fetched from:")
+        consent.fetches.forEach { Muted("  $it") }
+    }
+
+    Label("Your GitHub token")
+    Muted(
+        "Set-up uses the GitHub token saved in Settings once, and needs: " +
+            (consent.setupTokenPermissions.takeIf { it.isNotEmpty() }?.joinToString(", ") ?: "no listed permissions") +
+            ". IDEaz keeps using that token to start and follow runs. The job itself gets only GitHub's short-lived job token" +
+            (consent.runPermissions.takeIf { it.isNotEmpty() }
+                ?.entries?.joinToString(", ", prefix = " (", postfix = ")") { "${it.key}: ${it.value}" } ?: "") + ".",
+    )
+    if (!githubTokenSaved) {
+        Text(
+            "Add a GitHub token in Settings first; set-up cannot start without one.",
+            color = MaterialTheme.colorScheme.error,
+            style = MaterialTheme.typography.bodyMedium,
+        )
+    }
+
+    prepared.sandboxInputs.forEach { input ->
+        val secret = consent.inputs.firstOrNull { it.id == input.id }?.secretName
+        Spacer(Modifier.height(8.dp))
+        IdeTextBox(
+            modifier = Modifier.fillMaxWidth(),
+            value = inputValues[input.id].orEmpty(),
+            onValueChange = { inputValues[input.id] = it },
+            hint = (input.description ?: input.id) + if (input.optional) " (optional)" else "",
+            secret = input.password,
+            onSubmit = {},
+        )
+        secret?.let { Muted("Stored on GitHub as the Actions secret $it; it never enters the repository's files.") }
+    }
+
+    if (!verification.trusted) {
+        ConfirmRow(
+            checked = allowUntrusted,
+            onChange = { allowUntrusted = it },
+            text = if (verification.packageContents.signed) "Install despite an unrecognized signing key"
+            else "Install this unsigned package",
+        )
+    }
+    if (verification.publisherChanged) {
+        ConfirmRow(
+            checked = allowPublisherChange,
+            onChange = { allowPublisherChange = it },
+            text = "Approve the publisher key change for this package",
+        )
+    }
+    ConfirmRow(
+        checked = confirmed,
+        onChange = { confirmed = it },
+        text = "I understand this creates a private repository on my GitHub account and runs this package's workflow there with the permissions above.",
+    )
+    val trustReady = verification.trusted || allowUntrusted
+    val publisherReady = !verification.publisherChanged || allowPublisherChange
+    val inputsReady = prepared.sandboxInputs.all { it.optional || inputValues[it.id]?.isNotBlank() == true }
+    if (!publisherReady) {
+        Muted("The publisher key changed since you last installed this package; approve it to continue.")
+    } else if (!trustReady) {
+        Muted("The store does not vouch for this publisher; confirm above to install anyway.")
+    } else if (!inputsReady) {
+        Muted("Fill in the required fields above.")
+    }
+    Row {
+        IdeButton(
+            onClick = { onInstall(inputValues.toMap(), allowUntrusted, allowPublisherChange) },
+            text = "Install",
+            shape = IdeButtonShape.NONE,
+            enabled = enabled && githubTokenSaved && confirmed && trustReady && publisherReady && inputsReady,
         )
         Spacer(Modifier.width(8.dp))
         IdeButton(onClick = onCancel, text = "Cancel", shape = IdeButtonShape.NONE)

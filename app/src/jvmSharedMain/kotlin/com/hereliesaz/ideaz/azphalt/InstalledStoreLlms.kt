@@ -29,10 +29,18 @@ data class InstalledStoreLlm(
     val description: String? = null,
     val baseUrl: String,
     val defaultModel: String,
-    /** `openai-chat` or `a2a-jsonrpc` (a remote agent: no model, [agentCardUrl] set). */
+    /**
+     * `openai-chat`, `a2a-jsonrpc` (a remote agent: no model, [agentCardUrl] set) or
+     * `github-actions-runner` (open weights in the user's private sandbox: [sandbox] set).
+     */
     val protocol: String = "openai-chat",
     val agentCardUrl: String? = null,
-    /** `none`, `optional-bearer` or `required-bearer`. */
+    /** Where a `github-actions-runner` model lives; null for every other protocol. Older stored JSON has none. */
+    val sandbox: LlmInstall? = null,
+    /**
+     * `none`, `optional-bearer` or `required-bearer`. A sandbox model is always `none` here: its
+     * optional key went to an Actions secret at install, so there is no key for IDEaz to hold.
+     */
     val auth: String,
     val keyLabel: String? = null,
     /** `not-retained`, `logged`, `may-train` or `unknown`. */
@@ -47,6 +55,8 @@ data class InstalledStoreLlm(
     val revoked: Boolean get() = revokedReason != null
 
     val isAgent: Boolean get() = protocol == A2A_PROTOCOL
+
+    val isSandbox: Boolean get() = protocol == SANDBOX_RUNNER_PROTOCOL
 
     val providerId: String get() = providerIdFor(packageId)
 
