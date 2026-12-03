@@ -25,8 +25,8 @@ The earlier overlay-window design (`IdeazOverlayService`, `TYPE_APPLICATION_OVER
 | Sheet expanded (HALF) | Select, Places (Prompt dropped; the sheet has the chat input) |
 | Edit awaiting review | Approve & reload (hero), Reject |
 | Missing API key | Go to key |
-| Off the preview (Project, Git, Files, Settings) | Back to preview |
-| Places open | Project, Git, Files, Settings |
+| Off the preview (Project, Files, Settings) | Back to preview |
+| Places open | Project, Files, Settings, Deploy |
 
 *   **Prompt**: tapping the orb expands it leftward into a chat input; the other buttons stack above it. The buttons have no panel behind them. Every action is an icon, described but not labelled (Select is a dotted square, Places three bars). **Select**: a finger drag over the preview draws a rectangle and selects the element at its centre (the web bridge answers a point, not a rectangle); a tap selects the element under it. **Reload**: tap reloads, long-press hard-reloads.
 *   **Fade.** While the panel is closed, a touch on the app beneath (`MainScreen`'s content layer watches without consuming) fades the orb to `ORB_FADED_ALPHA` and it ignores taps; a drag makes it solid again (`OrbState.faded`). Not verified on a device: whether the touch watcher sees a WebView's touches.
@@ -36,11 +36,11 @@ The earlier overlay-window design (`IdeazOverlayService`, `TYPE_APPLICATION_OVER
 ## Key Interface Elements
 
 ### 1. The Rail
-*   **Items:** Project, Git, Files, Settings, and an "IDEaz" host with Prompt, Build and Deploy. Reload, Hard Reload and the Interact/Select toggle moved to the orb.
+*   **Items (historical; there is no rail):** Project, Git, Files, Settings, and an "IDEaz" host with Prompt, Build and Deploy. Reload, Hard Reload and the Interact/Select toggle moved to the orb.
 
 ### 2. The Pull-Up Bottom Card (Console)
 A versatile bottom sheet that provides visibility into the background processes.
-*   **Tabs (in order, `IdeBottomSheet.kt`'s `tabs` list):** All, Build, Git, AI, System, Chat. See `docs/screens.md` §3 for what each tab shows.
+*   **Tabs (in order, `SheetTab`):** AI, Git, Log. See `docs/screens.md` §3 for what each tab shows.
 *   **Content:** Log output from respective sources.
 *   **Empty State:** Displays context-aware messages (e.g., "No build logs yet") when no logs are available for the selected tab.
 *   **Theming:** High contrast (Dark Grey/White in Dark Mode, Light Grey/Black in Light Mode).
@@ -64,12 +64,12 @@ A versatile bottom sheet that provides visibility into the background processes.
 
 ## Accessibility
 *   **Content Descriptions:** All icons and images must have content descriptions.
-*   **Touch Targets:** The target is a minimum 48dp, and every `IconButton` gets it for free from Material 3's default sizing. It is not enforced everywhere, though: several plain `Text` rows use `clickable`/`combinedClickable` with no minimum-size modifier, so their actual tap area is just the text bounds plus whatever padding was added — well under 48dp. Known offenders: `GitScreen.kt`'s `BranchNodeView` branch-name row (no padding at all around the clickable text), `FileExplorerScreen.kt`'s file/folder list rows (`vertical = 8.dp` padding on a `bodyMedium`/default-style row, roughly 36dp tall), and `IdeBottomSheet.kt`'s `LogRow` (`vertical = 2.dp` padding on `bodySmall` text, closer to 20dp tall). Group related elements (e.g. Label + Switch) into a single toggleable row.
+*   **Touch Targets:** The target is a minimum 48dp, and every `IconButton` gets it for free from Material 3's default sizing. It is not enforced everywhere, though: several plain `Text` rows use `clickable`/`combinedClickable` with no minimum-size modifier, so their actual tap area is just the text bounds plus whatever padding was added — well under 48dp. Known offenders: `GitScreen.kt`'s `BranchNodeView` branch-name row (now the Git tab) (no padding at all around the clickable text), `FileExplorerScreen.kt`'s file/folder list rows (`vertical = 8.dp` padding on a `bodyMedium`/default-style row, roughly 36dp tall), and `IdeBottomSheet.kt`'s `LogRow` (`vertical = 2.dp` padding on `bodySmall` text, closer to 20dp tall). Group related elements (e.g. Label + Switch) into a single toggleable row.
 *   **Semantics:** Use `heading()` semantics for section titles.
 
 ## Layout Rule: The Orb and the Sheet Own Overlay Layout
 
-There is no navigation rail. Navigation is the orb's Places row (Project, Git, Files, Settings, Deploy); the console is `IdeBottomSheet`, hosted by `IdeSheetHost` (`jvmSharedMain/.../ui/IdeSheet.kt`).
+There is no navigation rail. Navigation is the orb's Places row (Project, Files, Settings, Deploy); the console is `IdeBottomSheet`, hosted by `IdeSheetHost` (`jvmSharedMain/.../ui/IdeSheet.kt`).
 
 The window is edge-to-edge with system bars hidden (immersive; edge swipe reveals them transiently) — set in `MainActivity`. The sheet's bottom edge rides `max(IME, navigation bars)` (`rememberBottomInset()`); the orb and the Deploy offer clear `sheetClearance(detent, screenHeight) + inset`, so nothing overlaps the sheet or the keyboard. Screens do not pad for bars.
 
@@ -84,7 +84,7 @@ Anything else is redundant.
 
 ### Bottom sheet
 
-Detents: COLLAPSED (76dp: handle, latest log line, outlined "N need you" chip), HALF (0.5 of screen), FULL (0.9). Expanded: filter chips (All / Build / Git / AI / System / Needs you N / Chat), a "Filter…" field with a copy icon, the log with the pending-edit approval card, and the prompt input as the last row. FULL lands on Chat. Tapping the collapsed chip opens HALF on "Needs you".
+Detents: HIDDEN (24dp: the handle alone, at the very bottom edge), PEEK (76dp: handle, latest log line, outlined "N need you" chip), HALF (0.5 of screen), FULL (0.9). A drag or tap on the handle moves one detent. HIDDEN has no other way back: no orb button. It comes up to PEEK by itself when an edit awaits review or a Deploy asks or fails. Open: tabs AI / Git / Log at the left, Copy and Clear at the top right (the Log tab adds Save and Pause). The sheet has no text input besides the Git tab's commit message: the orb's Prompt is the chat input. The pending-edit approval card is in the AI transcript, and above the Git and Log tabs. Tapping the peek chip opens HALF on AI.
 
 ## Production Interaction Contract
 

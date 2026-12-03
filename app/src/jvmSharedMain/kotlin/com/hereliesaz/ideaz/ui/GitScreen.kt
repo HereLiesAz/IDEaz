@@ -13,11 +13,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.hereliesaz.ideaz.utils.ProjectConfigManager
 
-@OptIn(ExperimentalMaterial3Api::class)
+/** The Git tab of the console sheet: commit, sync, stash, branches, status and history, in one scrolling list. */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun GitScreen(
+fun GitPanel(
     viewModel: MainViewModel,
-    settingsViewModel: SettingsViewModel
+    settingsViewModel: SettingsViewModel,
+    modifier: Modifier = Modifier,
 ) {
     val commitHistory by viewModel.commitHistory.collectAsState()
     val branches by viewModel.branches.collectAsState()
@@ -138,105 +140,59 @@ fun GitScreen(
         )
     }
 
-    Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
-        // Commit a custom message — Phase 1 had no UI for this, so commits only
-        // happened indirectly through deploy/build with timestamp-only messages.
-        Text("Commit", style = MaterialTheme.typography.headlineSmall)
-        Spacer(modifier = Modifier.height(8.dp))
-        IdeTextBox(
-            value = commitMessage,
-            onValueChange = { commitMessage = it },
-            hint = "Commit message",
-            onSubmit = { msg ->
-                if (msg.isNotBlank()) {
-                    viewModel.gitCommit(msg)
-                    commitMessage = ""
-                }
-            },
-            submitLabel = "Commit",
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        // Git Commands
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            IdeButton(onClick = { viewModel.gitFetch() }, text = "Fetch", shape = IdeButtonShape.RECTANGLE)
-            IdeButton(onClick = { viewModel.gitPull() }, text = "Pull", shape = IdeButtonShape.RECTANGLE)
-            IdeButton(onClick = { viewModel.gitPush() }, text = "Push", shape = IdeButtonShape.RECTANGLE)
+    LazyColumn(modifier = modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+        // Commit a custom message: commits otherwise only happen through deploy/build.
+        item { Text("Commit", style = MaterialTheme.typography.headlineSmall) }
+        item {
+            IdeTextBox(
+                value = commitMessage,
+                onValueChange = { commitMessage = it },
+                hint = "Commit message",
+                onSubmit = { msg ->
+                    if (msg.isNotBlank()) {
+                        viewModel.gitCommit(msg)
+                        commitMessage = ""
+                    }
+                },
+                submitLabel = "Commit",
+                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
+            )
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-            IdeButton(onClick = { showStashDialog = true }, text = "Stash", shape = IdeButtonShape.RECTANGLE)
-            IdeButton(onClick = { viewModel.gitUnstash() }, text = "Unstash", shape = IdeButtonShape.RECTANGLE)
+        item {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                IdeButton(onClick = { viewModel.gitFetch() }, text = "Fetch", shape = IdeButtonShape.RECTANGLE)
+                IdeButton(onClick = { viewModel.gitPull() }, text = "Pull", shape = IdeButtonShape.RECTANGLE)
+                IdeButton(onClick = { viewModel.gitPush() }, text = "Push", shape = IdeButtonShape.RECTANGLE)
+                IdeButton(onClick = { showStashDialog = true }, text = "Stash", shape = IdeButtonShape.RECTANGLE)
+                IdeButton(onClick = { viewModel.gitUnstash() }, text = "Unstash", shape = IdeButtonShape.RECTANGLE)
+                // Rebuilds the workflow YAML, setup.sh and AGENTS_SETUP.md, then commits and pushes.
+                IdeButton(onClick = { showRegenerateConfirm = true }, text = "Regenerate CI Files", shape = IdeButtonShape.RECTANGLE)
+            }
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
-
-        // Regenerate the GitHub Actions workflow, setup.sh, and AGENTS_SETUP.md.
-        // Previously labeled "Push Inits" which gave no clue what it does.
-        IdeButton(
-            onClick = { showRegenerateConfirm = true },
-            text = "Regenerate CI Files",
-            shape = IdeButtonShape.RECTANGLE
-        )
-        Text(
-            text = "Rebuilds workflow YAML, setup.sh, and AGENTS_SETUP.md, then commits and pushes.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 4.dp, bottom = 4.dp)
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        Text("Branches", style = MaterialTheme.typography.headlineSmall)
-
-        // Branch Tree. Tapping a branch when the working tree is dirty pops a
-        // confirmation dialog rather than immediately invoking JGit's switch
-        // (which would fail or overwrite).
+        item { Text("Branches", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(top = 16.dp)) }
+        // Tapping a branch when the working tree is dirty pops a confirmation dialog rather than
+        // immediately invoking JGit's switch (which would fail or overwrite).
         if (branches.isEmpty()) {
-            GitEmptyState("No branches found")
+            item { GitEmptyState("No branches found") }
         } else {
-            LazyColumn(modifier = Modifier.height(200.dp)) {
-                item {
-                    BranchTree(branches) { branch ->
-                        if (gitStatus.isEmpty()) {
-                            selectedBranch = branch
-                            viewModel.switchBranch(branch)
-                        } else {
-                            pendingBranchSwitch = branch
-                        }
+            item {
+                BranchTree(branches) { branch ->
+                    if (gitStatus.isEmpty()) {
+                        selectedBranch = branch
+                        viewModel.switchBranch(branch)
+                    } else {
+                        pendingBranchSwitch = branch
                     }
                 }
             }
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        item { Text("Status", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(top = 16.dp)) }
+        if (gitStatus.isEmpty()) item { GitEmptyState("Working tree clean") } else items(gitStatus) { Text(it) }
 
-        Text("Status", style = MaterialTheme.typography.headlineSmall)
-
-        if (gitStatus.isEmpty()) {
-            GitEmptyState("Working tree clean")
-        } else {
-            LazyColumn(modifier = Modifier.height(100.dp)) {
-                items(gitStatus) { status ->
-                    Text(status)
-                }
-            }
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        Text("Commit History", style = MaterialTheme.typography.headlineSmall)
-
-        if (commitHistory.isEmpty()) {
-            GitEmptyState("No history available")
-        } else {
-            LazyColumn {
-                items(commitHistory) { commit ->
-                    Text(commit)
-                }
-            }
-        }
+        item { Text("Commit History", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(top = 16.dp)) }
+        if (commitHistory.isEmpty()) item { GitEmptyState("No history available") } else items(commitHistory) { Text(it) }
     }
 }
 

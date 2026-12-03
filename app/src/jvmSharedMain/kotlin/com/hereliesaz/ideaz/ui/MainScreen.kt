@@ -89,7 +89,6 @@ private fun MainScreenContent(viewModel: MainViewModel) {
             canReject = editReview?.approval?.review?.rollbackAllowed ?: true,
             elementSelected = isContextualChatVisible,
             missingKey = missingKey,
-            sheetExpanded = sheetDetent == IdeSheetDetent.HALF,
         )
     )
     // The rail's own navigation: leave the preview, drop any selection, then go.
@@ -110,8 +109,15 @@ private fun MainScreenContent(viewModel: MainViewModel) {
     val disclosureShown = deployUi == DeployUi.Disclosure
     LaunchedEffect(disclosureShown) {
         if (disclosureShown && (sheetDetent == IdeSheetDetent.HALF || sheetDetent == IdeSheetDetent.FULL)) {
-            sheetController.snapTo(IdeSheetDetent.COLLAPSED)
+            sheetController.snapTo(IdeSheetDetent.PEEK)
         }
+    }
+
+    // A hidden console comes up by itself when something needs the person: an edit to review, or a
+    // Deploy that asks or failed. Otherwise it stays out of the way until swiped up.
+    val needsYou = editReview?.status == EditReviewStatus.PENDING || deployUi == DeployUi.Disclosure || deployUi is DeployUi.Failed
+    LaunchedEffect(needsYou) {
+        if (needsYou && sheetDetent == IdeSheetDetent.HIDDEN) sheetController.snapTo(IdeSheetDetent.PEEK)
     }
 
     LaunchedEffect(Unit) {
@@ -274,7 +280,6 @@ private fun MainScreenContent(viewModel: MainViewModel) {
                             OrbAction.BackToPreview -> { viewModel.stateDelegate.setTargetAppVisible(true); orbState.collapse() }
                             OrbAction.Places -> orbState.openPlaces()
                             OrbAction.PlaceProject -> { goToPlace("project_settings"); orbState.collapse() }
-                            OrbAction.PlaceGit -> { goToPlace("git"); orbState.collapse() }
                             OrbAction.PlaceFiles -> { goToPlace("file_explorer"); orbState.collapse() }
                             OrbAction.PlaceSettings -> { goToPlace("settings"); orbState.collapse() }
                             OrbAction.GoToKey -> { viewModel.requestOpenSettings(); orbState.collapse() }

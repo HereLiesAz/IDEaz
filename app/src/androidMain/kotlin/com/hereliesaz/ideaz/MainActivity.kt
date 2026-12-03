@@ -76,6 +76,6 @@ class MainActivity : ComponentActivity() {
 }
 
 /** Routes an external intent may open through the exported [MainActivity]. */
-private val INTENT_ROUTES = setOf("settings", "project_settings", "file_explorer", "git")
+private val INTENT_ROUTES = setOf("settings", "project_settings", "file_explorer")
 
 internal fun isAllowedIntentRoute(route: String): Boolean = route in INTENT_ROUTES

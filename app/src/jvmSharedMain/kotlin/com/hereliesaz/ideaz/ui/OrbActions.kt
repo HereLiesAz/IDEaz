@@ -23,14 +23,11 @@ internal enum class OrbAction(val label: String, val emphasis: OrbEmphasis) {
     /** Hard reload (cache-bypassing). Reached by long-pressing [Reload], never listed itself. */
     HardReload("Hard reload", OrbEmphasis.Secondary),
 
-    /** Opens the destinations list ([PlaceProject], [PlaceGit], [PlaceFiles], [PlaceSettings], [Deploy]). */
+    /** Opens the destinations list ([PlaceProject], [PlaceFiles], [PlaceSettings], [Deploy]). */
     Places("Places", OrbEmphasis.Secondary),
 
     /** Destination: the Project screen. */
     PlaceProject("Project", OrbEmphasis.Primary),
-
-    /** Destination: Git. */
-    PlaceGit("Git", OrbEmphasis.Primary),
 
     /** Destination: the file explorer. */
     PlaceFiles("Files", OrbEmphasis.Primary),
@@ -75,9 +72,6 @@ internal enum class OrbAction(val label: String, val emphasis: OrbEmphasis) {
  * @param canReject the pending edit can be rolled back.
  * @param elementSelected an element in the preview is selected.
  * @param missingKey the AI model in use has no API key, so Prompt would be refused.
- * @param sheetExpanded the console sheet is open to its chat input (HALF), which is where prompting
- *   happens then, so the orb drops Prompt. A collapsed sheet (HIDDEN, PEEK) does not count (the
- *   spec leaves this open; inferred), and at FULL the orb is not drawn at all.
  */
 internal data class OrbContext(
     val hasPreview: Boolean,
@@ -89,7 +83,6 @@ internal data class OrbContext(
     val canReject: Boolean = true,
     val elementSelected: Boolean = false,
     val missingKey: Boolean = false,
-    val sheetExpanded: Boolean = false,
 )
 
 /**
@@ -106,11 +99,11 @@ internal fun orbActions(context: OrbContext): List<OrbAction> = when {
     // index.html must still reach Files, Git and Settings to be inspected or repaired.
     !context.hasPreview ->
         if (context.placesOpen) {
-            listOf(OrbAction.PlaceProject, OrbAction.PlaceGit, OrbAction.PlaceFiles, OrbAction.PlaceSettings, OrbAction.Deploy)
+            listOf(OrbAction.PlaceProject, OrbAction.PlaceFiles, OrbAction.PlaceSettings, OrbAction.Deploy)
         } else listOf(OrbAction.Places)
     !context.previewShown -> listOf(OrbAction.BackToPreview)
     context.selecting -> listOf(OrbAction.StopSelecting)
-    context.placesOpen -> listOf(OrbAction.PlaceProject, OrbAction.PlaceGit, OrbAction.PlaceFiles, OrbAction.PlaceSettings, OrbAction.Deploy)
+    context.placesOpen -> listOf(OrbAction.PlaceProject, OrbAction.PlaceFiles, OrbAction.PlaceSettings, OrbAction.Deploy)
     context.reviewPending ->
         if (context.canReject) listOf(OrbAction.ApproveReload, OrbAction.Reject) else listOf(OrbAction.ApproveReload)
     // Places stays reachable: an optional AI provider's missing key must not lock navigation.
@@ -120,10 +113,7 @@ internal fun orbActions(context: OrbContext): List<OrbAction> = when {
 }
 
 private fun orbRestActions(context: OrbContext): List<OrbAction> = when {
-    context.elementSelected ->
-        if (context.sheetExpanded) listOf(OrbAction.Reselect, OrbAction.Clear)
-        else listOf(OrbAction.Prompt, OrbAction.Reselect, OrbAction.Clear)
-    context.sheetExpanded -> listOf(OrbAction.Select, OrbAction.Places)
+    context.elementSelected -> listOf(OrbAction.Prompt, OrbAction.Reselect, OrbAction.Clear)
     else -> listOf(OrbAction.Prompt, OrbAction.Select, OrbAction.Reload, OrbAction.Places)
 }
 

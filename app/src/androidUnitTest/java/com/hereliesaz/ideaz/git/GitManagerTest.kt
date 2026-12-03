@@ -177,6 +177,36 @@ class GitManagerTest {
         assertEquals("refs/heads/$branch", config.getString("branch", branch, "merge"))
     }
 
+    /**
+     * The central workflows bot commits to the same branch Deploy pushes to. Deploy's push was then
+     * rejected as non-fast-forward every time, and its local commits piled up.
+     */
+    @Test
+    fun pushBehindTheRemoteIsRejectedAndSucceedsAfterARebasePull() {
+        val (bare, git) = publishedRepo()
+        // Someone else (the bot) pushes a commit that touches a different file.
+        val other = tempFolder.newFolder("bot")
+        org.eclipse.jgit.api.Git.cloneRepository().setURI(bare.toURI().toString()).setBranch(git.getCurrentBranch()).setDirectory(other).call().use { bot ->
+            File(other, "workflow.yml").writeText("on: push")
+            bot.add().addFilepattern(".").call()
+            bot.commit().setMessage("bot").setSign(false).call()
+            bot.push().call()
+        }
+        val dir = File(tempFolder.root, "work")
+        File(dir, "index.html").writeText("<h1>two</h1>")
+        git.addAll()
+        git.commit("two")
+
+        val rejected = runCatching { git.push() }.exceptionOrNull()
+        assertTrue(rejected is GitOperationRejectedException)
+        assertTrue(rejected!!.message!!.contains("REJECTED_NONFASTFORWARD"))
+
+        git.pull(rebase = true)
+        git.push()
+        assertTrue(File(dir, "workflow.yml").exists())
+        assertEquals("two", git.getCommitHistory().first().substringAfter(" - ").substringBefore(" ("))
+    }
+
     @Test
     fun unpushedBranchesFindsLocalOnlyAndAheadBranches() {
         val (_, git) = publishedRepo()

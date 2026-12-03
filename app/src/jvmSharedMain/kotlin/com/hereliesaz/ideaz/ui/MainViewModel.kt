@@ -759,7 +759,11 @@ class MainViewModel(
                 }
                 if (!gitDelegate.push()) {
                     logHandler.onBuildLog("Deploy failed: push did not complete. See the log above for details.")
-                    postDeployFailed("Deploy failed: could not push to GitHub. Check your connection and that your token can write to the repository.", Refusal.Unreachable)
+                    postDeployFailed(
+                        "Deploy failed: could not push to GitHub" +
+                            (gitDelegate.lastPushError?.let { ": $it" } ?: ". Check your connection and that your token can write to the repository."),
+                        Refusal.Unreachable,
+                    )
                     return@launch
                 }
 
@@ -917,7 +921,7 @@ class MainViewModel(
      * @param json  Raw JSON from [WebViewBridge.onElementTapped].
      */
     fun handleWebElementContext(json: String) {
-        stateDelegate.appendAiLog("[WEB-ELEMENT] $json")
+        stateDelegate.appendAiLog(summarizeWebElement(json))
         selectionDelegate.onWebElementContext(json)
     }
 

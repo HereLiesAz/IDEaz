@@ -25,7 +25,7 @@ import com.hereliesaz.ideaz.ui.delegates.EditReviewState
 import com.hereliesaz.ideaz.ui.delegates.EditReviewStatus
 
 /**
- * Chat UI for the AI tab in [IdeBottomSheet].
+ * Chat transcript for the AI tab in [IdeBottomSheet]. It has no input of its own: the orb's Prompt is the input.
  *
  * Displays the ordered [messages] history with user bubbles right-aligned and
  * model bubbles left-aligned. Shows a loading spinner when [isLoading] is true.
@@ -133,12 +133,6 @@ fun AiChatTab(
                 }
             }
         }
-
-        // Reuse the existing chat input component
-        ContextlessChatInput(
-            modifier = Modifier.fillMaxWidth(),
-            viewModel = viewModel
-        )
     }
 }
 

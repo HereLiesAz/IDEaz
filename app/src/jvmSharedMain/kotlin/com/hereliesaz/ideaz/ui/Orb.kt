@@ -31,7 +31,6 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material.icons.filled.AccountTree
 import androidx.compose.material.icons.filled.AttachFile
 import androidx.compose.material.icons.filled.Autorenew
 import androidx.compose.material.icons.filled.Block
@@ -369,7 +368,6 @@ private fun OrbAction.glyph(): OrbGlyph = when (this) {
             OrbAction.BackToPreview -> Icons.AutoMirrored.Filled.ArrowBack
             OrbAction.Places -> Icons.Filled.Menu
             OrbAction.PlaceProject -> Icons.Filled.Folder
-            OrbAction.PlaceGit -> Icons.Filled.AccountTree
             OrbAction.PlaceFiles -> Icons.Filled.Description
             OrbAction.PlaceSettings -> Icons.Filled.Settings
             OrbAction.Deploy -> Icons.Filled.RocketLaunch
