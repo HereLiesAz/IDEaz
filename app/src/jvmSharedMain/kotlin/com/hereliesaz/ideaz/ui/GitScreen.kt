@@ -40,7 +40,7 @@ fun GitPanel(
     }
 
     if (showStashDialog) {
-        AlertDialog(
+        IdeDialog(
             onDismissRequest = { showStashDialog = false },
             title = { Text("Stash changes") },
             text = {
@@ -74,7 +74,7 @@ fun GitPanel(
 
     if (pendingBranchSwitch != null) {
         val targetBranch = pendingBranchSwitch!!
-        AlertDialog(
+        IdeDialog(
             onDismissRequest = { pendingBranchSwitch = null },
             title = { Text("Uncommitted changes") },
             text = {
@@ -106,7 +106,7 @@ fun GitPanel(
         val repo = settingsViewModel.getGithubUser()?.let { user ->
             settingsViewModel.getAppName()?.let { app -> "$user/$app" }
         } ?: "this project"
-        AlertDialog(
+        IdeDialog(
             onDismissRequest = { showRegenerateConfirm = false },
             title = { Text("Regenerate and push CI files?") },
             text = {

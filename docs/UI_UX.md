@@ -60,6 +60,7 @@ A versatile bottom sheet that provides visibility into the background processes.
 ## Common UI Patterns
 *   **`IdeButton`:** Icon-only button (`ui/IdeControls.kt`). `text` is the accessibility description and the tooltip, never visible; the icon comes from `ideIconFor(text)` (`ui/IdeIcons.kt`) unless passed explicitly. Labels that destroy something (`ideIsDestructive`) draw in the error colour. A new label must be added to `IdeIconsTest`, or it gets the fallback ellipsis. `IdeTextBox` takes `submitLabel` the same way. `IdeButtonShape.RECTANGLE` (the default) draws an outlined circle, the orb's Primary look. Orb buttons are circles with a description but no tooltip: a tooltip is a long press, which Reload already uses.
 *   **`IdeTextBox`:** Standard input field (`ui/IdeControls.kt`): transparent, a line beneath it and no box.
+*   **`IdeDialog`:** The app's only dialog (`ui/IdeControls.kt`), a drop-in for Material's `AlertDialog` (same parameter names). Drawn like the orb: background colour, 2dp rim, no tonal elevation, `IdeButton` actions. No call site uses `AlertDialog` any more. The read-only `ExposedDropdownMenuBox` anchors in `SettingsScreen.kt` and `PlatformPermissionSettings.android.kt` are still raw Material `TextField`s: `IdeTextBox` has no label, trailing icon or anchor modifier.
 *   **Deploy Offer (`DeployOffer.kt`):** an opaque bordered card (background colour, outline, 12dp radius), so it stays legible over Settings, Project and Files.
 
 ## Accessibility

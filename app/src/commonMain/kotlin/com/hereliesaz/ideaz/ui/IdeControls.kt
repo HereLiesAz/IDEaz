@@ -1,6 +1,18 @@
 package com.hereliesaz.ideaz.ui
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.window.Dialog
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
@@ -160,6 +172,48 @@ fun IdeTextBox(
         )
         if (submitLabel != null) {
             IdeButton(onClick = submit, text = submitLabel, shape = IdeButtonShape.NONE, enabled = enabled && submittable)
+        }
+    }
+}
+
+/**
+ * The app's dialog, drawn like the orb: the background colour, a 2dp rim, no tonal elevation, and
+ * [IdeButton]s (icon only, labelled for accessibility) for its actions. A drop-in for the Material
+ * `AlertDialog` it replaces, with the same parameter names, so a call site changes only its name.
+ *
+ * @param onDismissRequest the user tapped outside it or pressed back.
+ * @param title the heading, marked as one for screen readers.
+ * @param text the body; scrolls when it is taller than the screen.
+ * @param confirmButton the main action, shown last.
+ * @param dismissButton the other action, shown before it.
+ */
+@Composable
+fun IdeDialog(
+    onDismissRequest: () -> Unit,
+    title: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    text: (@Composable () -> Unit)? = null,
+    confirmButton: @Composable () -> Unit,
+    dismissButton: (@Composable () -> Unit)? = null,
+) {
+    Dialog(onDismissRequest = onDismissRequest) {
+        val rim = MaterialTheme.colorScheme.onBackground
+        Column(
+            modifier
+                .widthIn(max = 360.dp)
+                .background(MaterialTheme.colorScheme.background, RoundedCornerShape(24.dp))
+                .border(2.dp, rim, RoundedCornerShape(24.dp))
+                .padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Column(Modifier.semantics { heading() }) { title() }
+            if (text != null) {
+                Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) { text() }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+                dismissButton?.invoke()
+                confirmButton()
+            }
         }
     }
 }

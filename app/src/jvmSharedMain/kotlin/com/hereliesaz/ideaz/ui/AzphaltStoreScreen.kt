@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
@@ -139,7 +138,7 @@ private fun LlmStoreTab(settingsViewModel: SettingsViewModel) {
     }
 
     confirmRemove?.let { llm ->
-        AlertDialog(
+        IdeDialog(
             onDismissRequest = { confirmRemove = null },
             title = { Text("Remove ${llm.name}?") },
             text = {
@@ -666,7 +665,7 @@ private fun ModelStoreTab() {
     }
 
     confirmRemove?.let { model ->
-        AlertDialog(
+        IdeDialog(
             onDismissRequest = { confirmRemove = null },
             title = { Text("Remove ${model.name}?") },
             text = { Text("Its files (${formatBytes(model.totalBytes)}) are deleted from this device. You can install it again later.") },

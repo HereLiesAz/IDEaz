@@ -18,7 +18,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
@@ -139,7 +138,7 @@ fun SettingsScreen(
     val screenHeight = screenHeightDp().dp
 
     if (showKeystoreResetConfirm) {
-        AlertDialog(
+        IdeDialog(
             onDismissRequest = { showKeystoreResetConfirm = false },
             title = { Text("Reset signing config?") },
             text = { Text("This permanently deletes the imported release keystore file and both signing passwords from this device. This cannot be undone - you'll need to re-import the keystore to sign a release build again.") },
@@ -165,7 +164,7 @@ fun SettingsScreen(
     }
 
     if (showImportProjectsConfirm) {
-        AlertDialog(
+        IdeDialog(
             onDismissRequest = { showImportProjectsConfirm = false },
             title = { Text("Import projects?") },
             text = { Text("Any project in the archive that shares a name with one already on this device will be overwritten. This cannot be undone.") },
@@ -994,7 +993,7 @@ fun PasswordDialog(
             onConfirm(password)
         }
     }
-    AlertDialog(
+    IdeDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {

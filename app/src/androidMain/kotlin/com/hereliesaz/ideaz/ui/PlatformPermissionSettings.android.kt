@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Column
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
@@ -106,7 +105,7 @@ actual fun PlatformPermissionSettings() {
 
     var showAccessibilityConsent by remember { mutableStateOf(false) }
     if (showAccessibilityConsent) {
-        AlertDialog(
+        IdeDialog(
             onDismissRequest = { showAccessibilityConsent = false },
             title = { Text("Allow IDEaz to read the Gemini app?") },
             text = {

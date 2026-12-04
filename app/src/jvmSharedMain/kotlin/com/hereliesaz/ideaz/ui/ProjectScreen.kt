@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.LinearProgressIndicator
@@ -110,7 +109,7 @@ fun ProjectScreen(
 
     // --- UI ---
     if (showRequirementDialog) {
-        AlertDialog(
+        IdeDialog(
             onDismissRequest = { showRequirementDialog = false },
             title = { Text(requirementTitle) },
             text = { Text(requirementMessage) },
@@ -126,7 +125,7 @@ fun ProjectScreen(
     }
 
     if (loadingProgress != null) {
-        AlertDialog(
+        IdeDialog(
             onDismissRequest = { viewModel.dismissLoadingDialog() },
             title = { Text("Working...") },
             text = { Column { LinearProgressIndicator(progress = { (loadingProgress ?: 0) / 100f }); Text("$loadingProgress%") } },
