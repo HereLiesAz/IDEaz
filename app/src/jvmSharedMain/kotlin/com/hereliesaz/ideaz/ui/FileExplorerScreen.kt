@@ -9,7 +9,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.NoteAdd
 import androidx.compose.material.icons.filled.CreateNewFolder
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -79,7 +78,7 @@ fun FileExplorerScreen(
 
     when (val dialog = activeDialog) {
         is FileExplorerDialog.Manage -> {
-            AlertDialog(
+            IdeDialog(
                 onDismissRequest = { activeDialog = null },
                 title = { Text(dialog.target.name) },
                 text = { Text("Rename or delete this ${if (dialog.target.isDirectory) "folder" else "file"}.") },
@@ -109,7 +108,7 @@ fun FileExplorerScreen(
         }
         FileExplorerDialog.NewFile, FileExplorerDialog.NewFolder -> {
             val isFolder = dialog == FileExplorerDialog.NewFolder
-            AlertDialog(
+            IdeDialog(
                 onDismissRequest = { activeDialog = null; dialogInput = "" },
                 title = { Text(if (isFolder) "New folder" else "New file") },
                 text = {
@@ -176,7 +175,7 @@ fun FileExplorerScreen(
         is FileExplorerDialog.Rename -> {
             // Prefill the field with the current name on first open.
             LaunchedEffect(dialog) { if (dialogInput.isBlank()) dialogInput = dialog.target.name }
-            AlertDialog(
+            IdeDialog(
                 onDismissRequest = { activeDialog = null; dialogInput = "" },
                 title = { Text("Rename ${dialog.target.name}") },
                 text = {
@@ -240,7 +239,7 @@ fun FileExplorerScreen(
             )
         }
         is FileExplorerDialog.Delete -> {
-            AlertDialog(
+            IdeDialog(
                 onDismissRequest = { activeDialog = null },
                 title = { Text("Delete ${dialog.target.name}?") },
                 text = {

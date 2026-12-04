@@ -18,7 +18,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
@@ -139,7 +138,7 @@ fun SettingsScreen(
     val screenHeight = screenHeightDp().dp
 
     if (showKeystoreResetConfirm) {
-        AlertDialog(
+        IdeDialog(
             onDismissRequest = { showKeystoreResetConfirm = false },
             title = { Text("Reset signing config?") },
             text = { Text("This permanently deletes the imported release keystore file and both signing passwords from this device. This cannot be undone - you'll need to re-import the keystore to sign a release build again.") },
@@ -165,7 +164,7 @@ fun SettingsScreen(
     }
 
     if (showImportProjectsConfirm) {
-        AlertDialog(
+        IdeDialog(
             onDismissRequest = { showImportProjectsConfirm = false },
             title = { Text("Import projects?") },
             text = { Text("Any project in the archive that shares a name with one already on this device will be overwritten. This cannot be undone.") },
@@ -842,40 +841,15 @@ fun AiAssignmentDropdown(
     selectedModelId: String,
     onModelSelected: (AiModel) -> Unit
 ) {
-    var isExpanded by remember { mutableStateOf(false) }
     val selectedModel = AiModels.findById(selectedModelId) ?: AiModels.GEMINI
 
-    ExposedDropdownMenuBox(
-        expanded = isExpanded,
-        onExpandedChange = { isExpanded = it }
-    ) {
-        TextField(
-            value = selectedModel.displayName,
-            onValueChange = { },
-            readOnly = true,
-            label = { Text(label) },
-            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = isExpanded) },
-            colors = ExposedDropdownMenuDefaults.textFieldColors(),
-            modifier = Modifier
-                .fillMaxWidth()
-                .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
-        )
-
-        ExposedDropdownMenu(
-            expanded = isExpanded,
-            onDismissRequest = { isExpanded = false }
-        ) {
-            AiModels.availableModels.forEach { model ->
-                DropdownMenuItem(
-                    text = { Text(model.displayName) },
-                    onClick = {
-                        onModelSelected(model)
-                        isExpanded = false
-                    }
-                )
-            }
-        }
-    }
+    IdeDropdown(
+        label = label,
+        selectedText = selectedModel.displayName,
+        options = AiModels.availableModels,
+        optionText = { it.displayName },
+        onSelected = onModelSelected,
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -883,7 +857,6 @@ fun AiAssignmentDropdown(
 fun LogLevelDropdown(
     settingsViewModel: SettingsViewModel
 ) {
-    var isExpanded by remember { mutableStateOf(false) }
     var selectedLevel by remember { mutableStateOf(settingsViewModel.getLogLevel()) }
 
     val levelOptions = mapOf(
@@ -892,38 +865,16 @@ fun LogLevelDropdown(
         SettingsViewModel.LOG_LEVEL_VERBOSE to "Verbose"
     )
 
-    ExposedDropdownMenuBox(
-        expanded = isExpanded,
-        onExpandedChange = { isExpanded = it }
-    ) {
-        TextField(
-            value = levelOptions[selectedLevel] ?: "Info",
-            onValueChange = { },
-            readOnly = true,
-            label = { Text("Log Level") },
-            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = isExpanded) },
-            colors = ExposedDropdownMenuDefaults.textFieldColors(),
-            modifier = Modifier
-                .fillMaxWidth()
-                .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
-        )
-
-        ExposedDropdownMenu(
-            expanded = isExpanded,
-            onDismissRequest = { isExpanded = false }
-        ) {
-            levelOptions.forEach { (key, value) ->
-                DropdownMenuItem(
-                    text = { Text(value) },
-                    onClick = {
-                        selectedLevel = key
-                        settingsViewModel.setLogLevel(key)
-                        isExpanded = false
-                    }
-                )
-            }
-        }
-    }
+    IdeDropdown(
+        label = "Log Level",
+        selectedText = levelOptions[selectedLevel] ?: "Info",
+        options = levelOptions.keys.toList(),
+        optionText = { levelOptions[it] ?: it },
+        onSelected = { key ->
+            selectedLevel = key
+            settingsViewModel.setLogLevel(key)
+        },
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -932,7 +883,6 @@ fun ThemeDropdown(
     settingsViewModel: SettingsViewModel,
     onThemeToggle: (Boolean) -> Unit
 ) {
-    var isExpanded by remember { mutableStateOf(false) }
     var selectedMode by remember { mutableStateOf(settingsViewModel.getThemeMode()) }
 
     val themeOptions = mapOf(
@@ -942,39 +892,17 @@ fun ThemeDropdown(
         SettingsViewModel.THEME_SYSTEM to "Match System"
     )
 
-    ExposedDropdownMenuBox(
-        expanded = isExpanded,
-        onExpandedChange = { isExpanded = it }
-    ) {
-        TextField(
-            value = themeOptions[selectedMode] ?: "Automatic",
-            onValueChange = { },
-            readOnly = true,
-            label = { Text("Theme") },
-            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = isExpanded) },
-            colors = ExposedDropdownMenuDefaults.textFieldColors(),
-            modifier = Modifier
-                .fillMaxWidth()
-                .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
-        )
-
-        ExposedDropdownMenu(
-            expanded = isExpanded,
-            onDismissRequest = { isExpanded = false }
-        ) {
-            themeOptions.forEach { (key, value) ->
-                DropdownMenuItem(
-                    text = { Text(value) },
-                    onClick = {
-                        selectedMode = key
-                        settingsViewModel.setThemeMode(key)
-                        onThemeToggle(true)
-                        isExpanded = false
-                    }
-                )
-            }
-        }
-    }
+    IdeDropdown(
+        label = "Theme",
+        selectedText = themeOptions[selectedMode] ?: "Automatic",
+        options = themeOptions.keys.toList(),
+        optionText = { themeOptions[it] ?: it },
+        onSelected = { key ->
+            selectedMode = key
+            settingsViewModel.setThemeMode(key)
+            onThemeToggle(true)
+        },
+    )
 }
 
 @Composable
@@ -994,7 +922,7 @@ fun PasswordDialog(
             onConfirm(password)
         }
     }
-    AlertDialog(
+    IdeDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {

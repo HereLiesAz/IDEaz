@@ -8,7 +8,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material3.AlertDialog
+import com.hereliesaz.ideaz.ui.IdeDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -43,7 +43,7 @@ fun ProjectLoadTab(
     var unsafeDelete by remember { mutableStateOf<Pair<String, String>?>(null) }
 
     if (showDeleteDialog && projectToDelete != null) {
-        AlertDialog(
+        IdeDialog(
             onDismissRequest = { showDeleteDialog = false },
             title = { Text("Delete project?") },
             text = { Text("Are you sure you want to delete '${projectToDelete}'? Changes are committed and pushed to GitHub first; if anything cannot be pushed, you will be asked again. This action cannot be undone.") },
@@ -70,7 +70,7 @@ fun ProjectLoadTab(
     }
 
     unsafeDelete?.let { (name, reason) ->
-        AlertDialog(
+        IdeDialog(
             onDismissRequest = { unsafeDelete = null },
             title = { Text("Delete work that is not on GitHub?") },
             text = { Text("'$name' was not deleted: $reason Deleting it now permanently loses that work.") },

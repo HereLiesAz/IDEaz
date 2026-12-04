@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Column
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
@@ -106,7 +105,7 @@ actual fun PlatformPermissionSettings() {
 
     var showAccessibilityConsent by remember { mutableStateOf(false) }
     if (showAccessibilityConsent) {
-        AlertDialog(
+        IdeDialog(
             onDismissRequest = { showAccessibilityConsent = false },
             title = { Text("Allow IDEaz to read the Gemini app?") },
             text = {
@@ -225,38 +224,13 @@ private fun ExternalAiWindowModeDropdown(
     selectedMode: ExternalAiWindowMode,
     onModeSelected: (ExternalAiWindowMode) -> Unit,
 ) {
-    var isExpanded by remember { mutableStateOf(false) }
 
-    ExposedDropdownMenuBox(
-        expanded = isExpanded,
-        onExpandedChange = { isExpanded = it }
-    ) {
-        TextField(
-            value = selectedMode.displayName,
-            onValueChange = {},
-            readOnly = true,
-            label = { Text("External AI window") },
-            supportingText = { Text("GitHub APK only") },
-            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = isExpanded) },
-            colors = ExposedDropdownMenuDefaults.textFieldColors(),
-            modifier = Modifier
-                .fillMaxWidth()
-                .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
-        )
-
-        ExposedDropdownMenu(
-            expanded = isExpanded,
-            onDismissRequest = { isExpanded = false }
-        ) {
-            ExternalAiWindowMode.entries.forEach { mode ->
-                DropdownMenuItem(
-                    text = { Text(mode.displayName) },
-                    onClick = {
-                        onModeSelected(mode)
-                        isExpanded = false
-                    }
-                )
-            }
-        }
-    }
+    IdeDropdown(
+        label = "External AI window",
+        selectedText = selectedMode.displayName,
+        options = ExternalAiWindowMode.entries,
+        optionText = { it.displayName },
+        onSelected = onModeSelected,
+        supportingText = "GitHub APK only",
+    )
 }
