@@ -1,0 +1,36 @@
+# Deletes every GitHub release except the newest published one.
+# Tags are left untouched. Defaults to a dry run; set dry_run=false to delete.
+name: Prune Releases
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "List what would be deleted without deleting"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  prune:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete all but the latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          latest=$(gh api "repos/$REPO/releases/latest" --jq .id)
+          echo "Keeping release id $latest"
+          gh api --paginate "repos/$REPO/releases?per_page=100" \
+            --jq ".[] | select(.id != $latest) | [.id, .tag_name] | @tsv" |
+          while IFS=$'\t' read -r id tag; do
+            if [ "$DRY_RUN" = "true" ]; then
+              echo "[dry-run] would delete $tag ($id)"
+            else
+              gh api -X DELETE "repos/$REPO/releases/$id" && echo "deleted $tag ($id)"
+            fi
+          done
