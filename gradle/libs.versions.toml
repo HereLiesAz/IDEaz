@@ -4,10 +4,9 @@ composeMultiplatform = "1.12.2"
 cmpLifecycle = "2.11.0"
 cmpNavigation = "2.10.0"
 agp = "9.5.3"
-# convey and Conveyance resolve from JitPack by commit SHA, not a release tag: 583f9ec7 is convey
-# master after PR #36 (publishable jitpack.yml; Azrienoch font stored as real blobs, not LFS
-# pointers). The previous pin, d355f7fa, packaged the font as a 132-byte LFS pointer stub.
-convey = "583f9ec7"
+# convey and Conveyance resolve from JitPack. convey is pinned to its 0.6.0 release tag; conveyance
+# is still pinned by commit SHA, not a release tag.
+convey = "0.6.0"
 conveyance = "4a02b42"
 coreKtx = "1.19.1"
 googleGenai = "2.6.0"
