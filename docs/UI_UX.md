@@ -7,7 +7,7 @@ IDEaz is a **visual, post-code creation engine**. The user acts as a director, i
 The interaction model revolves around the **Live App** and the **Orb**, both inside the app's own window.
 
 1.  **The Live App:** The user's running PWA, in `WebProjectHost`.
-2.  **The Orb (`Orb.kt`, `OrbActions.kt`, `OrbPlacement.kt`):** A draggable circle floating over the live app. Tapping it opens a panel of the buttons that are pertinent right now (`orbActions`); when only one is pertinent the tap does that action directly, with no panel; with nothing pertinent (no project preview), it is not drawn. Spec: `docs/plans/2026-12-01-ideaz-orb-redesign-spec.md`.
+2.  **The Orb (`OrbActions.kt` here; the orb itself is convey's `compose.conveyance.orb`, adapted by `Orb.kt`):** A draggable circle floating over the live app. Tapping it opens a panel of the buttons that are pertinent right now (`orbActions`); when only one is pertinent the tap does that action directly, with no panel; with nothing pertinent (no project preview), it is not drawn. Spec: `docs/plans/2026-12-01-ideaz-orb-redesign-spec.md`.
 3.  **The Global Console (`IdeBottomSheet`):** A persistent bottom sheet for logs and chat. Pending edit approvals appear in it on every tab.
 
 The earlier overlay-window design (`IdeazOverlayService`, `TYPE_APPLICATION_OVERLAY`) is wired but inert; see `docs/screens.md` §7. Nothing below depends on it.
