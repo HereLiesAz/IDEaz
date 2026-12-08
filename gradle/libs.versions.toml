@@ -7,7 +7,7 @@ agp = "9.5.3"
 # convey and Conveyance resolve from JitPack. convey is pinned by commit SHA, not a release tag: da458d4 is the
 # first commit with the orb (compose.conveyance.orb); move to the next release tag that carries it. conveyance
 # is also pinned by commit SHA.
-convey = "bcc0429"
+convey = "0.7.0"
 conveyance = "4a02b42"
 coreKtx = "1.19.1"
 googleGenai = "2.6.0"
