@@ -1,6 +1,8 @@
 package com.hereliesaz.ideaz
 
 import android.content.Intent
+import com.hereliesaz.aznavrail.updates.AzUpdateChecker
+import com.hereliesaz.aznavrail.updates.play.AzPlayUpdates
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.enableEdgeToEdge
@@ -25,6 +27,7 @@ class MainActivity : ComponentActivity() {
         // transiently on an edge swipe.
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        AzUpdateChecker.check(this, "HereLiesAz/IDEaz", playSource = AzPlayUpdates)
         hideSystemBars()
 
         handleIntent(intent)
