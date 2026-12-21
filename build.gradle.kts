@@ -49,7 +49,7 @@ subprojects {
                 "org.bouncycastle:bcutil-jdk18on:1.87",
                 "org.apache.commons:commons-lang3:3.22.0",
                 "com.google.protobuf:protobuf-java:4.36.2",
-                "com.google.protobuf:protobuf-kotlin:4.36.2",
+                "com.google.protobuf:protobuf-kotlin:4.37.1",
             )
             dependencySubstitution {
                 substitute(module("com.google.protobuf:protobuf-javalite"))
