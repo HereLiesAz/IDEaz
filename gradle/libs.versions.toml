@@ -9,7 +9,7 @@ agp = "9.5.3"
 # is also pinned by commit SHA.
 convey = "0.7.0"
 conveyance = "4a02b42"
-coreKtx = "1.19.1"
+coreKtx = "1.20.0"
 googleGenai = "2.6.0"
 kotlinxCoroutinesCore = "1.11.0"
 mockwebserver = "5.5.1"
