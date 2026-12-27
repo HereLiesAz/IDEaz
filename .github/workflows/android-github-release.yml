@@ -15,7 +15,9 @@ on:
       - "gradle.properties"
       - "scripts/central-release-build.sh"
   workflow_dispatch:
-permissions: {}
+permissions:
+  checks: read
+  statuses: read
 jobs:
   central:
     name: Hand-off
@@ -24,7 +26,9 @@ jobs:
     steps:
       - name: Point to central result
         env:
+          GH_TOKEN: ${{ github.token }}
           STATUS_CONTEXT: .github/workflows/android-github-release.yml
           TARGET_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          TARGET_WORKFLOW_NAME: IDEaz Android GitHub Release
         shell: bash
-        run: "set -euo pipefail\n# The build runs in HereLiesAz/workflows. Its result is reported on this commit as the\n# commit status named below: pending when the central run starts, then success or\n# failure. This job only points there and ends, so it never holds a runner while the\n# central run waits for one. (Trackers that followed the central run job-by-job held a\n# runner each for the whole build; under the account's concurrent-job limit they\n# starved the very runs they were waiting on: 2026-10-01, illumera waited 3h to start.)\n# No status at all means the gateway intentionally skipped this event.\n{\n  echo \"### Runs in HereLiesAz/workflows\"\n  echo\n  echo \"Result: commit status \\`$STATUS_CONTEXT\\` on \\`$TARGET_SHA\\`.\"\n  echo \"Central runs: $GITHUB_SERVER_URL/HereLiesAz/workflows/actions\"\n} >> \"$GITHUB_STEP_SUMMARY\"\necho \"Result is reported as commit status '$STATUS_CONTEXT' on $TARGET_SHA.\"\n"
+        run: "set -euo pipefail\n# Prefer the central check run's details_url, correlated by this exact target run ID.\n# Legacy central workflows also publish a commit status with the same run ID in its description.\ncentral_url=\"\"\nfor attempt in {1..10}; do\n  checks=\"$(gh api \"repos/${GITHUB_REPOSITORY}/commits/${TARGET_SHA}/check-runs?per_page=100\" 2>/dev/null || true)\"\n  if [[ -n \"$checks\" ]]; then\n    central_url=\"$(jq -r --arg name \"$TARGET_WORKFLOW_NAME\" --arg run_id \"$GITHUB_RUN_ID\" '\n      [.check_runs[]? | select(.name == $name and .external_id == $run_id and .details_url != null)]\n      | sort_by(.created_at) | last | .details_url // empty' <<<\"$checks\")\"\n  fi\n  if [[ -z \"$central_url\" ]]; then\n    statuses=\"$(gh api \"repos/${GITHUB_REPOSITORY}/commits/${TARGET_SHA}/statuses?per_page=100\" 2>/dev/null || true)\"\n    if [[ -n \"$statuses\" ]]; then\n      central_url=\"$(jq -r --arg context \"$STATUS_CONTEXT\" --arg expected \"target workflow run $GITHUB_RUN_ID.\" '\n        [.[] | select(.context == $context and (.description | contains($expected)) and .target_url != null)]\n        | sort_by(.created_at) | last | .target_url // empty' <<<\"$statuses\")\"\n      if [[ -z \"$central_url\" ]]; then\n        central_url=\"$(jq -r --arg context \"$STATUS_CONTEXT\" '\n          [.[] | select(.context == $context and .target_url != null)]\n          | sort_by(.created_at) | last | .target_url // empty' <<<\"$statuses\")\"\n      fi\n    fi\n  fi\n  if [[ -n \"$central_url\" ]]; then\n    echo \"Central run: $central_url\"\n    echo \"Central run: [$central_url]($central_url)\" >> \"$GITHUB_STEP_SUMMARY\"\n    echo \"Central run URL: $central_url\"\n    exit 0\n  fi\n  sleep 2\ndone\necho \"::warning::No central run URL found yet for target workflow run $GITHUB_RUN_ID.\"\necho \"Central runs: $GITHUB_SERVER_URL/HereLiesAz/workflows/actions\" >> \"$GITHUB_STEP_SUMMARY\"\necho \"Central run URL is not available yet; see $GITHUB_SERVER_URL/HereLiesAz/workflows/actions.\"\n"
