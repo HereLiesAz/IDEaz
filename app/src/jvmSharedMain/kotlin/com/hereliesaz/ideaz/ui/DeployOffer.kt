@@ -22,7 +22,6 @@ import com.hereliesaz.conveyance.ActEmphasis
 import com.hereliesaz.conveyance.ElementId
 import com.hereliesaz.conveyance.SubjectId
 import com.hereliesaz.conveyance.ActState
-import compose.conveyance.ConveyWeight
 import compose.conveyance.foundation.ConveyOffer
 import compose.conveyance.foundation.ConveyOfferPhase
 
