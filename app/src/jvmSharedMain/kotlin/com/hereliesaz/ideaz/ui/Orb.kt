@@ -6,6 +6,7 @@ import androidx.compose.material.icons.filled.AttachFile
 import androidx.compose.material.icons.filled.Autorenew
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Chat
+import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Description
@@ -28,6 +29,7 @@ import compose.conveyance.orb.OrbIcon
 import compose.conveyance.orb.OrbIcons
 import compose.conveyance.orb.orbColors
 import compose.conveyance.orb.OrbShell as ConveyOrbShell
+import compose.conveyance.orb.orbBackdrop
 
 /*
  * The orb itself (drag, fade, placement, the prompt pill, the panel) is convey's: compose.conveyance.orb.
@@ -42,6 +44,10 @@ internal fun orbReservation(orbHidden: Boolean): Dp = compose.conveyance.orb.orb
 
 internal fun panelMaxHeight(areaH: Float, bottomClearancePx: Float, marginPx: Float): Float =
     compose.conveyance.orb.panelMaxHeight(areaH, bottomClearancePx, marginPx)
+
+/** The live preview names the icon the orb wears while it is over the app. */
+internal fun Modifier.ideazOrbBackdrop(state: OrbState): Modifier =
+    orbBackdrop(state, OrbIcon.Vector(Icons.Filled.Code))
 
 private fun OrbEmphasis.toWeight(): ConveyWeight = when (this) {
     OrbEmphasis.Hero -> ConveyWeight.Heroic
@@ -108,5 +114,8 @@ internal fun OrbShell(
         prompt = BUTTONS.getValue(OrbAction.Prompt),
         promptLongPress = BUTTONS.getValue(OrbAction.PromptWithFiles),
         colors = orbColors(hero = railActiveColor()),
+        // The leading pertinent action is the orb's identity; 0.10.1 morphs between its silhouettes.
+        icon = buttons.firstOrNull()?.icon,
+        fillOpacity = 0.88f,
     )
 }
