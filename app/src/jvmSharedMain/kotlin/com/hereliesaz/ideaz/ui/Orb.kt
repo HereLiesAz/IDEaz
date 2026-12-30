@@ -18,6 +18,7 @@ import androidx.compose.material.icons.filled.RocketLaunch
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Store
 import androidx.compose.material.icons.filled.VpnKey
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -48,6 +49,10 @@ internal fun panelMaxHeight(areaH: Float, bottomClearancePx: Float, marginPx: Fl
 /** The live preview names the icon the orb wears while it is over the app. */
 internal fun Modifier.ideazOrbBackdrop(state: OrbState): Modifier =
     orbBackdrop(state, OrbIcon.Vector(Icons.Filled.Code))
+
+/** Deploy is a distinct surface: the orb wears its consequence while crossing this card. */
+internal fun Modifier.ideazDeployBackdrop(state: OrbState): Modifier =
+    orbBackdrop(state, OrbIcon.Vector(Icons.Filled.RocketLaunch))
 
 private fun OrbEmphasis.toWeight(): ConveyWeight = when (this) {
     OrbEmphasis.Hero -> ConveyWeight.Heroic
@@ -115,7 +120,8 @@ internal fun OrbShell(
         promptLongPress = BUTTONS.getValue(OrbAction.PromptWithFiles),
         colors = orbColors(hero = railActiveColor()),
         // The leading pertinent action is the orb's identity; 0.10.1 morphs between its silhouettes.
-        icon = buttons.firstOrNull()?.icon,
+        icon = buttons.firstOrNull()?.takeIf { it.id != OrbAction.Prompt.name }?.icon,
+        face = { ink -> Icon(Icons.Filled.Code, contentDescription = null, tint = ink) },
         fillOpacity = 0.88f,
     )
 }
