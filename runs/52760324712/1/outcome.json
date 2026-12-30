@@ -1,0 +1,24 @@
+{
+  "repository": "HereLiesAz/IDEaz",
+  "repository_id": "1085343418",
+  "workflow_path": ".github/workflows/android-github-release.yml",
+  "execution_repository": "HereLiesAz/workflows",
+  "run_id": "52760324712",
+  "attempt": "1",
+  "created_at": "2026-12-30T13:31:10Z",
+  "conclusion": "failure",
+  "target_sha": "ea61dd0f662fecefd1f47adc26d1083438b764ca",
+  "target_ref": "master",
+  "event": "workflow_dispatch",
+  "archive": {
+    "status": "complete",
+    "bytes": 121427,
+    "parts": [
+      {
+        "name": "logs.zip",
+        "bytes": 121427,
+        "sha": "94924ca1fef50d2459715574b7cd4c9ef5f2913c"
+      }
+    ]
+  }
+}
