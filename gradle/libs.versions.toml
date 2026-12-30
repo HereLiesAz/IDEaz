@@ -4,11 +4,10 @@ composeMultiplatform = "1.13.0"
 cmpLifecycle = "2.11.0"
 cmpNavigation = "2.10.0"
 agp = "9.5.3"
-# convey and Conveyance resolve from JitPack. convey is pinned by commit SHA, not a release tag: da458d4 is the
-# first commit with the orb (compose.conveyance.orb); move to the next release tag that carries it. conveyance
-# is also pinned by commit SHA.
-convey = "0.7.0"
-conveyance = "4a02b42"
+# Both libraries resolve from JitPack. Use their published, immutable release tags so the app consumes
+# the same orb and semantic contracts documented by the upstream release.
+convey = "0.10.1"
+conveyance = "0.7.0"
 coreKtx = "1.20.0"
 googleGenai = "2.6.0"
 kotlinxCoroutinesCore = "1.11.0"
