@@ -173,7 +173,7 @@ private fun MainScreenContent(viewModel: MainViewModel) {
                                     hardReloadTrigger = webHardReloadTrigger,
                                     selectMode = isSelectMode,
                                     onElementContext = { viewModel.handleWebElementContext(it) },
-                                    modifier = Modifier.fillMaxSize()
+                                    modifier = Modifier.fillMaxSize().ideazOrbBackdrop(orbState)
                                 )
                             }
                         } else {
