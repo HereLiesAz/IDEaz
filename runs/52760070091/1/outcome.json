@@ -1,0 +1,24 @@
+{
+  "repository": "HereLiesAz/IDEaz",
+  "repository_id": "1085343418",
+  "workflow_path": ".github/workflows/android-play-release.yml",
+  "execution_repository": "HereLiesAz/workflows",
+  "run_id": "52760070091",
+  "attempt": "1",
+  "created_at": "2026-12-30T13:29:44Z",
+  "conclusion": "cancelled",
+  "target_sha": "a6e17c3e0a8a3d41e0d93e56a117ccd16afe209e",
+  "target_ref": "master",
+  "event": "workflow_dispatch",
+  "archive": {
+    "status": "complete",
+    "bytes": 22,
+    "parts": [
+      {
+        "name": "logs.zip",
+        "bytes": 22,
+        "sha": "15cb0ecb3e219d1701294bfdf0fe3f5cb5d208e7"
+      }
+    ]
+  }
+}
