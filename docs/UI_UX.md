@@ -14,7 +14,7 @@ The earlier overlay-window design (`IdeazOverlayService`, `TYPE_APPLICATION_OVER
 
 ## The Orb
 
-The app pins **convey 0.10.1** and **conveyance-core 0.7.0**, the same pair used by convey 0.10.1 itself. `OrbShell` owns drag, placement, panel, prompt input and motion; IDEaz owns the pertinent-action table. The first pertinent action supplies the orb's center icon, so contextual changes use the library's liquid silhouette morph. The preview registers a Code icon through `Modifier.orbBackdrop`; the orb wears that icon while over the preview. `fillOpacity = 0.88f` thins only the orb's fill, not its rim or action icons. The custom Select icon uses `OrbIcon.Draw`, so both vector and caller-drawn icons participate in the same morph pipeline.
+The app pins **convey 0.10.1** and **conveyance-core 0.7.0**, the same pair used by convey 0.10.1 itself. `OrbShell` owns drag, placement, panel, prompt input and motion; IDEaz owns the pertinent-action table. At rest the orb carries the app's Code identity; contextual actions replace it with their icon, so the library liquid-morphs between them. The preview registers a Code icon through `Modifier.orbBackdrop`, while the Deploy card registers RocketLaunch; the orb wears the icon of the smallest marked surface beneath it. `fillOpacity = 0.88f` thins only the orb's fill, not its rim or action icons. The custom Select icon uses `OrbIcon.Draw`, so both vector and caller-drawn icons participate in the same morph pipeline.
 
 *   **Buttons, Hero first.** Exactly one Heroic button (filled amber) at a time; Primary is a white outline, Secondary a grey outline.
 
