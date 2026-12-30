@@ -7,10 +7,10 @@ import compose.conveyance.foundation.ConveyOfferPhase
  * The seam between the two libraries (see `docs/plans/2026-12-01-ideaz-orb-redesign-spec.md`):
  * an action is declared once, in conveyance, as an `Act`; convey only renders it.
  *
- * `Blocked` renders as [ConveyOfferPhase.Invite]: the phase alone cannot carry a gate.
- * [compose.conveyance.foundation.ConveyOffer] only runs its refuse-and-escort sequence when it is
- * handed a `ConveyGate` of its own, and nothing here translates an `Act`'s conveyance `Gate` into
- * one yet (plan step 3), so a blocked `Act` currently just looks ready.
+ * `Blocked` renders as [ConveyOfferPhase.Invite]: phase and gating are separate concerns. When the
+ * action is rendered with Convey 0.10.1's `ConveyOffer(act = ...)`, the overload reads the core Act's
+ * Gates and automatically refuses/escorts to `Gate.livesAt`; do not replace it with the phase-only
+ * overload, which would lose that semantic contract.
  *
  * `Refused` renders as [ConveyOfferPhase.Failure] for every refusal, including
  * `Refusal.Interrupted` ("stopped part-way through no decision of anyone's");
