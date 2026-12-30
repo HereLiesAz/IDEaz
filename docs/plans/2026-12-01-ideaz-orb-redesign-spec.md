@@ -1,8 +1,6 @@
 # IDEaz orb redesign — conveyance-compliant spec
 
-Status: **proposal, not implemented.** No app code accompanies this file. If this document and
-`2026-05-01-ideaz-revival-design.md` disagree, the design doc wins (`AGENTS.md`, "Authoritative
-Design").
+Status: **implemented, with this file retained as the historical design record.** Current behavior is documented in `docs/UI_UX.md`; source and tests are authoritative. The app now pins convey 0.10.1 and conveyance-core 0.7.0. If this document and `2026-05-01-ideaz-revival-design.md` disagree, the design doc wins (`AGENTS.md`, "Authoritative Design").
 
 ## Thesis
 
@@ -57,12 +55,7 @@ ActEmphasis      -> ConveyWeight            (Heroic->Hero, Primary->Primary, Sec
 Open: `ActEmphasis.Supporting` has no clean convey tier. `ConveyWeight.Ghost` is decorative, so
 mapping to it would mislabel a working Act. Proposed Supporting -> Secondary; unverified.
 
-Toolchain: convey, conveyance and IDEaz were all moved onto Kotlin 2.4.21 and Compose Multiplatform
-1.12 / AGP 9.5.3 in the dependency sweep (IDEaz #975, Conveyance #92, convey #35). That removes the
-earlier "convey is the outlier" blocker. Still unverified: IDEaz linking against convey (nothing
-depends on it yet), and wasmJs/iOS for convey's `graphics-shapes` source set.
-Known defect on convey `main`: the Android target has no `androidResources { enable = true }`, so
-the bundled Azrienoch font may not be packaged on Android.
+Compatibility is now verified at the source level: convey 0.10.1 pins conveyance-core 0.7.0 and both are consumed by IDEaz. The 0.10.1 orb API adds arbitrary vector/drawn icons, liquid morphing between icon silhouettes, registered backdrop icons, and independent fill opacity. IDEaz now uses the first pertinent action as its morphing icon, registers the live preview as a backdrop, and sets fill opacity independently of the rim. Android/desktop/PWA build and device acceptance remain CI/device verification tasks.
 
 ## The orb
 
