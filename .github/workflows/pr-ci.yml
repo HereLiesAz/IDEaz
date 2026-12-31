@@ -49,3 +49,25 @@ jobs:
         uses: HereLiesAz/workflows/.github/actions/ci-report@4ae30430e415ed78fbffbbc0d6724e8d47b8f082 # main
         with:
           summary: ":app:testDebugUnitTest :app:assembleDebug ${{ job.status }}"
+  relay:
+    name: Relay unit tests and typecheck
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: relay/package-lock.json
+      - name: Install dependencies
+        working-directory: relay
+        run: npm ci
+      - name: Verify dependency tree
+        working-directory: relay
+        run: npm ls wrangler miniflare ws
+      - name: Unit tests
+        working-directory: relay
+        run: npm test
+      - name: Typecheck
+        working-directory: relay
+        run: npm run typecheck
