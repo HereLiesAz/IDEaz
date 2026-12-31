@@ -32,4 +32,5 @@
 
 - [x] Trace PR #1018's `checkDebugAarMetadata` failure: all 11 errors require compileSdk 37.1 or 37.2, with Convey 0.10.1 and Conveyance 0.7.0 requiring 37.2.
 - [x] Update the app and dynamic-feature module to compile against API 37.2 without changing targetSdk or minSdk.
-- [ ] Verify PR CI unit tests and debug build.
+- [x] Fix the PR CI compile error: explicitly import Material3's `ExposedDropdownMenu` extension used by `IdeDropdown`.
+- [ ] Re-run PR CI unit tests and debug build after the import fix.
