@@ -1,0 +1,37 @@
+name: Refresh relay package lock
+on:
+  push:
+    branches:
+      - fix/relay-ws-security-update
+    paths:
+      - relay/package.json
+      - .github/workflows/refresh-relay-lock.yml
+permissions:
+  contents: write
+jobs:
+  refresh:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: relay/package-lock.json
+      - name: Resolve patched transitive dependencies
+        working-directory: relay
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Commit lockfile
+        run: |
+          if git diff --quiet -- relay/package-lock.json; then
+            echo "Lockfile already matches package.json"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add relay/package-lock.json
+          git commit -m "chore(deps): refresh relay lockfile"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
