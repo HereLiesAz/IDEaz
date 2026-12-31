@@ -45,7 +45,6 @@ jobs:
 
       - name: Unit tests and debug build
         run: ./gradlew :app:testDebugUnitTest :app:assembleDebug
-
       - if: always()
         uses: HereLiesAz/workflows/.github/actions/ci-report@4ae30430e415ed78fbffbbc0d6724e8d47b8f082 # main
         with:

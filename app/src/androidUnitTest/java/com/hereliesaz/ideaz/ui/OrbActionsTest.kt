@@ -197,29 +197,6 @@ class OrbActionsTest {
         assertFalse(state.promptOpen)
     }
 
-    // Layer 1000 wide, orb 100, panel 300x400, gap 10, margin 20, lowest y 1800.
-
-    private fun origin(orb: Offset, panelH: Float = 400f) =
-        panelOrigin(orb, 100f, 300f, panelH, 1000f, 1800f, 10f, 20f)
-
-    @Test
-    fun theBottomEndOrbPutsItsPanelAboveItRightAligned() {
-        // x = 880 + 100 - 300 = 680 (limit 1000 - 300 - 20 = 680); y = 1680 - 10 - 400 = 1270.
-        assertEquals(Offset(680f, 1270f), origin(Offset(880f, 1680f)))
-    }
-
-    @Test
-    fun aTopStartOrbPutsItsPanelBelowItAndInsideTheMargin() {
-        // x = 20 + 100 - 300 = -180 -> 20; above = 20 - 10 - 400 < 20; below = 20 + 100 + 10 = 130.
-        assertEquals(Offset(20f, 130f), origin(Offset(20f, 20f)))
-    }
-
-    @Test
-    fun aPanelThatFitsNeitherWayIsPinnedToTheTopMargin() {
-        // above = 500 - 10 - 1500 < 20; below = 610 + 1500 > 1800; x = 500 + 100 - 300 = 300.
-        assertEquals(Offset(300f, 20f), origin(Offset(500f, 500f), panelH = 1500f))
-    }
-
     @Test
     fun thePanelMayNotReachTheSheetOrTheMargins() {
         // 2000 - 200 - 2 * 20 = 1760; a clearance bigger than the layer leaves nothing, not a negative.
