@@ -249,7 +249,7 @@ val versionNameOverride = project.findProperty("versionName")?.toString()?.takeI
 
 extensions.configure<com.android.build.api.dsl.ApplicationExtension> {
     namespace = "com.hereliesaz.ideaz"
-    compileSdk = 37
+    compileSdk { version = release(37) { minorApiLevel = 2 } }
 
     // Dynamic feature modules delivered with this base app. :webruntime is
     // install-time + fused, so its assets remain present in a plain assembleRelease
