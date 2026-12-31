@@ -45,6 +45,14 @@ jobs:
 
       - name: Unit tests and debug build
         run: ./gradlew :app:testDebugUnitTest :app:assembleDebug
+      - name: Print UnsupportedClassVersionError details
+        if: failure()
+        run: |
+          for report in app/build/test-results/testDebugUnitTest/*.xml; do
+            [ -f "$report" ] || continue
+            grep -n -B 4 -A 28 'UnsupportedClassVersionError' "$report" || true
+          done
+
 
       - if: always()
         uses: HereLiesAz/workflows/.github/actions/ci-report@4ae30430e415ed78fbffbbc0d6724e8d47b8f082 # main
