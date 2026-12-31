@@ -1,6 +1,7 @@
 package com.hereliesaz.ideaz.ui
 
 import androidx.compose.ui.geometry.Offset
+import compose.conveyance.orb.OrbIcon
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -23,6 +24,13 @@ class OrbActionsTest {
         hasPreview, previewShown, selecting, promptOpen,
         placesOpen, reviewPending, canReject, elementSelected, missingKey,
     )
+
+
+    @Test
+    fun appIdentityIsTheDefaultAndContextualActionsSupplyMorphIcons() {
+        assertEquals(null, orbCenterIcon(listOf(OrbAction.Prompt)))
+        assertTrue(orbCenterIcon(listOf(OrbAction.Select)) is OrbIcon.Draw)
+    }
 
     @Test
     fun atRestOnThePreviewTheOrbOffersPromptSelectReload() {

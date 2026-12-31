@@ -173,7 +173,7 @@ private fun MainScreenContent(viewModel: MainViewModel) {
                                     hardReloadTrigger = webHardReloadTrigger,
                                     selectMode = isSelectMode,
                                     onElementContext = { viewModel.handleWebElementContext(it) },
-                                    modifier = Modifier.fillMaxSize()
+                                    modifier = Modifier.fillMaxSize().ideazOrbBackdrop(orbState)
                                 )
                             }
                         } else {
@@ -255,7 +255,8 @@ private fun MainScreenContent(viewModel: MainViewModel) {
                         modifier = Modifier
                             .align(Alignment.BottomEnd)
                             // Above the orb's home corner (unless the orb is hidden), so the orb does not cover the buttons.
-                            .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp + orbReservation(orbHidden = sheetDetent == IdeSheetDetent.FULL || orbOffer.isEmpty()) + sheetClearance(sheetDetent, screenHeight) + bottomInset),
+                            .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp + orbReservation(orbHidden = sheetDetent == IdeSheetDetent.FULL || orbOffer.isEmpty()) + sheetClearance(sheetDetent, screenHeight) + bottomInset)
+                            .ideazDeployBackdrop(orbState),
                     )
                 }
             }

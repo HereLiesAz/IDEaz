@@ -15,3 +15,14 @@
 - [ ] Browser limits: AI hosts without CORS and git smart-HTTP need a relay; no secure key store.
 
 ## Review
+
+
+## Library upgrade and orb integration (2026-12-30)
+
+- [x] Pin `convey` 0.10.1 and `conveyance-core` 0.7.0 in the version catalog.
+- [x] Verify the exact pair against the upstream `convey` 0.10.1 source catalog, which itself pins `conveyance-core` 0.7.0.
+- [x] Give the orb a Code identity at rest and contextual action icons that use the 0.10.1 liquid morph pipeline.
+- [x] Register preview and Deploy-card backdrop icons; tune fill opacity independently of the rim.
+- [x] Declare Deploy as a network-crossing `Act` and render it with `ConveyOffer(act = ...)` so core Gate semantics remain available.
+- [x] Test contextual custom-icon selection and core Gate-to-Convey resolver identity/condition mapping.
+- [ ] Complete CI build/unit tests and verify desktop, Android, and PWA targets; no local target build or device acceptance has been run in this session.

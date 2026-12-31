@@ -12,12 +12,16 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.hereliesaz.conveyance.Act
+import com.hereliesaz.conveyance.ActEmphasis
+import com.hereliesaz.conveyance.ElementId
+import com.hereliesaz.conveyance.SubjectId
 import com.hereliesaz.conveyance.ActState
-import compose.conveyance.ConveyWeight
 import compose.conveyance.foundation.ConveyOffer
 import compose.conveyance.foundation.ConveyOfferPhase
 
@@ -63,6 +67,16 @@ fun DeployOffer(
     if (ui == DeployUi.Hidden) return
 
     val press = ui.pressAction()
+    // Deploy is a network-crossing send. The same Act supplies its declared emphasis and consequence
+    // to Convey 0.10.1; the UI phase remains owned by DeployUi.
+    val deployAct = remember {
+        Act.send(
+            id = "project.deploy",
+            subject = SubjectId("open-project"),
+            to = ElementId("published-site"),
+            emphasis = ActEmphasis.Primary,
+        )
+    }
     val note = when (ui) {
         DeployUi.Hidden -> null
         DeployUi.Disclosure -> DEPLOY_DISCLOSURE
@@ -94,16 +108,16 @@ fun DeployOffer(
             if (url != null) IdeButton(onClick = { onOpen(url) }, text = "Open", shape = IdeButtonShape.NONE)
             if (ui !is DeployUi.Working) IdeButton(onClick = onDismiss, text = "Dismiss", shape = IdeButtonShape.NONE)
             ConveyOffer(
+                act = deployAct,
                 purpose = "Deploy the open project: push it and publish the built site",
                 phase = ui.toActState().toOfferPhase(),
-                onInvoke = {
+                onInvoke = { _ ->
                     when (press) {
                         DeployPress.Confirm -> onConfirm()
                         DeployPress.Retry -> onRetry()
                         DeployPress.Close -> onDismiss()
                     }
                 },
-                weight = ConveyWeight.Primary,
             ) { phase ->
                 Text(
                     when (phase) {

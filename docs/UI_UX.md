@@ -14,6 +14,8 @@ The earlier overlay-window design (`IdeazOverlayService`, `TYPE_APPLICATION_OVER
 
 ## The Orb
 
+The app pins **convey 0.10.1** and **conveyance-core 0.7.0**, the same pair used by convey 0.10.1 itself. `OrbShell` owns drag, placement, panel, prompt input and motion; IDEaz owns the pertinent-action table. At rest the orb carries the app's Code identity; contextual actions replace it with their icon, so the library liquid-morphs between them. The preview registers a Code icon through `Modifier.orbBackdrop`, while the Deploy card registers RocketLaunch; the orb wears the icon of the smallest marked surface beneath it. `fillOpacity = 0.88f` thins only the orb's fill, not its rim or action icons. The custom Select icon uses `OrbIcon.Draw`, so both vector and caller-drawn icons participate in the same morph pipeline.
+
 *   **Buttons, Hero first.** Exactly one Heroic button (filled amber) at a time; Primary is a white outline, Secondary a grey outline.
 
 | Context | Buttons |
@@ -30,7 +32,7 @@ The earlier overlay-window design (`IdeazOverlayService`, `TYPE_APPLICATION_OVER
 *   **Prompt**: tapping the orb expands it leftward into a chat input; the other buttons stack above it. The buttons have no panel behind them. Every action is an icon, described but not labelled (Select is a dotted square, Places three bars). **Select**: a finger drag over the preview draws a rectangle and selects the element at its centre (the web bridge answers a point, not a rectangle); a tap selects the element under it. **Reload**: tap reloads, long-press hard-reloads.
 *   **Fade.** While the panel is closed, a touch on the app beneath (`MainScreen`'s content layer watches without consuming) fades the orb to `ORB_FADED_ALPHA` and it ignores single taps; a double tap opens it (as a tap would) and a drag makes it solid again (`OrbState.faded`, `doubleTapOpens`). The double-tap listener exists only while faded, so a solid orb's taps never wait out a double-tap window. Not verified on a device: whether the touch watcher sees a WebView's touches.
 *   **Placement.** The orb stays where it is dropped, clamped above the sheet and the keyboard; it returns home after a Select. It is hidden at the sheet's FULL detent.
-*   **Not built:** "Build failed" and "Build current and unshipped" rows (no such build state exists), Prompt attachments in the orb (the rail's Prompt popup keeps them), convey rendering and `ConveyGrammar` motion for the orb. Not verified on a device: drag-vs-tap feel, panel placement, keyboard behaviour.
+*   **Not built:** "Build failed" and "Build current and unshipped" rows (no such build state exists); Prompt attachments in the orb (the Prompt popup keeps them). Not verified on a device: drag-vs-tap feel, panel placement, keyboard behaviour, and the backdrop/morph transition under real preview content.
 
 ## Key Interface Elements
 
