@@ -37,3 +37,11 @@
 - [x] Trace 23 JGit-related unit-test failures to JGit 8.0.0 bytecode (class-file version 69 / Java 25) on the required JDK 21 runner; pin the latest Java-21-compatible JGit 7.8.1 release.
 - [x] Verify PR CI unit tests and debug build on JDK 21 after pinning JGit 7.8.1; all jobs passed.
 - [ ] Complete the final clean PR CI run after removing the temporary diagnostic step.
+
+
+## Relay dependency security (2026-12-31)
+
+- [x] Upgrade Wrangler to 4.177.0 so its Miniflare dependency graph no longer pins the old WebSocket client.
+- [x] Pin transitive `ws` to patched 8.23.4 and regenerate `relay/package-lock.json` on GitHub Actions.
+- [x] Add Node 22 relay CI coverage for `npm ci`, `npm test`, and `npm run typecheck`.
+- [ ] Verify the relay PR CI run before merging.
