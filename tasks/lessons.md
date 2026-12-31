@@ -7,3 +7,5 @@
 - 2026-12-31: When a UI implementation moves into a shared library, remove app tests that call private implementation helpers no longer exported by the library. Keep tests for the app's own policy and for public library contracts; geometry internals belong in the library's tests.
 
 - 2026-12-31: JGit 8.0.0 raises its minimum runtime to Java 25. Keep JDK 21 workflows on JGit 7.8.1 or another verified Java-21-compatible release; a newer JGit major can break runtime tests even when project toolchains and CI are correctly set to 21.
+
+- 2026-12-31: Wrangler pins Miniflare's transitive `ws` version. When Dependabot cannot patch `ws` independently, upgrade Wrangler and use a same-major `ws` override only after regenerating the lockfile and running the Worker tests/typecheck on a supported Node runtime.
