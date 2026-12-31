@@ -3,7 +3,6 @@ package com.hereliesaz.ideaz.ui
 import com.hereliesaz.conveyance.ActState
 import com.hereliesaz.conveyance.ElementId
 import com.hereliesaz.conveyance.Gate
-import com.hereliesaz.conveyance.ElementId
 import compose.conveyance.toConveyGate
 import com.hereliesaz.conveyance.Refusal
 import compose.conveyance.foundation.ConveyOfferPhase
@@ -27,9 +26,9 @@ class ConveyAdapterTest {
     @Test
     fun coreGateRetainsItsResolverIdentityAndLiveConditionInConvey() {
         var ready = false
-        val gate = Gate("composer.ready", ElementId("provider.composer")) { ready }
+        val gate = Gate("composer.ready", ElementId("provider.page")) { ready }
         val conveyed = gate.toConveyGate()
-        assertEquals("provider.composer", conveyed.identity)
+        assertEquals("provider.page", conveyed.identity)
         assertEquals(false, conveyed.isSatisfied())
         ready = true
         assertEquals(true, conveyed.isSatisfied())
