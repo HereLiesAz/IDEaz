@@ -92,6 +92,9 @@ private val BUTTONS: Map<OrbAction, OrbButton> = run {
     built
 }
 
+internal fun orbCenterIcon(actions: List<OrbAction>): OrbIcon? =
+    actions.firstOrNull()?.takeIf { it != OrbAction.Prompt }?.let { BUTTONS.getValue(it).icon }
+
 /**
  * IDEaz's orb: [actions] (from [orbActions], hero first) drawn by convey's orb in IDEaz's palette.
  * Same contract as before the lift: a tap with Prompt on offer goes straight to typing, and a long
@@ -120,7 +123,7 @@ internal fun OrbShell(
         promptLongPress = BUTTONS.getValue(OrbAction.PromptWithFiles),
         colors = orbColors(hero = railActiveColor()),
         // The leading pertinent action is the orb's identity; 0.10.1 morphs between its silhouettes.
-        icon = buttons.firstOrNull()?.takeIf { it.id != OrbAction.Prompt.name }?.icon,
+        icon = orbCenterIcon(actions),
         face = { ink -> Icon(Icons.Filled.Code, contentDescription = null, tint = ink) },
         fillOpacity = 0.88f,
     )
