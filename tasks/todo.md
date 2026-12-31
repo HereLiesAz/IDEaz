@@ -35,4 +35,5 @@
 - [x] Fix the PR CI compile error: explicitly import Material3's `ExposedDropdownMenu` extension used by `IdeDropdown`.
 - [x] Remove stale panel-origin assertions from `OrbActionsTest`: panel placement is now owned by Conveyance 0.7.0, so those tests called a removed app-level helper; retain the public `panelMaxHeight` contract test.
 - [x] Trace 23 JGit-related unit-test failures to JGit 8.0.0 bytecode (class-file version 69 / Java 25) on the required JDK 21 runner; pin the latest Java-21-compatible JGit 7.8.1 release.
-- [ ] Re-run PR CI unit tests and debug build after the compile/import/test fixes.
+- [x] Verify PR CI unit tests and debug build on JDK 21 after pinning JGit 7.8.1; all jobs passed.
+- [ ] Complete the final clean PR CI run after removing the temporary diagnostic step.
