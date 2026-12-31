@@ -51,6 +51,7 @@ jobs:
           for report in app/build/test-results/testDebugUnitTest/*.xml; do
             [ -f "$report" ] || continue
             grep -n -B 4 -A 28 'UnsupportedClassVersionError' "$report" || true
+          ./gradlew :app:dependencyInsight --dependency org.eclipse.jgit --configuration debugUnitTestRuntimeClasspath --no-daemon --console=plain || true
           done
 
 
