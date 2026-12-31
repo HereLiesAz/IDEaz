@@ -1,3 +1,5 @@
 # Lessons
 
 - 2026-12-31: Pin Android `compileSdk` to the minimum API level required by the highest AAR metadata in the resolved graph. For API 37 minor releases, `compileSdk = 37` means 37.0; use the AGP `release(37) { minorApiLevel = 2 }` DSL for 37.2. Keep `targetSdk` and `minSdk` unchanged unless runtime behavior or device support is intentionally changing.
+
+- 2026-12-31: After a dependency-metadata fix makes Gradle reach Kotlin compilation, inspect the first compiler diagnostic instead of treating the build as verified. Compose Material3 scope extensions such as `ExposedDropdownMenu` still need their explicit package import.
