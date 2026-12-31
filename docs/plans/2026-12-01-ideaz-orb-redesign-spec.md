@@ -1,6 +1,6 @@
 # IDEaz orb redesign — conveyance-compliant spec
 
-Status: **implemented, with this file retained as the historical design record.** Current behavior is documented in `docs/UI_UX.md`; source and tests are authoritative. The app now pins convey 0.10.1 and conveyance-core 0.7.0. If this document and `2026-05-01-ideaz-revival-design.md` disagree, the design doc wins (`AGENTS.md`, "Authoritative Design").
+Status: **orb shell implemented; this file remains a historical design record, not a claim that every proposal below shipped.** Current behavior and deferred items are documented in `docs/UI_UX.md`; source and tests are authoritative. The app now pins convey 0.10.1 and conveyance-core 0.7.0. If this document and `2026-05-01-ideaz-revival-design.md` disagree, the design doc wins (`AGENTS.md`, "Authoritative Design").
 
 ## Thesis
 
