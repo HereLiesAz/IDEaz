@@ -45,3 +45,18 @@
 - [x] Pin transitive `ws` to patched 8.23.4 and regenerate `relay/package-lock.json` on GitHub Actions.
 - [x] Add Node 22 relay CI coverage for `npm ci`, `npm test`, and `npm run typecheck`.
 - [ ] Verify the relay PR CI run before merging.
+
+## Blood as a project language (proposed, awaiting approval)
+
+Facts: TUR ships `blood` 0.0.30, aarch64 only (needs clang, lld). Upstream is pre-alpha.
+Aive `main` (a61c51bd) bundles a Blood agent guide and its own proot/Termux runtime;
+no command bridge for other apps is pushed yet.
+
+- [ ] Agree the bridge contract with Aive: run(argv, cwd) -> streamed output, exit code, cancel; how project files are shared.
+- [ ] `TermuxBridge` interface (jvmShared) with a fake and tests; Aive implementation once published.
+- [ ] Setup check: `pkg install tur-repo`, `pkg install blood`; refuse non-arm64.
+- [ ] Blood project type: detection, template (`blood new`), editor support.
+- [ ] `blood check` / `test` / `run` actions; diagnostics to the console and the AI loop, gated by edit review.
+- [ ] Wasm preview in `WebProjectHost`, if `docs/targets.md` upstream allows it.
+- [ ] GitHub build only; keep out of the `play` flavour.
+- [ ] Amend the design doc: on-device execution is currently excluded there.
