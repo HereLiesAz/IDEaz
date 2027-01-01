@@ -55,7 +55,8 @@ no command bridge for other apps is pushed yet.
 - [ ] Agree the bridge contract with Aive: run(argv, cwd) -> streamed output, exit code, cancel; how project files are shared.
 - [x] `CommandBridge` interface and `BloodToolchain` (`blood/`), tested with a fake.
 - [x] Open Blood projects (`package.blood`) without scaffolding the web starter over them.
-- [ ] Aive implementation of `CommandBridge`, once published.
+- [x] `TermuxBridge`: IDEaz's own `CommandBridge` (replaces waiting on Aive), with a Termux tab (GitHub builds only).
+- [ ] Try it on a device.
 - [ ] AI `blood` tool and console actions, once a bridge exists.
 - [x] Setup check: `pkg install tur-repo`, `pkg install blood`; refuse non-arm64.
 - [x] Blood template (mirrors `blood new`).

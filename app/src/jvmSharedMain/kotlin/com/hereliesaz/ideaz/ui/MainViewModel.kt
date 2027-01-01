@@ -584,6 +584,16 @@ class MainViewModel(
     val isContextualChatVisible = selectionDelegate.isContextualChatVisible
     val selectionMark = selectionDelegate.mark
 
+    /** Null where there is no bridge, which hides the Termux tab. */
+    val termux = platform.commandBridge?.let { com.hereliesaz.ideaz.blood.TermuxConsole(it, viewModelScope) }
+
+    /** Runs [line] against the open project's copy in Termux, or feeds it to what is running. */
+    fun submitToTermux(line: String) {
+        // A blank name resolves to the projects root, which is all of IDEaz's private storage.
+        val dir = settingsViewModel.getAppName()?.takeIf { it.isNotBlank() }?.let { settingsViewModel.getProjectPath(it).absolutePath }
+        termux?.submit(line, dir.orEmpty())
+    }
+
     // Track the last user prompt to restore context after an app restart
     private var lastPrompt: String? = null
 

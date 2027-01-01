@@ -17,24 +17,24 @@ class BloodToolchain(private val bridge: CommandBridge) {
      * Installs `blood` if it is missing. Returns the first failing step's result,
      * or a successful one when `blood` is ready.
      */
-    suspend fun ensureInstalled(workingDir: String): CommandResult {
-        val arch = bridge.run(listOf("uname", "-m"), workingDir)
+    suspend fun ensureInstalled(workingDir: String, onText: (String) -> Unit = {}): CommandResult {
+        val arch = bridge.run(listOf("uname", "-m"), workingDir, onText, null)
         if (!arch.succeeded) return arch
         if (arch.output.trim() != SUPPORTED_ARCH) {
             return CommandResult(1, "Blood needs $SUPPORTED_ARCH; this device is ${arch.output.trim()}.")
         }
-        val present = bridge.run(listOf("blood", "--version"), workingDir)
+        val present = bridge.run(listOf("blood", "--version"), workingDir, onText, null)
         if (present.succeeded) return present
         var last = present
         for (step in INSTALL_STEPS) {
-            last = bridge.run(step, workingDir)
+            last = bridge.run(step, workingDir, onText, null)
             if (!last.succeeded) break
         }
         return last
     }
 
-    suspend fun run(action: BloodAction, projectDir: File): CommandResult =
-        bridge.run(listOf("blood", action.verb), projectDir.absolutePath)
+    suspend fun run(action: BloodAction, projectDir: File, onText: (String) -> Unit = {}): CommandResult =
+        bridge.run(listOf("blood", action.verb), projectDir.absolutePath, onText, null)
 
     private companion object {
         const val SUPPORTED_ARCH = "aarch64"

@@ -16,7 +16,7 @@ class BloodToolchainTest {
     private val calls = mutableListOf<List<String>>()
 
     private fun toolchain(reply: (List<String>) -> CommandResult) =
-        BloodToolchain { argv, _ -> calls += argv; reply(argv) }
+        BloodToolchain { argv, _, _, _ -> calls += argv; reply(argv) }
 
     private val ok = CommandResult(0, "")
 
@@ -47,7 +47,7 @@ class BloodToolchainTest {
 
     @Test fun actionRunsInTheProject() = runBlocking {
         var dir = ""
-        BloodToolchain { argv, cwd -> calls += argv; dir = cwd; ok }.run(BloodAction.TEST, tmp.root)
+        BloodToolchain { argv, cwd, _, _ -> calls += argv; dir = cwd; ok }.run(BloodAction.TEST, tmp.root)
         assertEquals(listOf("blood", "test"), calls.single())
         assertEquals(tmp.root.absolutePath, dir)
     }
