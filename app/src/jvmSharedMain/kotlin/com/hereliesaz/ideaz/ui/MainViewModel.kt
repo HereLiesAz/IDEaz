@@ -671,6 +671,7 @@ class MainViewModel(
             logHandler.onBuildLog(
                 "[IDE] $appName has no index.html, so there is nothing to preview.\n"
             )
+            clearPreview()
             return
         }
         stateDelegate.setCurrentWebProjectDir(projectDir)
@@ -681,6 +682,15 @@ class MainViewModel(
         // index.html" diagnostic despite the gate having just admitted it.
         stateDelegate.setCurrentWebUrl(WebProjectUrlUtils.localProjectUrl(entryPoint))
         stateDelegate.setTargetAppVisible(true)
+    }
+
+    /** Unmounts whatever the preview holds, so it never shows under another project's name. */
+    private fun clearPreview() {
+        fileObserver?.close()
+        fileObserver = null
+        stateDelegate.setCurrentWebUrl(null)
+        stateDelegate.setCurrentWebProjectDir(null)
+        stateDelegate.setTargetAppVisible(false)
     }
 
     // GIT Operations
@@ -726,6 +736,11 @@ class MainViewModel(
                 if (appName.isNullOrBlank()) {
                     logHandler.onBuildLog("Deploy failed: no project is open.")
                     postDeployFailed("Deploy failed: no project is open.", Refusal.Invalid)
+                    return@launch
+                }
+                if (ProjectAnalyzer.isBloodOnly(settingsViewModel.getProjectPath(appName))) {
+                    logHandler.onBuildLog("Deploy failed: Blood projects cannot be deployed yet.")
+                    postDeployFailed("Deploy failed: Blood projects cannot be deployed yet.", Refusal.Invalid)
                     return@launch
                 }
                 // Publishing is the one step that needs an account, so it is the
@@ -1095,12 +1110,12 @@ class MainViewModel(
             // refuse anything outside `ProjectType.selectable` - a list with one
             // entry on it.
             val projectDir = settingsViewModel.getProjectPath(name)
-            val previewable = withContext(Dispatchers.IO) { ProjectAnalyzer.isPreviewable(projectDir) }
-            if (!previewable) {
+            val openable = withContext(Dispatchers.IO) { ProjectAnalyzer.isOpenable(projectDir) }
+            if (!openable) {
                 stateDelegate.setCurrentWebUrl(null)
                 stateDelegate.setTargetAppVisible(false)
                 logHandler.onOverlayLog(
-                    "$name has no index.html or package.json, so there is nothing to preview. " +
+                    "$name has no index.html, package.json or package.blood, so IDEaz cannot open it. " +
                         "The project was not modified."
                 )
                 onSuccess()
@@ -1191,11 +1206,11 @@ class MainViewModel(
                 // folder IDEaz cannot preview used to fully initialize it anyway -
                 // pushing CI workflows and injecting crash-reporting code for a
                 // project type this app no longer edits.
-                if (!com.hereliesaz.ideaz.utils.ProjectAnalyzer.isPreviewable(destDir)) {
+                if (!com.hereliesaz.ideaz.utils.ProjectAnalyzer.isOpenable(destDir)) {
                     destDir.deleteRecursively()
                     partialDir = null
-                    val message = "$projectName has no index.html or package.json, so IDEaz " +
-                        "cannot preview it. The imported folder was not kept."
+                    val message = "$projectName has no index.html, package.json or package.blood, so IDEaz " +
+                        "cannot open it. The imported folder was not kept."
                     logHandler.onOverlayLog(message)
                     // The log line alone previously landed only in the AI Log
                     // tab of a collapsed bottom sheet - from the user's seat,
@@ -1369,8 +1384,13 @@ class MainViewModel(
                 // in Phase 2" - for a web project that was simply missing its
                 // entry file. Surface the real problem and stay put.
                 logHandler.onOverlayLog(
-                    "Can't launch: this project has no index.html. Add one to preview it."
+                    if (ProjectAnalyzer.isBloodProject(projectDir)) {
+                        "Blood project: there is no preview for it yet."
+                    } else {
+                        "Can't launch: this project has no index.html. Add one to preview it."
+                    }
                 )
+                clearPreview()
                 return
             }
             stateDelegate.setCurrentWebProjectDir(projectDir)

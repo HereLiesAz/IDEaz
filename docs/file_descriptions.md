@@ -212,6 +212,7 @@ JVM targets depend on.
     The Aive) and asks `AiPlatform` for the rest: Android adds google-genai Gemini,
     the installed-Gemini bridge, Binder Aive and Google AI Mode; desktop sends Gemini
     to Google's OpenAI-compatible endpoint and The Aive over the relay only.
+*   `blood/` — `CommandBridge` (agent command seam; no implementation yet) and `BloodToolchain` (install and `blood` verbs).
 *   `ai/aive/` — `AiveTransport`, `AiveTransportSelector`, the relay client/codec,
     protocol and `AiveAdapter` (the Binder client stays in androidMain).
 *   `azphalt/AzphaltStore.kt` — process-wide installed-LLM, installed-model (when given a models directory) and pin stores over the
