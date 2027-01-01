@@ -218,4 +218,22 @@ class OrbActionsTest {
         assertTrue(dash < 1f)
         assertEquals(16f, gap, 0f)
     }
+
+    @Test fun heldMarkStaysTouchSizedUntilALongPressThenGrows() {
+        assertEquals(24f, com.hereliesaz.ideaz.ui.markRadiusDp(100, 500), 0f)
+        assertEquals(24f, com.hereliesaz.ideaz.ui.markRadiusDp(500, 500), 0f)
+        assertEquals(144f, com.hereliesaz.ideaz.ui.markRadiusDp(1500, 500), 0.01f)
+    }
+
+    @Test fun onlyAHeldCircleIsDescribedToTheModelAndItClearsWithThePanel() {
+        val delegate = com.hereliesaz.ideaz.ui.delegates.SelectionDelegate {}
+        delegate.setMark(com.hereliesaz.ideaz.ui.delegates.SelectionMark(1f, 1f, 60f, 24f, held = false))
+        delegate.onWebElementContext("{}")
+        assertEquals("{}", delegate.pendingContextInfo)
+        delegate.setMark(com.hereliesaz.ideaz.ui.delegates.SelectionMark(1f, 1f, 250f, 100f, held = true))
+        delegate.onWebElementContext("{}")
+        assertTrue(delegate.pendingContextInfo!!.contains("radius 100 CSS px"))
+        delegate.dismissContextualChat()
+        assertEquals(null, delegate.mark.value)
+    }
 }

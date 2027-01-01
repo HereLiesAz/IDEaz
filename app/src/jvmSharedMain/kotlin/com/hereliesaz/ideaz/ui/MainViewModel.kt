@@ -582,6 +582,7 @@ class MainViewModel(
 
     val isSelectMode = selectionDelegate.isSelectMode
     val isContextualChatVisible = selectionDelegate.isContextualChatVisible
+    val selectionMark = selectionDelegate.mark
 
     // Track the last user prompt to restore context after an app restart
     private var lastPrompt: String? = null
