@@ -989,6 +989,7 @@ class MainViewModel(
         githubUser: String = "",
         branchName: String = "",
         initialPrompt: String? = null,
+        blood: Boolean = false,
         onSuccess: () -> Unit,
     ) {
         val nameError = com.hereliesaz.ideaz.utils.ProjectNames.validate(appName)
@@ -1005,7 +1006,7 @@ class MainViewModel(
         // (or "main"), regardless of what the form actually showed.
         val owner = githubUser.takeIf { it.isNotBlank() } ?: settingsViewModel.getGithubUser().orEmpty()
         val branch = branchName.takeIf { it.isNotBlank() } ?: "main"
-        saveAndInitialize(appName, owner, branch, initialPrompt)
+        saveAndInitialize(appName, owner, branch, initialPrompt, blood)
         onSuccess()
     }
 
@@ -1024,7 +1025,7 @@ class MainViewModel(
      * Saves configuration and opens the preview.
      * Common exit path for Setup/Clone/Load flows.
      */
-    fun saveAndInitialize(appName: String, user: String, branch: String, initialPrompt: String? = null) {
+    fun saveAndInitialize(appName: String, user: String, branch: String, initialPrompt: String? = null, blood: Boolean = false) {
         // Projects made before names were validated may contain spaces; keep them openable as
         // long as the name is a plain existing directory name (never a path).
         val legacyExisting = com.hereliesaz.ideaz.utils.ProjectNames.safeFileName(appName) != null &&
@@ -1045,6 +1046,10 @@ class MainViewModel(
             val projectDir = platform.dirs.projectsDir.resolve(appName)
             withContext(Dispatchers.IO) {
                 projectDir.mkdirs()
+                // Before ensureTemplate, which adds the web starter only to a directory it cannot open.
+                if (blood && !com.hereliesaz.ideaz.blood.BloodTemplate.write(projectDir, appName)) {
+                    logHandler.onOverlayLog("$appName already has files; opened it without the Blood template.")
+                }
                 com.hereliesaz.ideaz.utils.TemplateManager.ensureTemplate(platform.assets, projectDir)
 
                 // "Every project is a git repository and git is the source of

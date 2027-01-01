@@ -58,7 +58,8 @@ no command bridge for other apps is pushed yet.
 - [ ] Aive implementation of `CommandBridge`, once published.
 - [ ] AI `blood` tool and console actions, once a bridge exists.
 - [x] Setup check: `pkg install tur-repo`, `pkg install blood`; refuse non-arm64.
-- [ ] Blood template (`blood new`) and editor highlighting.
+- [x] Blood template (mirrors `blood new`).
+- [ ] Editor highlighting: Blood grammar added; the editor loads no TextMate theme, so nothing is coloured yet.
 - [ ] `blood check` / `test` / `run` actions; diagnostics to the console and the AI loop, gated by edit review.
 - [ ] Wasm preview in `WebProjectHost`, if `docs/targets.md` upstream allows it.
 - [ ] GitHub build only; keep out of the `play` flavour.

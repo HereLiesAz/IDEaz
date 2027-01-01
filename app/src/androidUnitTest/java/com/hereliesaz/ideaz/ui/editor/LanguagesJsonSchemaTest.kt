@@ -40,7 +40,7 @@ class LanguagesJsonSchemaTest {
         FileProviderRegistry.getInstance().addFileProvider(resolver)
         try {
             val defs = LanguageDefinitionReader.read("languages.json")
-            assertEquals(3, defs.size)
+            assertEquals(4, defs.size)
             val byScope = defs.associateBy { it.scopeName }
             assertEquals("html", byScope.getValue("text.html.basic").name)
             assertEquals("javascript", byScope.getValue("source.js").name)

@@ -34,6 +34,7 @@ object EditorSetup {
             "html" -> "text.html.basic"
             "js" -> "source.js"
             "css" -> "source.css"
+            "blood" -> "source.blood"
             else -> "text.html.basic"
         }
         return TextMateLanguage.create(scopeName, true)

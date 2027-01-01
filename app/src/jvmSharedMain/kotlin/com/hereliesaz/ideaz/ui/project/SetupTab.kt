@@ -43,6 +43,7 @@ fun ProjectSetupTab(
     var branchName by remember { mutableStateOf("main") }
     var repoDescription by remember { mutableStateOf("Created with IDEaz") }
     var initialPrompt by remember { mutableStateOf("") }
+    var isBlood by remember { mutableStateOf(false) }
 
     LaunchedEffect(currentAppNameState, isCreateMode) {
         if (!isCreateMode) {
@@ -107,6 +108,10 @@ fun ProjectSetupTab(
 
             // --- CREATE MODE SPECIFIC FIELDS ---
             if (isCreateMode) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(checked = isBlood, onCheckedChange = { isBlood = it })
+                    Text("Blood project (instead of a web app)", color = MaterialTheme.colorScheme.onBackground)
+                }
                 Spacer(Modifier.height(8.dp))
                 IdeTextBox(
                     value = repoDescription,
@@ -151,7 +156,8 @@ fun ProjectSetupTab(
                                 appName, repoDescription,
                                 githubUser = githubUser,
                                 branchName = branchName,
-                                initialPrompt = initialPrompt.takeIf { it.isNotBlank() }
+                                initialPrompt = initialPrompt.takeIf { it.isNotBlank() },
+                                blood = isBlood,
                             ) {
                                 onCreateModeChanged(false)
                             }

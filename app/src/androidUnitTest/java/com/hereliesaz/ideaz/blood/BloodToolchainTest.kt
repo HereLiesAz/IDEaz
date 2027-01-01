@@ -65,4 +65,24 @@ class BloodToolchainTest {
         tmp.newFile("index.html")
         assertFalse(ProjectAnalyzer.isBloodOnly(tmp.root))
     }
+
+    @Test fun templateIsAnOpenableBloodProject() {
+        assertTrue(BloodTemplate.write(tmp.root, "My-App"))
+        assertTrue(ProjectAnalyzer.isBloodOnly(tmp.root))
+        assertTrue(tmp.root.resolve("package.blood").readText().contains("entry: \"my_app.main\""))
+    }
+
+    @Test fun templateLeavesAnExistingProjectAlone() {
+        tmp.newFile("index.html")
+        assertFalse(BloodTemplate.write(tmp.root, "web"))
+        assertEquals(listOf("index.html"), tmp.root.list()!!.toList())
+    }
+
+    @Test fun packageNamesAreMadeValid() {
+        assertEquals("app_2048", BloodTemplate.packageName("2048"))
+        assertEquals("app_std", BloodTemplate.packageName("std"))
+        assertEquals("app_copy", BloodTemplate.packageName("copy"))
+        assertEquals("app__x", BloodTemplate.packageName("_x"))
+        assertEquals("a_b_c", BloodTemplate.packageName("a.b c"))
+    }
 }
