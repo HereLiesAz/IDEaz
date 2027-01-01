@@ -212,4 +212,10 @@ class OrbActionsTest {
             assertFalse(OrbAction.Deploy in orbActions(c) && !c.placesOpen)
         }
     }
+
+    @Test fun selectionOutlineDotsRepeatWithOneDotOfDaylight() {
+        val (dash, gap) = com.hereliesaz.ideaz.ui.dottedIntervals(8f)
+        assertTrue(dash < 1f)
+        assertEquals(16f, gap, 0f)
+    }
 }
