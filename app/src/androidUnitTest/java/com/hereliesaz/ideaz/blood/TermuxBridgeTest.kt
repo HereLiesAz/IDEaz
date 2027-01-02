@@ -64,6 +64,39 @@ class TermuxBridgeTest {
         assertEquals("made.txt\nnew.txt\n", result.output)
     }
 
+    @Test fun distComesBackThroughSharedStorage() {
+        val home = tmp.newFolder("storage-home")
+        val shared = home.resolve("storage/shared").apply { mkdirs() }
+        val returns = object : ReturnFolder {
+            override fun sharedPath() = "Documents/IDEaz"
+            override fun collect(name: String, into: java.io.File): Boolean {
+                val source = shared.resolve("Documents/IDEaz/$name")
+                return source.isDirectory && source.copyRecursively(into, overwrite = true)
+            }
+        }
+        val returning = TermuxBridge({ script, args ->
+            ProcessBuilder(listOf("bash", "-c", script, "ideaz-bridge") + args)
+                .apply { environment()["HOME"] = home.absolutePath }
+                .start()
+        }, returns, handsBack = { true })
+        val project = tmp.newFolder("web")
+        project.resolve("package.blood").writeText("x")
+        val result = runBlocking {
+            withTimeout(20_000) {
+                returning.run(listOf("bash", "-c", "mkdir dist; echo page > dist/index.html"), project.absolutePath, {}, null)
+            }
+        }
+        assertEquals(0, result.exitCode)
+        assertEquals("page\n", project.resolve("dist/index.html").readText())
+    }
+
+    @Test fun onlyPrimaryStorageFoldersAreReachableFromTermux() {
+        assertEquals("Documents/IDEaz", sharedStoragePath("primary:Documents/IDEaz"))
+        assertEquals(null, sharedStoragePath("1A2B-3C4D:Documents"))
+        assertEquals(null, sharedStoragePath("primary:"))
+        assertEquals(null, sharedStoragePath("primary:a/../b"))
+    }
+
     @Test fun cancellingStopsTheCommand() = runBlocking {
         val mark = tmp.root.resolve("survived")
         val started = CompletableDeferred<Unit>()

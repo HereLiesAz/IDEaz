@@ -51,7 +51,8 @@ object ProjectAnalyzer {
 
     /** A Blood project with no web side: gets no web init files and cannot be deployed. */
     fun isBloodOnly(projectDir: File): Boolean =
-        isBloodProject(projectDir) && !isPreviewable(projectDir)
+        isBloodProject(projectDir) && sourceEntryPoint(projectDir) == null &&
+            !File(projectDir, "package.json").isFile
 
     /**
      * The project-relative path of the HTML entry point, or null.
@@ -61,6 +62,11 @@ object ProjectAnalyzer {
      * clone, that would be a visible stall on every project open.
      */
     fun findWebEntryPoint(projectDir: File): String? =
+        sourceEntryPoint(projectDir)
+            // A Blood build's web output, brought back from Termux. It is previewed, not a web project.
+            ?: "dist/index.html".takeIf { isBloodProject(projectDir) && File(projectDir, it).isFile }
+
+    private fun sourceEntryPoint(projectDir: File): String? =
         ENTRY_DIRS.firstNotNullOfOrNull { dir ->
             "${dir}index.html".takeIf { File(projectDir, it).isFile }
         }

@@ -34,11 +34,15 @@ fun interface ShellLauncher {
  * reach the port, so a connection counts only after it presents this run's random token.
  *
  * Termux cannot read IDEaz's private storage: a project [workingDir] is sent over the socket and
- * unpacked into `~/ideaz/<name>`. The copy is one way; nothing comes back.
+ * unpacked into `~/ideaz/<name>`. Only a build's [RETURN_DIR] comes back, through a [ReturnFolder]. Other
+ * apps with storage access can alter files while they sit there.
  */
 class TermuxBridge(
     private val launcher: ShellLauncher,
+    private val returnFolder: ReturnFolder? = null,
     private val connectTimeoutMillis: Int = 15_000,
+    /** Only a build hands files back; nothing else may replace the project's [RETURN_DIR]. */
+    private val handsBack: (List<String>) -> Boolean = { it == listOf("blood", BloodAction.BUILD.verb) },
 ) : CommandBridge {
 
     override suspend fun run(
@@ -51,6 +55,9 @@ class TermuxBridge(
         val project = File(workingDir).takeIf { workingDir.isNotEmpty() && it.isDirectory }
         val archive = project?.let(::tarOf) ?: ByteArray(0)
         val name = project?.name?.replace(Regex("[^A-Za-z0-9._-]"), "_")?.trimStart('.')?.ifEmpty { "project" } ?: "."
+        // Only a project gets files back; without one there is nowhere to put them.
+        val shared = project?.takeIf { handsBack(argv) }?.let { returnFolder?.sharedPath() }
+        val returnPath = shared?.let { "$it/${returnFolderName(name)}" }.orEmpty()
         val token = ByteArray(16).also { SecureRandom().nextBytes(it) }.joinToString("") { "%02x".format(it) }
 
         ServerSocket(0, 4, InetAddress.getByName("127.0.0.1")).use { server ->
@@ -71,7 +78,7 @@ class TermuxBridge(
                 }
                 var sender: kotlinx.coroutines.Job? = null
                 try {
-                    launcher.launch(SCRIPT, listOf("${server.localPort}", token, name, "${archive.size}") + argv)
+                    launcher.launch(SCRIPT, listOf("${server.localPort}", token, name, "${archive.size}", returnPath) + argv)
                     val client = accept(server, token)
                     socket.set(client)
                     ensureActive()
@@ -103,6 +110,11 @@ class TermuxBridge(
                     socket.get()?.close()
                     closer.cancel()
                 }
+            }
+            if (exitCode == 0 && project != null && shared != null) {
+                val arrived = runCatching { replaceReturnDir(project) { returnFolder!!.collect(returnFolderName(name), it) } }
+                arrived.exceptionOrNull()?.let { onText("Could not bring $RETURN_DIR/ back: ${it.message}\n") }
+                if (arrived.getOrDefault(false)) onText("$RETURN_DIR/ is back in the project.\n")
             }
             CommandResult(exitCode ?: -1, output.toString())
         }
@@ -152,7 +164,7 @@ class TermuxBridge(
         const val NO_ANSWER = "Termux did not answer. It must be installed, allow-external-apps=true set in " +
             "~/.termux/termux.properties, and IDEaz granted \"Run commands in Termux\"."
 
-        /** $1 port, $2 token, $3 project name, $4 archive bytes, then the command. */
+        /** $1 port, $2 token, $3 project name, $4 archive bytes, $5 return path, then the command. */
         val SCRIPT = """
             exec 3<>"/dev/tcp/127.0.0.1/${'$'}1" || exit 1
             printf '%s\n' "${'$'}2" >&3
@@ -173,12 +185,27 @@ class TermuxBridge(
               rm -f "${'$'}up"
             fi
             cd "${'$'}dir" || exit 1
-            shift 4
+            back=${'$'}5
+            shift 5
             set -m
             # The child reports its own pid first, so it is known before any of its output.
             { printf '\0P%s %s\0' "${'$'}token" "${'$'}BASHPID" && exec "${'$'}@"; } <&3 >&3 2>&3 &
             wait "${'$'}!"
-            printf '\0X%s %s\0' "${'$'}token" "${'$'}?" >&3
+            status=${'$'}?
+            # Hand dist/ to IDEaz through shared storage; the folder is emptied first, so nothing is stale.
+            if [ -n "${'$'}back" ]; then
+              shared="${'$'}HOME/storage/shared"
+              if [ -d "${'$'}shared" ]; then
+                rm -rf "${'$'}shared/${'$'}back"
+                if [ "${'$'}status" -eq 0 ] && [ -d dist ]; then
+                  # A partial copy must not replace a good dist/.
+                  { mkdir -p "${'$'}shared/${'$'}back" && cp -r dist/. "${'$'}shared/${'$'}back/"; } >&3 2>&3 || rm -rf "${'$'}shared/${'$'}back"
+                fi
+              elif [ -d dist ]; then
+                printf 'Run termux-setup-storage in Termux to get dist/ back.\n' >&3
+              fi
+            fi
+            printf '\0X%s %s\0' "${'$'}token" "${'$'}status" >&3
         """.trimIndent()
 
         /** $1 the command's process group. */

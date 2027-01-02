@@ -18,6 +18,8 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.hereliesaz.ideaz.blood.BloodAction
+import com.hereliesaz.ideaz.blood.RETURN_FOLDER_KEY
+import com.hereliesaz.ideaz.platform.edit
 
 /** Termux output as it arrives, and a line to send: a command, or stdin while one runs. */
 @Composable
@@ -45,9 +47,17 @@ internal fun TermuxTab(viewModel: MainViewModel, modifier: Modifier = Modifier) 
                 )
             }
         }
+        val platform = LocalPlatform.current
+        val pickFolder = rememberOpenDocumentTreeLauncher { uri ->
+            // Opening the tree also persists the permission to read it.
+            if (uri != null && platform.hooks.openExternalTree(uri) != null) {
+                platform.prefs.edit { putString(RETURN_FOLDER_KEY, uri) }
+            }
+        }
         viewModel.bloodProjectDir()?.let { dir ->
             Row(Modifier.horizontalScroll(rememberScrollState())) {
                 TextButton(onClick = console::setUpBlood, enabled = !running) { Text("setup") }
+                TextButton(onClick = { pickFolder.launch(null) }) { Text("return folder") }
                 BloodAction.entries.forEach { action ->
                     TextButton(onClick = { console.blood(action, dir) }, enabled = !running) { Text(action.verb) }
                 }

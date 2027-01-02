@@ -16,7 +16,10 @@ fun termuxBridgeOrNull(context: Context): CommandBridge? {
     val requested = context.packageManager
         .getPackageInfo(context.packageName, PackageManager.GET_PERMISSIONS)
         .requestedPermissions.orEmpty()
-    return if (PERMISSION in requested) TermuxBridge(termuxLauncher(context.applicationContext)) else null
+    return if (PERMISSION in requested) TermuxBridge(
+        termuxLauncher(context.applicationContext),
+        TermuxReturnFolder(context.applicationContext),
+    ) else null
 }
 
 /** https://github.com/termux/termux-app/wiki/RUN_COMMAND-Intent */

@@ -62,6 +62,7 @@ no command bridge for other apps is pushed yet.
 - [x] Blood template (mirrors `blood new`).
 - [x] Editor highlighting for `.blood` (Android). The monochrome theme applies to every file in the editor.
 - [x] `blood check` / `lint` / `test` / `build` / `run` actions; check diagnostics to the log and the AI loop.
-- [ ] Wasm preview in `WebProjectHost`: deferred. Upstream builds `wasm32`, but the bridge returns no files and a module needs a per-project JS host.
+- [x] `dist/` comes back from Termux (`termux-setup-storage` + a chosen return folder) and `dist/index.html` is previewed.
+- [ ] A Blood UI starter that builds `dist/` (wasm + the upstream `pkg/ui/web` host); needs upstream `pkg/ui` in Termux.
 - [x] GitHub build only; keep out of the `play` flavour.
 - [x] Amend the design doc: on-device execution is currently excluded there.
