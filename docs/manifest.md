@@ -20,7 +20,9 @@ The common manifest declares:
 * `MainActivity` — launcher activity, `singleTask`.
 * `FileProvider` — non-exported, grant-on-demand provider used when IDEaz explicitly stages and shares the redacted project snapshot or prompt attachments to another app.
 
-No external-AI accessibility or overlay permission is present in this common manifest. `android.permission.INTERNET` is not declared in any IDEaz manifest or Gradle file; it is expected to arrive through manifest merging from a dependency (not verified: Gradle could not be run).
+The debug and release manifests (not play) request `com.termux.permission.RUN_COMMAND` and `INTERNET` and query `com.termux`, for `blood/TermuxBridge`.
+
+No external-AI accessibility or overlay permission is present in this common manifest. `android.permission.INTERNET` is not declared in the common manifest or any Gradle file; in the play build it is expected to arrive through manifest merging from a dependency (not verified: Gradle could not be run).
 
 ## GitHub APK manifest additions
 

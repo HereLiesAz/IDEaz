@@ -195,11 +195,17 @@ class OpenAiCompatibleAdapter(
                 val argsJson = (function["arguments"] as? JsonPrimitive)?.contentOrNullSafe().orEmpty()
                 val argMap = parseToolArgs(argsJson)
                 // Slow, cancellable work (image generation) happens before the uncancellable edit.
-                val prepared = prepareIdeTool(name, argMap, tools)
+                val prepared = try {
+                    prepareIdeTool(name, argMap, tools)
+                } catch (e: CancellationException) {
+                    // A cancel during a long blood_check must not strand an earlier edit.
+                    restorePendingEdit()
+                    throw e
+                }
                 val output = if (name in IdeToolSchema.mutating) {
                     withContext(NonCancellable) { dispatchMutatingTool(name, prepared) }
                 } else {
-                    dispatchIdeTool(name, argMap, tools)
+                    dispatchIdeTool(name, prepared, tools)
                 }
 
                 history.add(buildJsonObject {
@@ -220,7 +226,7 @@ class OpenAiCompatibleAdapter(
             put("model", currentModel)
             putJsonArray("messages") { history.forEach { add(it) } }
             putJsonArray("tools") {
-                IdeToolSchema.all.forEach { spec -> add(spec.toOpenAiTool()) }
+                tools.specs.forEach { spec -> add(spec.toOpenAiTool()) }
             }
             put("tool_choice", "auto")
         }.toString()

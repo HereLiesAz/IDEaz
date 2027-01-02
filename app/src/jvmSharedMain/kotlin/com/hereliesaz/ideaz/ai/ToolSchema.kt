@@ -85,6 +85,14 @@ object IdeToolSchema {
         ),
     )
 
+    /** Not in [all]: offered only where [IdeTools.specs] says so. Type-checks; runs no project code. */
+    val bloodCheck = AiToolSpec(
+        name = "blood_check",
+        description = "Type-check this Blood project with `blood check` and return the compiler's output. " +
+            "Call it after editing .blood files, and fix what it reports.",
+        params = emptyList(),
+    )
+
     val all: List<AiToolSpec> = listOf(readFile, writeFile, listFiles, applyPatch, generateImage)
 
     /** Tools that change the working tree: run behind an edit checkpoint and the review gate. */
@@ -108,11 +116,13 @@ internal fun dispatchIdeTool(name: String, args: Map<String, String?>, tools: Id
         "apply_patch" -> tools.applyPatch(args["patch"].orEmpty())
         "generate_image" -> args[PREPARE_ERROR]?.let { "Error: $it" }
             ?: tools.saveGeneratedImage(args["path"].orEmpty(), args[PREPARED_IMAGE])
+        "blood_check" -> args[CHECK_OUTPUT] ?: "Error: blood_check did not run."
         else          -> "Error: Unknown tool '$name'."
     }
 
 private const val PREPARED_IMAGE = "__prepared_image"
 private const val PREPARE_ERROR = "__prepare_error"
+private const val CHECK_OUTPUT = "__check_output"
 
 /**
  * Does a tool's slow network work before dispatch, where it can still be cancelled: mutating
@@ -120,6 +130,7 @@ private const val PREPARE_ERROR = "__prepare_error"
  * must not happen there. Returns the args to dispatch with; other tools pass through unchanged.
  */
 internal suspend fun prepareIdeTool(name: String, args: Map<String, String?>, tools: IdeTools): Map<String, String?> {
+    if (name == IdeToolSchema.bloodCheck.name) return args + (CHECK_OUTPUT to tools.checkBlood())
     if (name != IdeToolSchema.generateImage.name) return args
     return try {
         val token = runInterruptible(Dispatchers.IO) {

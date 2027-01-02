@@ -25,6 +25,8 @@ class PlatformServices(
     val hooks: PlatformHooks,
     val ai: AiPlatform,
     val flags: PlatformFlags,
+    /** Runs commands in Termux; null where there is no Termux to reach (desktop, the Play build). */
+    val commandBridge: com.hereliesaz.ideaz.blood.CommandBridge? = null,
 )
 
 data class PlatformFlags(

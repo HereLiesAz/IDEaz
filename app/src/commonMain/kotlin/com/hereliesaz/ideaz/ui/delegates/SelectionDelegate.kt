@@ -4,6 +4,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
+ * Where the user marked the preview: centre and radius in px of the selection layer. [held] is true
+ * once the press outlasted a tap and the dot grew into a circle; [radiusDp] is that circle's radius.
+ */
+data class SelectionMark(val x: Float, val y: Float, val radius: Float, val radiusDp: Float, val held: Boolean)
+
+/**
  * Owns "select mode": the state of the tap-an-element gesture that starts the
  * visual edit loop.
  *
@@ -37,6 +43,16 @@ class SelectionDelegate(
     /** True while the prompt panel for a tapped element is on screen. */
     val isContextualChatVisible = _isContextualChatVisible.asStateFlow()
 
+    private val _mark = MutableStateFlow<SelectionMark?>(null)
+
+    /** The latest tap or held circle, kept on screen while its prompt panel is open. */
+    val mark = _mark.asStateFlow()
+
+    /** Record (or, with null, erase) the user's mark. Call before asking for the element under it. */
+    fun setMark(mark: SelectionMark?) {
+        _mark.value = mark
+    }
+
     /**
      * The element the user tapped, as the bridge reported it. Prefixed onto the
      * next prompt so the model knows what is being talked about. See
@@ -48,6 +64,7 @@ class SelectionDelegate(
     /** Enter or leave select mode. No permissions, no services, no side effects. */
     fun toggleSelectMode(enable: Boolean) {
         _isSelectMode.value = enable
+        if (enable) _mark.value = null
     }
 
     /**
@@ -55,7 +72,10 @@ class SelectionDelegate(
      * Shows the prompt panel with that element attached.
      */
     fun onWebElementContext(json: String) {
-        pendingContextInfo = json
+        val circle = _mark.value?.takeIf { it.held }
+        pendingContextInfo = if (circle == null) json else
+            "$json\nThe user drew a circle of radius ${circle.radiusDp.toInt()} CSS px centred on a point on this element. " +
+                "They may mean anything inside or very near it."
         _isSelectMode.value = false
         _isContextualChatVisible.value = true
     }
@@ -63,6 +83,7 @@ class SelectionDelegate(
     /** The user tapped but the bridge could not identify an element. */
     fun onSelectionMissed() {
         _isSelectMode.value = false
+        _mark.value = null
         onLog("[IDE] Nothing selectable at that point. Try tapping directly on an element.\n")
     }
 
@@ -70,6 +91,7 @@ class SelectionDelegate(
     fun dismissContextualChat() {
         _isContextualChatVisible.value = false
         pendingContextInfo = null
+        _mark.value = null
     }
 
     /** Clear context when the project changes, so it can't leak across projects. */
@@ -77,5 +99,6 @@ class SelectionDelegate(
         pendingContextInfo = null
         _isContextualChatVisible.value = false
         _isSelectMode.value = false
+        _mark.value = null
     }
 }

@@ -45,3 +45,23 @@
 - [x] Pin transitive `ws` to patched 8.23.4 and regenerate `relay/package-lock.json` on GitHub Actions.
 - [x] Add Node 22 relay CI coverage for `npm ci`, `npm test`, and `npm run typecheck`.
 - [ ] Verify the relay PR CI run before merging.
+
+## Blood as a project language (approved: IDEaz codes in and runs Blood projects)
+
+Facts: TUR ships `blood` 0.0.30, aarch64 only (needs clang, lld). Upstream is pre-alpha.
+Aive `main` (a61c51bd) bundles a Blood agent guide and its own proot/Termux runtime;
+no command bridge for other apps is pushed yet.
+
+- [x] Bridge contract: IDEaz's own `CommandBridge`.
+- [x] `CommandBridge` interface and `BloodToolchain` (`blood/`), tested with a fake.
+- [x] Open Blood projects (`package.blood`) without scaffolding the web starter over them.
+- [x] `TermuxBridge`: IDEaz's own `CommandBridge` (replaces waiting on Aive), with a Termux tab (GitHub builds only).
+- [ ] Try it on a device.
+- [x] AI `blood_check` tool (type-check only) and console actions. Running AI-written code stays a button the person presses.
+- [x] Setup check: `pkg install tur-repo`, `pkg install blood`; refuse non-arm64.
+- [x] Blood template (mirrors `blood new`).
+- [x] Editor highlighting for `.blood` (Android). The monochrome theme applies to every file in the editor.
+- [x] `blood check` / `lint` / `test` / `build` / `run` actions; check diagnostics to the log and the AI loop.
+- [ ] Wasm preview in `WebProjectHost`: deferred. Upstream builds `wasm32`, but the bridge returns no files and a module needs a per-project JS host.
+- [x] GitHub build only; keep out of the `play` flavour.
+- [x] Amend the design doc: on-device execution is currently excluded there.

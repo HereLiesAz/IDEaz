@@ -19,6 +19,8 @@ object ProjectAnalyzer {
     /** Where a web entry point realistically lives, in priority order. */
     private val ENTRY_DIRS = listOf("", "public/", "src/", "app/", "www/", "docs/", "site/")
 
+    private val BLOOD_MANIFESTS = listOf("package.blood", "workspace.blood")
+
     /**
      * True when there is something the preview can mount.
      *
@@ -38,6 +40,18 @@ object ProjectAnalyzer {
         // real entry at mount time anyway.
         return File(projectDir, "package.json").isFile
     }
+
+    /** True for a Blood package or workspace root. */
+    fun isBloodProject(projectDir: File): Boolean =
+        BLOOD_MANIFESTS.any { File(projectDir, it).isFile }
+
+    /** True when IDEaz can open the project: something to preview, or Blood to edit. */
+    fun isOpenable(projectDir: File): Boolean =
+        isPreviewable(projectDir) || isBloodProject(projectDir)
+
+    /** A Blood project with no web side: gets no web init files and cannot be deployed. */
+    fun isBloodOnly(projectDir: File): Boolean =
+        isBloodProject(projectDir) && !isPreviewable(projectDir)
 
     /**
      * The project-relative path of the HTML entry point, or null.

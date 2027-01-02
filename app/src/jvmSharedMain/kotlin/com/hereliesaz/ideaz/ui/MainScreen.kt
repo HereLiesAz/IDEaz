@@ -62,6 +62,7 @@ private fun MainScreenContent(viewModel: MainViewModel) {
 
     val isContextualChatVisible by viewModel.isContextualChatVisible.collectAsState()
     val isSelectMode by viewModel.isSelectMode.collectAsState()
+    val selectionMark by viewModel.selectionMark.collectAsState()
 
     var isPromptPopupVisible by remember { mutableStateOf(false) }
 
@@ -229,15 +230,17 @@ private fun MainScreenContent(viewModel: MainViewModel) {
             // drag-to-select is active.
             Box(Modifier.fillMaxSize()) {
                 if (isSelectMode) {
-                    // A tap is the whole gesture. The old drag-to-select produced a
-                    // rect that was immediately collapsed to its centre point anyway,
-                    // and a horizontal drag was silently discarded because the
-                    // threshold required movement on both axes.
-                    SelectionOverlay(onSelect = { x, y ->
+                    // Tap, hold or drag: each answers with one point to inspect.
+                    SelectionOverlay(onSelect = { x, y, mark ->
+                        viewModel.selectionDelegate.setMark(mark)
                         viewModel.handleSelection(x, y)
                         // The orb was out of the way of the selection; now the act is over, it goes home.
                         orbState.returnHome()
                     })
+                }
+                // Takes no input, so it never blocks the preview or the prompt panel.
+                if (isSelectMode || isContextualChatVisible) {
+                    selectionMark?.let { SelectionMarkLayer(it) }
                 }
             }
 

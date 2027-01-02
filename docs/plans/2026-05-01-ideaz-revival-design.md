@@ -18,7 +18,7 @@
 
 ### What IDEaz is *not* (anymore)
 - Not multi-platform: no React Native, no Flutter, no Python, no general "Web" path beyond PWA.
-- Not an offline IDE: no on-device `kotlinc` / `aapt2` / `d8`. No Maven/Aether resolver.
+- Not an offline IDE: no on-device `kotlinc` / `aapt2` / `d8`. No Maven/Aether resolver. The one planned exception is Blood: its projects run on the device through IDEaz's command bridge into Termux (`tasks/todo.md`), in GitHub builds only.
 - Not a hot-reload tool: no Zipline, no Redwood codegen, no JS guest layer.
 - Not a hybrid host: no VirtualDisplay launching arbitrary apps.
 

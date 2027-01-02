@@ -44,7 +44,7 @@ import kotlinx.coroutines.withContext
 private val REVIEW_MAX_HEIGHT = 280.dp
 
 /** The sheet's tabs, in order. */
-internal enum class SheetTab(val title: String) { Ai("AI"), Git("Git"), Log("Log") }
+internal enum class SheetTab(val title: String) { Ai("AI"), Git("Git"), Log("Log"), Termux("Termux") }
 
 /** Every icon in the sheet's header is this big, so three chips and four icons fit a phone. */
 private val HEADER_ICON_SIZE = 40.dp
@@ -195,6 +195,7 @@ private fun ExpandedContent(
             SheetTab.Log ->
                 if (selectionMode) selectedIndices.sorted().mapNotNull { logLines.getOrNull(it) }.joinToString("\n")
                 else logLines.joinToString("\n")
+            SheetTab.Termux -> viewModel.termux?.text?.value.orEmpty()
         }
     }
 
@@ -238,7 +239,7 @@ private fun ExpandedContent(
                 Modifier.weight(1f).horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                SheetTab.entries.forEach { entry ->
+                SheetTab.entries.filter { it != SheetTab.Termux || viewModel.termux != null }.forEach { entry ->
                     FilterChip(
                         selected = tab == entry,
                         onClick = { onSelectTab(entry) },
@@ -273,6 +274,7 @@ private fun ExpandedContent(
                 when {
                     selectionMode -> selectedIndices = emptySet()
                     tab == SheetTab.Ai -> viewModel.stateDelegate.clearChatHistory()
+                    tab == SheetTab.Termux -> viewModel.termux?.clear()
                     else -> viewModel.clearLog()
                 }
             }
@@ -292,6 +294,7 @@ private fun ExpandedContent(
         }
 
         when (tab) {
+            SheetTab.Termux -> TermuxTab(viewModel, Modifier.weight(1f))
             SheetTab.Ai -> AiChatTab(
                 messages = chatMessages,
                 failure = chatFailure,

@@ -142,11 +142,17 @@ class GeminiAdapter(
                 val name = call.name().orElse("")
                 val stringArgs = toStringArgs(call.args().orElse(emptyMap()))
                 // Slow, cancellable work (image generation) happens before the uncancellable edit.
-                val prepared = prepareIdeTool(name, stringArgs, tools)
+                val prepared = try {
+                    prepareIdeTool(name, stringArgs, tools)
+                } catch (e: CancellationException) {
+                    // A cancel during a long blood_check must not strand an earlier edit.
+                    restorePendingEdit()
+                    throw e
+                }
                 val output = if (name in IdeToolSchema.mutating) {
                     withContext(NonCancellable) { dispatchMutatingTool(name, prepared) }
                 } else {
-                    dispatchIdeTool(name, stringArgs, tools)
+                    dispatchIdeTool(name, prepared, tools)
                 }
                 // Build the function-response turn with the SDK's own helpers.
                 // Content.fromParts sets role "user" — which is what the google-genai
@@ -179,7 +185,7 @@ class GeminiAdapter(
         dispatchTool(name, args)
 
     private fun buildToolConfig(): GenerateContentConfig {
-        val declarations = IdeToolSchema.all.map { spec -> spec.toFunctionDeclaration() }
+        val declarations = tools.specs.map { spec -> spec.toFunctionDeclaration() }
         val tool = Tool.builder()
             .functionDeclarations(declarations)
             .build()

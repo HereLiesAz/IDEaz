@@ -333,10 +333,10 @@ class RepoDelegate(
                 // without the re-detection a cloned repo silently inherited the
                 // previously open project's type, and secrets were uploaded and CI
                 // workflows pushed for a project the release did not support.
-                if (!withContext(Dispatchers.IO) { ProjectAnalyzer.isPreviewable(projectDir) }) {
+                if (!withContext(Dispatchers.IO) { ProjectAnalyzer.isOpenable(projectDir) }) {
                     onOverlayLog(
-                        "$appName has no index.html or package.json, so IDEaz cannot " +
-                            "preview it. The repository was cloned but not initialized."
+                        "$appName has no index.html, package.json or package.blood, so IDEaz cannot " +
+                            "open it. The repository was cloned but not initialized."
                     )
                     return@launch
                 }
@@ -380,8 +380,11 @@ class RepoDelegate(
             // in the same working tree (see GitManager.addPaths).
             val writtenPaths = mutableListOf<String>()
             writtenPaths += ProjectConfigManager.ensureGitIgnore(projectDir)
-            writtenPaths += ProjectConfigManager.ensureVersioning(projectDir)
-            writtenPaths += ProjectConfigManager.ensureAgentsSetupMd(projectDir)
+            // These two describe the web build; a Blood-only project has none.
+            if (!ProjectAnalyzer.isBloodOnly(projectDir)) {
+                writtenPaths += ProjectConfigManager.ensureVersioning(projectDir)
+                writtenPaths += ProjectConfigManager.ensureAgentsSetupMd(projectDir)
+            }
             val removedPaths = ProjectConfigManager.retireLegacyWorkflow(projectDir).toMutableList()
 
             // .gitignore only stops new files being added. Anything excluded

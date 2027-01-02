@@ -1,0 +1,47 @@
+{
+  "name": "ideaz-mono",
+  "settings": [
+    {
+      "settings": {
+        "background": "#000000",
+        "foreground": "#C8C8C8",
+        "caret": "#FFFFFF",
+        "selection": "#404040",
+        "lineHighlight": "#141414"
+      }
+    },
+    {
+      "scope": "comment",
+      "settings": {
+        "foreground": "#6E6E6E",
+        "fontStyle": "italic"
+      }
+    },
+    {
+      "scope": "keyword, storage",
+      "settings": {
+        "foreground": "#FFFFFF",
+        "fontStyle": "bold"
+      }
+    },
+    {
+      "scope": "string",
+      "settings": {
+        "foreground": "#9A9A9A",
+        "fontStyle": "italic"
+      }
+    },
+    {
+      "scope": "constant",
+      "settings": {
+        "foreground": "#E6E6E6"
+      }
+    },
+    {
+      "scope": "entity.name, support",
+      "settings": {
+        "foreground": "#FFFFFF"
+      }
+    }
+  ]
+}

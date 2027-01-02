@@ -91,6 +91,7 @@ fun androidPlatformServices(
     },
     hooks = AndroidHooks(app),
     ai = AndroidAiPlatform(app),
+    commandBridge = termuxBridgeOrNull(app),
     flags = PlatformFlags(
         isAndroid = true,
         externalAiAutomation = BuildConfig.EXTERNAL_AI_AUTOMATION,

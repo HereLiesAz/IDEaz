@@ -28,6 +28,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.hereliesaz.ideaz.blood.BloodToolchain
+import com.hereliesaz.ideaz.blood.checkReport
 import java.io.File
 import java.io.FileOutputStream
 import java.net.HttpURLConnection
@@ -194,7 +196,11 @@ class MainViewModel(
         val modelId = settingsViewModel.getAiAssignment(taskKey)
         val model = AiModels.findById(modelId) ?: AiModels.GEMINI
         val projectDir = settingsViewModel.getProjectPath(appName)
-        val tools = IdeTools(projectDir, imageGenerator = com.hereliesaz.ideaz.ai.AiHordeImageGenerator())
+        val tools = IdeTools(
+            projectDir,
+            imageGenerator = com.hereliesaz.ideaz.ai.AiHordeImageGenerator(),
+            bloodCheck = bloodCheckFor(projectDir),
+        )
         val client = AiAdapterFactory.create(
             model = model,
             tools = tools,
@@ -582,6 +588,33 @@ class MainViewModel(
 
     val isSelectMode = selectionDelegate.isSelectMode
     val isContextualChatVisible = selectionDelegate.isContextualChatVisible
+    val selectionMark = selectionDelegate.mark
+
+    /** Null where there is no bridge, which hides the Termux tab. */
+    val termux = platform.commandBridge?.let { com.hereliesaz.ideaz.blood.TermuxConsole(it, viewModelScope) }
+
+    /** Runs [line] against the open project's copy in Termux, or feeds it to what is running. */
+    fun submitToTermux(line: String) {
+        termux?.submit(line, openProjectDir()?.absolutePath.orEmpty())
+    }
+
+    /** The open project's path when it is a Blood project, else null. */
+    fun bloodProjectDir(): String? = openProjectDir()
+        ?.takeIf { com.hereliesaz.ideaz.utils.ProjectAnalyzer.isBloodProject(it) }?.absolutePath
+
+    // A blank name resolves to the projects root, which is all of IDEaz's private storage.
+    private fun openProjectDir(): File? = settingsViewModel.getAppName()?.takeIf { it.isNotBlank() }
+        ?.let { settingsViewModel.getProjectPath(it) }
+
+    /** Backs the AI's `blood_check`, echoed to the log so the person sees what it saw. */
+    private fun bloodCheckFor(projectDir: File): (suspend () -> String)? {
+        val bridge = platform.commandBridge ?: return null
+        if (!com.hereliesaz.ideaz.utils.ProjectAnalyzer.isBloodProject(projectDir)) return null
+        return {
+            BloodToolchain(bridge).checkReport(projectDir)
+                .also { stateDelegate.appendAiLog("[blood check] $it") }
+        }
+    }
 
     // Track the last user prompt to restore context after an app restart
     private var lastPrompt: String? = null
@@ -671,6 +704,7 @@ class MainViewModel(
             logHandler.onBuildLog(
                 "[IDE] $appName has no index.html, so there is nothing to preview.\n"
             )
+            clearPreview()
             return
         }
         stateDelegate.setCurrentWebProjectDir(projectDir)
@@ -681,6 +715,15 @@ class MainViewModel(
         // index.html" diagnostic despite the gate having just admitted it.
         stateDelegate.setCurrentWebUrl(WebProjectUrlUtils.localProjectUrl(entryPoint))
         stateDelegate.setTargetAppVisible(true)
+    }
+
+    /** Unmounts whatever the preview holds, so it never shows under another project's name. */
+    private fun clearPreview() {
+        fileObserver?.close()
+        fileObserver = null
+        stateDelegate.setCurrentWebUrl(null)
+        stateDelegate.setCurrentWebProjectDir(null)
+        stateDelegate.setTargetAppVisible(false)
     }
 
     // GIT Operations
@@ -726,6 +769,11 @@ class MainViewModel(
                 if (appName.isNullOrBlank()) {
                     logHandler.onBuildLog("Deploy failed: no project is open.")
                     postDeployFailed("Deploy failed: no project is open.", Refusal.Invalid)
+                    return@launch
+                }
+                if (ProjectAnalyzer.isBloodOnly(settingsViewModel.getProjectPath(appName))) {
+                    logHandler.onBuildLog("Deploy failed: Blood projects cannot be deployed yet.")
+                    postDeployFailed("Deploy failed: Blood projects cannot be deployed yet.", Refusal.Invalid)
                     return@launch
                 }
                 // Publishing is the one step that needs an account, so it is the
@@ -973,6 +1021,7 @@ class MainViewModel(
         githubUser: String = "",
         branchName: String = "",
         initialPrompt: String? = null,
+        blood: Boolean = false,
         onSuccess: () -> Unit,
     ) {
         val nameError = com.hereliesaz.ideaz.utils.ProjectNames.validate(appName)
@@ -989,7 +1038,7 @@ class MainViewModel(
         // (or "main"), regardless of what the form actually showed.
         val owner = githubUser.takeIf { it.isNotBlank() } ?: settingsViewModel.getGithubUser().orEmpty()
         val branch = branchName.takeIf { it.isNotBlank() } ?: "main"
-        saveAndInitialize(appName, owner, branch, initialPrompt)
+        saveAndInitialize(appName, owner, branch, initialPrompt, blood)
         onSuccess()
     }
 
@@ -1008,7 +1057,7 @@ class MainViewModel(
      * Saves configuration and opens the preview.
      * Common exit path for Setup/Clone/Load flows.
      */
-    fun saveAndInitialize(appName: String, user: String, branch: String, initialPrompt: String? = null) {
+    fun saveAndInitialize(appName: String, user: String, branch: String, initialPrompt: String? = null, blood: Boolean = false) {
         // Projects made before names were validated may contain spaces; keep them openable as
         // long as the name is a plain existing directory name (never a path).
         val legacyExisting = com.hereliesaz.ideaz.utils.ProjectNames.safeFileName(appName) != null &&
@@ -1029,6 +1078,10 @@ class MainViewModel(
             val projectDir = platform.dirs.projectsDir.resolve(appName)
             withContext(Dispatchers.IO) {
                 projectDir.mkdirs()
+                // Before ensureTemplate, which adds the web starter only to a directory it cannot open.
+                if (blood && !com.hereliesaz.ideaz.blood.BloodTemplate.write(projectDir, appName)) {
+                    logHandler.onOverlayLog("$appName already has files; opened it without the Blood template.")
+                }
                 com.hereliesaz.ideaz.utils.TemplateManager.ensureTemplate(platform.assets, projectDir)
 
                 // "Every project is a git repository and git is the source of
@@ -1095,12 +1148,12 @@ class MainViewModel(
             // refuse anything outside `ProjectType.selectable` - a list with one
             // entry on it.
             val projectDir = settingsViewModel.getProjectPath(name)
-            val previewable = withContext(Dispatchers.IO) { ProjectAnalyzer.isPreviewable(projectDir) }
-            if (!previewable) {
+            val openable = withContext(Dispatchers.IO) { ProjectAnalyzer.isOpenable(projectDir) }
+            if (!openable) {
                 stateDelegate.setCurrentWebUrl(null)
                 stateDelegate.setTargetAppVisible(false)
                 logHandler.onOverlayLog(
-                    "$name has no index.html or package.json, so there is nothing to preview. " +
+                    "$name has no index.html, package.json or package.blood, so IDEaz cannot open it. " +
                         "The project was not modified."
                 )
                 onSuccess()
@@ -1191,11 +1244,11 @@ class MainViewModel(
                 // folder IDEaz cannot preview used to fully initialize it anyway -
                 // pushing CI workflows and injecting crash-reporting code for a
                 // project type this app no longer edits.
-                if (!com.hereliesaz.ideaz.utils.ProjectAnalyzer.isPreviewable(destDir)) {
+                if (!com.hereliesaz.ideaz.utils.ProjectAnalyzer.isOpenable(destDir)) {
                     destDir.deleteRecursively()
                     partialDir = null
-                    val message = "$projectName has no index.html or package.json, so IDEaz " +
-                        "cannot preview it. The imported folder was not kept."
+                    val message = "$projectName has no index.html, package.json or package.blood, so IDEaz " +
+                        "cannot open it. The imported folder was not kept."
                     logHandler.onOverlayLog(message)
                     // The log line alone previously landed only in the AI Log
                     // tab of a collapsed bottom sheet - from the user's seat,
@@ -1369,8 +1422,13 @@ class MainViewModel(
                 // in Phase 2" - for a web project that was simply missing its
                 // entry file. Surface the real problem and stay put.
                 logHandler.onOverlayLog(
-                    "Can't launch: this project has no index.html. Add one to preview it."
+                    if (ProjectAnalyzer.isBloodProject(projectDir)) {
+                        "Blood project: there is no preview for it yet."
+                    } else {
+                        "Can't launch: this project has no index.html. Add one to preview it."
+                    }
                 )
+                clearPreview()
                 return
             }
             stateDelegate.setCurrentWebProjectDir(projectDir)

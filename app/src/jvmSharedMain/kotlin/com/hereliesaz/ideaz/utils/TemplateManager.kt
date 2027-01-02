@@ -32,7 +32,7 @@ object TemplateManager {
      * when files were copied, false when an existing project was preserved.
      */
     fun ensureTemplate(assets: AssetSource, destinationDir: File): Boolean {
-        if (ProjectAnalyzer.isPreviewable(destinationDir)) return false
+        if (ProjectAnalyzer.isOpenable(destinationDir)) return false
         copyTemplate(assets, destinationDir)
         return true
     }

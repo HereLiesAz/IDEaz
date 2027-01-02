@@ -2,18 +2,23 @@
     "languages": [
         {
             "scopeName": "text.html.basic",
-            "grammar": "html.json",
+            "grammar": "textmate/html.json",
             "name": "html"
         },
         {
             "scopeName": "source.js",
-            "grammar": "js.json",
+            "grammar": "textmate/js.json",
             "name": "javascript"
         },
         {
             "scopeName": "source.css",
-            "grammar": "css.json",
+            "grammar": "textmate/css.json",
             "name": "css"
+        },
+        {
+            "scopeName": "source.blood",
+            "grammar": "textmate/blood.json",
+            "name": "blood"
         }
     ]
 }
