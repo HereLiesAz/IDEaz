@@ -33,15 +33,27 @@ class TermuxConsole(private val bridge: CommandBridge, private val scope: Corout
             }
         }
         if (line.isBlank()) return
+        // The person typed a shell line, so a shell is what reads it.
+        start("$ $line") { input -> bridge.run(listOf("bash", "-lc", line), workingDir, ::append, input) }
+    }
+
+    /** Installs `blood` if this device lacks it. */
+    fun setUpBlood() = start("$ blood setup") { BloodToolchain(bridge).ensureInstalled("", ::append) }
+
+    fun blood(action: BloodAction, projectDir: String) = start("$ blood ${action.verb}") { input ->
+        bridge.run(listOf("blood", action.verb), projectDir, ::append, input)
+    }
+
+    /** One at a time: ignored while something runs. */
+    private fun start(title: String, command: suspend (Channel<String>) -> CommandResult) {
+        if (_running.value) return
         val channel = Channel<String>(Channel.UNLIMITED)
         input = channel
         _running.value = true
-        append("$ $line\n")
+        append("$title\n")
         job = scope.launch {
             try {
-                // The person typed a shell line, so a shell is what reads it.
-                val result = bridge.run(listOf("bash", "-lc", line), workingDir, ::append, channel)
-                append("[exit ${result.exitCode}]\n")
+                append("[exit ${command(channel).exitCode}]\n")
             } catch (e: CancellationException) {
                 append("[stopped]\n")
                 throw e

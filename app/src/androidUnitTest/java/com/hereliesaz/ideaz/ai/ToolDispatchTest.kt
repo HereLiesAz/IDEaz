@@ -41,4 +41,14 @@ class ToolDispatchTest {
         assertTrue(tempFolder.root.list()!!.isEmpty())
         assertEquals("OK", dispatchIdeTool("write_file", mapOf("path" to "src/a b-c_d.js", "content" to "x"), tools))
     }
+
+    @Test
+    fun `blood_check is offered and answered only when a checker is given`() = kotlinx.coroutines.runBlocking {
+        val without = IdeTools(tempFolder.root)
+        assertTrue(without.specs.none { it.name == "blood_check" })
+        val with = IdeTools(tempFolder.root, bloodCheck = { "exit 1\nerror: x" })
+        assertTrue(with.specs.any { it.name == "blood_check" })
+        val args = prepareIdeTool("blood_check", emptyMap(), with)
+        assertEquals("exit 1\nerror: x", dispatchIdeTool("blood_check", args, with))
+    }
 }

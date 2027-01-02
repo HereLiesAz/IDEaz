@@ -52,16 +52,16 @@ Facts: TUR ships `blood` 0.0.30, aarch64 only (needs clang, lld). Upstream is pr
 Aive `main` (a61c51bd) bundles a Blood agent guide and its own proot/Termux runtime;
 no command bridge for other apps is pushed yet.
 
-- [ ] Agree the bridge contract with Aive: run(argv, cwd) -> streamed output, exit code, cancel; how project files are shared.
+- [x] Bridge contract: IDEaz's own `CommandBridge`.
 - [x] `CommandBridge` interface and `BloodToolchain` (`blood/`), tested with a fake.
 - [x] Open Blood projects (`package.blood`) without scaffolding the web starter over them.
 - [x] `TermuxBridge`: IDEaz's own `CommandBridge` (replaces waiting on Aive), with a Termux tab (GitHub builds only).
 - [ ] Try it on a device.
-- [ ] AI `blood` tool and console actions, once a bridge exists.
+- [x] AI `blood_check` tool (type-check only) and console actions. Running AI-written code stays a button the person presses.
 - [x] Setup check: `pkg install tur-repo`, `pkg install blood`; refuse non-arm64.
 - [x] Blood template (mirrors `blood new`).
-- [ ] Editor highlighting: Blood grammar added; the editor loads no TextMate theme, so nothing is coloured yet.
-- [ ] `blood check` / `test` / `run` actions; diagnostics to the console and the AI loop, gated by edit review.
-- [ ] Wasm preview in `WebProjectHost`, if `docs/targets.md` upstream allows it.
-- [ ] GitHub build only; keep out of the `play` flavour.
-- [ ] Amend the design doc: on-device execution is currently excluded there.
+- [x] Editor highlighting for `.blood` (Android). The monochrome theme applies to every file in the editor.
+- [x] `blood check` / `lint` / `test` / `build` / `run` actions; check diagnostics to the log and the AI loop.
+- [ ] Wasm preview in `WebProjectHost`: deferred. Upstream builds `wasm32`, but the bridge returns no files and a module needs a per-project JS host.
+- [x] GitHub build only; keep out of the `play` flavour.
+- [x] Amend the design doc: on-device execution is currently excluded there.

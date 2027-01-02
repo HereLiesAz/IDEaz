@@ -21,7 +21,9 @@ class BloodToolchain(private val bridge: CommandBridge) {
         val arch = bridge.run(listOf("uname", "-m"), workingDir, onText, null)
         if (!arch.succeeded) return arch
         if (arch.output.trim() != SUPPORTED_ARCH) {
-            return CommandResult(1, "Blood needs $SUPPORTED_ARCH; this device is ${arch.output.trim()}.")
+            val message = "Blood needs $SUPPORTED_ARCH; this device is ${arch.output.trim()}."
+            onText("$message\n")
+            return CommandResult(1, message)
         }
         val present = bridge.run(listOf("blood", "--version"), workingDir, onText, null)
         if (present.succeeded) return present

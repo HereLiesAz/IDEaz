@@ -1,5 +1,6 @@
 package com.hereliesaz.ideaz.ui
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
@@ -16,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import com.hereliesaz.ideaz.blood.BloodAction
 
 /** Termux output as it arrives, and a line to send: a command, or stdin while one runs. */
 @Composable
@@ -41,6 +43,14 @@ internal fun TermuxTab(viewModel: MainViewModel, modifier: Modifier = Modifier) 
                     fontFamily = FontFamily.Monospace,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
+            }
+        }
+        viewModel.bloodProjectDir()?.let { dir ->
+            Row(Modifier.horizontalScroll(rememberScrollState())) {
+                TextButton(onClick = console::setUpBlood, enabled = !running) { Text("setup") }
+                BloodAction.entries.forEach { action ->
+                    TextButton(onClick = { console.blood(action, dir) }, enabled = !running) { Text(action.verb) }
+                }
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {

@@ -57,6 +57,8 @@ actual fun CodeEditorView(text: String, fileExtension: String, onTextChange: (St
             CodeEditor(context).apply {
                 setText(text)
                 try {
+                    // Theme first: tokenizing starts as soon as the language is set.
+                    colorScheme = EditorSetup.colorScheme()
                     setEditorLanguage(EditorSetup.createLanguage(fileExtension))
                 } catch (e: Exception) {
                     setEditorLanguage(EmptyLanguage())
@@ -70,7 +72,9 @@ actual fun CodeEditorView(text: String, fileExtension: String, onTextChange: (St
             if (editor.text.toString() != text) {
                 editor.setText(text)
             }
-        }
+        },
+        // A TextMate scheme stays registered with the global theme registry until released.
+        onRelease = { it.release() }
     )
 }
 

@@ -28,6 +28,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.hereliesaz.ideaz.blood.BloodToolchain
+import com.hereliesaz.ideaz.blood.checkReport
 import java.io.File
 import java.io.FileOutputStream
 import java.net.HttpURLConnection
@@ -194,7 +196,11 @@ class MainViewModel(
         val modelId = settingsViewModel.getAiAssignment(taskKey)
         val model = AiModels.findById(modelId) ?: AiModels.GEMINI
         val projectDir = settingsViewModel.getProjectPath(appName)
-        val tools = IdeTools(projectDir, imageGenerator = com.hereliesaz.ideaz.ai.AiHordeImageGenerator())
+        val tools = IdeTools(
+            projectDir,
+            imageGenerator = com.hereliesaz.ideaz.ai.AiHordeImageGenerator(),
+            bloodCheck = bloodCheckFor(projectDir),
+        )
         val client = AiAdapterFactory.create(
             model = model,
             tools = tools,
@@ -589,9 +595,25 @@ class MainViewModel(
 
     /** Runs [line] against the open project's copy in Termux, or feeds it to what is running. */
     fun submitToTermux(line: String) {
-        // A blank name resolves to the projects root, which is all of IDEaz's private storage.
-        val dir = settingsViewModel.getAppName()?.takeIf { it.isNotBlank() }?.let { settingsViewModel.getProjectPath(it).absolutePath }
-        termux?.submit(line, dir.orEmpty())
+        termux?.submit(line, openProjectDir()?.absolutePath.orEmpty())
+    }
+
+    /** The open project's path when it is a Blood project, else null. */
+    fun bloodProjectDir(): String? = openProjectDir()
+        ?.takeIf { com.hereliesaz.ideaz.utils.ProjectAnalyzer.isBloodProject(it) }?.absolutePath
+
+    // A blank name resolves to the projects root, which is all of IDEaz's private storage.
+    private fun openProjectDir(): File? = settingsViewModel.getAppName()?.takeIf { it.isNotBlank() }
+        ?.let { settingsViewModel.getProjectPath(it) }
+
+    /** Backs the AI's `blood_check`, echoed to the log so the person sees what it saw. */
+    private fun bloodCheckFor(projectDir: File): (suspend () -> String)? {
+        val bridge = platform.commandBridge ?: return null
+        if (!com.hereliesaz.ideaz.utils.ProjectAnalyzer.isBloodProject(projectDir)) return null
+        return {
+            BloodToolchain(bridge).checkReport(projectDir)
+                .also { stateDelegate.appendAiLog("[blood check] $it") }
+        }
     }
 
     // Track the last user prompt to restore context after an app restart

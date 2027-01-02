@@ -38,7 +38,16 @@ class IdeTools(
     private val projectDir: File,
     /** Backs the `generate_image` tool; null leaves the tool answering with an error. */
     private val imageGenerator: ImageGenerator? = null,
+    /** Backs the `blood_check` tool; null (not a Blood project, or no bridge) leaves it unoffered. */
+    private val bloodCheck: (suspend () -> String)? = null,
 ) {
+
+    /** The tools the model is offered for this project. */
+    val specs: List<AiToolSpec>
+        get() = IdeToolSchema.all + listOfNotNull(IdeToolSchema.bloodCheck.takeIf { bloodCheck != null })
+
+    /** Compiler diagnostics for the project as it is on disk. */
+    suspend fun checkBlood(): String = bloodCheck?.invoke() ?: "Error: blood is not available here."
 
     private val json = Json { ignoreUnknownKeys = true }
 
