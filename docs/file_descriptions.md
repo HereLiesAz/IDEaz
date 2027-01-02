@@ -212,7 +212,7 @@ JVM targets depend on.
     The Aive) and asks `AiPlatform` for the rest: Android adds google-genai Gemini,
     the installed-Gemini bridge, Binder Aive and Google AI Mode; desktop sends Gemini
     to Google's OpenAI-compatible endpoint and The Aive over the relay only.
-*   `blood/` — `CommandBridge` (the command seam), `TermuxBridge` (runs commands through Termux `RUN_COMMAND`, streams both ways over a token-checked localhost socket, sends the project to `~/ideaz/<name>`, removing only files it sent before), `TermuxConsole`, `BloodCheck` (the AI's `blood_check`), `BloodToolchain` (install and `blood` verbs) and `BloodTemplate` (new-project files).
+*   `blood/` — `CommandBridge` (the command seam), `TermuxBridge` (runs commands through Termux `RUN_COMMAND`, streams both ways over a token-checked localhost socket, sends the project to `~/ideaz/<name>`, removing only files it sent before), `TermuxConsole`, `BloodCheck` (the AI's `blood_check`), `ReturnFolder` (brings `dist/` back through shared storage), `BloodToolchain` (install and `blood` verbs) and `BloodTemplate` (new-project files).
 *   `ai/aive/` — `AiveTransport`, `AiveTransportSelector`, the relay client/codec,
     protocol and `AiveAdapter` (the Binder client stays in androidMain).
 *   `azphalt/AzphaltStore.kt` — process-wide installed-LLM, installed-model (when given a models directory) and pin stores over the

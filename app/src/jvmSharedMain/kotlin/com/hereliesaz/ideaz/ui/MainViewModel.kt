@@ -591,7 +591,17 @@ class MainViewModel(
     val selectionMark = selectionDelegate.mark
 
     /** Null where there is no bridge, which hides the Termux tab. */
-    val termux = platform.commandBridge?.let { com.hereliesaz.ideaz.blood.TermuxConsole(it, viewModelScope) }
+    val termux = platform.commandBridge?.let {
+        com.hereliesaz.ideaz.blood.TermuxConsole(it, viewModelScope) {
+            // Show a Blood build's web output as soon as it is back.
+            val built = bloodProjectDir()?.let { dir -> File(dir, "dist/index.html").isFile } == true
+            if (built) {
+                openPreview()
+                // The URL may be unchanged, so a mounted preview needs telling.
+                stateDelegate.triggerWebHardReload()
+            }
+        }
+    }
 
     /** Runs [line] against the open project's copy in Termux, or feeds it to what is running. */
     fun submitToTermux(line: String) {

@@ -12,7 +12,12 @@ import kotlinx.coroutines.launch
 private val ANSI = Regex("\u001B\\[[0-?]*[ -/]*[@-~]")
 
 /** The typed side of the bridge: one command at a time, its text shown as it arrives. */
-class TermuxConsole(private val bridge: CommandBridge, private val scope: CoroutineScope) {
+class TermuxConsole(
+    private val bridge: CommandBridge,
+    private val scope: CoroutineScope,
+    /** Called after a successful `blood build`, when its output may have come back. */
+    private val onBuilt: () -> Unit = {},
+) {
 
     private val _text = MutableStateFlow("")
     val text = _text.asStateFlow()
@@ -42,6 +47,7 @@ class TermuxConsole(private val bridge: CommandBridge, private val scope: Corout
 
     fun blood(action: BloodAction, projectDir: String) = start("$ blood ${action.verb}") { input ->
         bridge.run(listOf("blood", action.verb), projectDir, ::append, input)
+            .also { if (action == BloodAction.BUILD && it.succeeded) onBuilt() }
     }
 
     /** One at a time: ignored while something runs. */
@@ -53,7 +59,8 @@ class TermuxConsole(private val bridge: CommandBridge, private val scope: Corout
         append("$title\n")
         job = scope.launch {
             try {
-                append("[exit ${command(channel).exitCode}]\n")
+                val result = command(channel)
+                append("[exit ${result.exitCode}]\n")
             } catch (e: CancellationException) {
                 append("[stopped]\n")
                 throw e
